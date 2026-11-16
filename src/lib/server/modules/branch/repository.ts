@@ -2,14 +2,7 @@ import { db } from '$lib/server/db/client';
 import { branches } from '$lib/server/db/schema/branch';
 import { and, asc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Cursor } from '$lib/server/pagination';
-import type { Transaction } from '$lib/server/db/client';
 import { getAccessibleBranchIds } from './access';
-import type { CreateBranchInput } from './schema';
-
-export async function insertBranch(tx: Transaction, data: CreateBranchInput) {
-	const [branch] = await tx.insert(branches).values(data).returning();
-	return branch;
-}
 
 export async function findBranchById(id: string) {
 	const [branch] = await db

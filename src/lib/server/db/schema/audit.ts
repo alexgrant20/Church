@@ -1,11 +1,12 @@
 import { pgTable, uuid, varchar, timestamp, jsonb, index } from 'drizzle-orm/pg-core';
+import { id } from './columns';
 import { people } from './people';
 import { branches } from './branch';
 
 export const auditLogs = pgTable(
 	'audit_logs',
 	{
-		id: uuid().primaryKey().defaultRandom(),
+		id: id(),
 		actorPersonId: uuid().references(() => people.id, { onDelete: 'set null' }),
 		onBehalfOfPersonId: uuid().references(() => people.id, { onDelete: 'set null' }),
 		action: varchar({ length: 100 }).notNull(),

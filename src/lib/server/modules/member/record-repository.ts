@@ -68,7 +68,15 @@ export function relationshipsOf(personId: string) {
 				and(eq(r.relatedPersonId, personId), eq(people.id, r.personId))
 			)
 		)
-		.where(and(isNull(r.deletedAt), isNull(people.deletedAt)));
+		// Repeats the person filter on `r` alone, so Postgres can OR the two single-column indexes
+		// instead of scanning every relationship row for the join.
+		.where(
+			and(
+				or(eq(r.personId, personId), eq(r.relatedPersonId, personId)),
+				isNull(r.deletedAt),
+				isNull(people.deletedAt)
+			)
+		);
 }
 
 export async function householdBranchIds(householdIds: string[]) {

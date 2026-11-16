@@ -1,4 +1,4 @@
-import { auditLogs } from '$lib/server/db/schema/audit';
+import { insertAuditRows } from './repository';
 import type { Transaction } from '$lib/server/db/client';
 import { getContext } from '$lib/server/context';
 
@@ -29,18 +29,7 @@ export const recordAudit = (tx: Transaction, input: RecordAuditInput) => recordA
 export async function recordAudits(tx: Transaction, inputs: RecordAuditInput[]) {
 	if (!inputs.length) return;
 	const ctx = safeGetContext();
-	await tx.insert(auditLogs).values(inputs.map((i) => toRow(i, ctx)));
-}
-
-export async function withAudit<T>(
-	tx: Transaction,
-	action: string,
-	entityType: string,
-	fn: () => Promise<{ entityId: string; branchId: string | null; diff?: unknown; result: T }>
-): Promise<T> {
-	const { entityId, branchId, diff, result } = await fn();
-	await recordAudit(tx, { action, entityType, entityId, branchId, diff });
-	return result;
+	await insertAuditRows(tx, inputs.map((i) => toRow(i, ctx)));
 }
 
 function safeGetContext() {

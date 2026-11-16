@@ -67,6 +67,10 @@ export const people = pgTable(
 		index('people_member_list_idx')
 			.on(t.homeBranchId, t.fullName, t.id)
 			.where(sql`${t.isMember} and ${t.deletedAt} is null`),
+		// Lists across branches (superadmin, multi-branch staff) sort by name without a branch prefix.
+		index('people_member_list_all_idx')
+			.on(t.fullName, t.id)
+			.where(sql`${t.isMember} and ${t.deletedAt} is null`),
 		index().on(t.householdId),
 		index().on(t.cityId),
 		uniqueIndex('people_nik_hash_uniq')
@@ -83,7 +87,9 @@ export const people = pgTable(
 		index('people_name_birth_idx').on(sql`lower(trim(${t.fullName}))`, t.birthDate),
 		index('people_full_name_trgm_idx').using('gin', sql`${t.fullName} gin_trgm_ops`),
 		index('people_nickname_trgm_idx').using('gin', sql`${t.nickname} gin_trgm_ops`),
-		index('people_chinese_name_trgm_idx').using('gin', sql`${t.chineseName} gin_trgm_ops`)
+		index('people_chinese_name_trgm_idx').using('gin', sql`${t.chineseName} gin_trgm_ops`),
+		// The Member ID arm of the search; without it the trigram OR falls back to a scan.
+		index('people_member_code_trgm_idx').using('gin', sql`${t.memberCode} gin_trgm_ops`)
 	]
 );
 
