@@ -212,7 +212,12 @@ describe('staff-requested consents on resubmit', () => {
 		const [self, child] = form().people;
 		await resubmitFix(
 			token,
-			{ people: [{ ...self, key: stored[0].key }, { ...child, key: stored[2].key }] },
+			{
+				people: [
+					{ ...self, key: stored[0].key },
+					{ ...child, key: stored[2].key }
+				]
+			},
 			meta
 		);
 		const [row] = await db.select().from(registrations).where(eq(registrations.id, reg.id));

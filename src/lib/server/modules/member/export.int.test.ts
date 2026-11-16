@@ -110,7 +110,8 @@ describe('member export', () => {
 		const run = asStaff('branch_admin', a.id, () => exportMembers(active));
 		await expect(run).rejects.toThrow(ValidationError);
 		await expect(run).rejects.toThrow('error_export_too_large');
-	});
+		// 10,001 inserts into a table with several trigram indexes outlast the 5s default under load.
+	}, 30_000);
 
 	it('a pastor cannot export', async () => {
 		const a = await makeBranch();

@@ -12,10 +12,7 @@ export const actions: Actions = {
 	default: async ({ request, cookies, getClientAddress }) => {
 		try {
 			const identifier = String((await request.formData()).get('identifier') ?? '');
-			const { challengeToken } = await startActivation(
-				{ identifier },
-				{ ip: getClientAddress() }
-			);
+			const { challengeToken } = await startActivation({ identifier }, { ip: getClientAddress() });
 			setChallengeCookie(cookies, challengeToken);
 		} catch (err) {
 			return loginFailure(err);

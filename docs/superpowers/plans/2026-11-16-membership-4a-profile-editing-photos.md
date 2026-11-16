@@ -59,28 +59,28 @@
 
 ## File Map
 
-| File | Responsibility |
-| --- | --- |
-| `src/lib/server/modules/audit/diff.ts` | `diffOf()` changed-fields helper |
-| `src/lib/server/db/errors.ts` | `isUniqueViolation()` |
-| `src/lib/server/modules/audit/service.ts` | `onBehalfOfPersonId` override on `recordAudit` |
-| `src/lib/server/modules/people/act-for.ts` | pure `canActFor()` |
-| `src/lib/server/modules/people/edit-access.ts` | `editScope()`, `staffEditTarget()`, `familyEditTarget()`, `canStaffEdit()` |
-| `src/lib/server/modules/people/edit-repository.ts` | edit reads, version claim, people / profile updates, household list |
-| `src/lib/server/modules/people/edit-service.ts` | `editPerson()`, `editForm()`, `myHousehold()` |
-| `src/lib/people/edit.ts` | shared section schemas, `Section`, `toSectionInput()` |
-| `src/lib/server/modules/attachment/image.ts` | `toProfileImage()` with sharp |
-| `src/lib/server/modules/attachment/storage.ts` | bytes on disk under `UPLOAD_DIR` |
-| `src/lib/server/modules/attachment/repository.ts` | attachment rows |
-| `src/lib/server/modules/attachment/registry.ts` | owner-type read checks |
-| `src/lib/server/modules/attachment/service.ts` | `setProfilePhoto()`, `removeProfilePhoto()`, `readAttachment()` |
-| `src/routes/files/[id]/+server.ts` | the one file endpoint |
-| `src/lib/server/config.ts`, `.env.example`, `.env.test`, `.gitignore`, `playwright.config.ts` | `UPLOAD_DIR`, `BODY_SIZE_LIMIT` |
-| `src/lib/components/EditSection.svelte`, `PhotoForm.svelte`, `PersonPhoto.svelte` | shared section form, photo form, photo or initials |
-| `src/lib/server/modules/member/record-*.ts`, `src/routes/(admin)/members/[id]/*` | `photoId`, `canEdit`, edit dialogs and actions |
-| `src/routes/(member)/profile/**` | Me screen, person screen, section screens |
-| `e2e-db.ts` | `ensureFamily()` |
-| `messages/{en,id,zh-Hans,zh-Hant}.json` | new copy |
+| File                                                                                          | Responsibility                                                             |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `src/lib/server/modules/audit/diff.ts`                                                        | `diffOf()` changed-fields helper                                           |
+| `src/lib/server/db/errors.ts`                                                                 | `isUniqueViolation()`                                                      |
+| `src/lib/server/modules/audit/service.ts`                                                     | `onBehalfOfPersonId` override on `recordAudit`                             |
+| `src/lib/server/modules/people/act-for.ts`                                                    | pure `canActFor()`                                                         |
+| `src/lib/server/modules/people/edit-access.ts`                                                | `editScope()`, `staffEditTarget()`, `familyEditTarget()`, `canStaffEdit()` |
+| `src/lib/server/modules/people/edit-repository.ts`                                            | edit reads, version claim, people / profile updates, household list        |
+| `src/lib/server/modules/people/edit-service.ts`                                               | `editPerson()`, `editForm()`, `myHousehold()`                              |
+| `src/lib/people/edit.ts`                                                                      | shared section schemas, `Section`, `toSectionInput()`                      |
+| `src/lib/server/modules/attachment/image.ts`                                                  | `toProfileImage()` with sharp                                              |
+| `src/lib/server/modules/attachment/storage.ts`                                                | bytes on disk under `UPLOAD_DIR`                                           |
+| `src/lib/server/modules/attachment/repository.ts`                                             | attachment rows                                                            |
+| `src/lib/server/modules/attachment/registry.ts`                                               | owner-type read checks                                                     |
+| `src/lib/server/modules/attachment/service.ts`                                                | `setProfilePhoto()`, `removeProfilePhoto()`, `readAttachment()`            |
+| `src/routes/files/[id]/+server.ts`                                                            | the one file endpoint                                                      |
+| `src/lib/server/config.ts`, `.env.example`, `.env.test`, `.gitignore`, `playwright.config.ts` | `UPLOAD_DIR`, `BODY_SIZE_LIMIT`                                            |
+| `src/lib/components/EditSection.svelte`, `PhotoForm.svelte`, `PersonPhoto.svelte`             | shared section form, photo form, photo or initials                         |
+| `src/lib/server/modules/member/record-*.ts`, `src/routes/(admin)/members/[id]/*`              | `photoId`, `canEdit`, edit dialogs and actions                             |
+| `src/routes/(member)/profile/**`                                                              | Me screen, person screen, section screens                                  |
+| `e2e-db.ts`                                                                                   | `ensureFamily()`                                                           |
+| `messages/{en,id,zh-Hans,zh-Hant}.json`                                                       | new copy                                                                   |
 
 Integration tests use `asStaff()` from `registration/test-support.ts`, the factories, and `resetDb()`. Member-context tests add `asPerson(personId, fn)` to `test-support.ts`: `runWithContext({ personId, actingAsPersonId: null, ip: '127.0.0.1', roleAssignments: [] }, fn)`.
 

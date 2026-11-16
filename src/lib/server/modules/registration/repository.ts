@@ -1,11 +1,6 @@
 import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { db, type Transaction } from '$lib/server/db/client';
-import {
-	accounts,
-	people,
-	registrationConsents,
-	registrations
-} from '$lib/server/db/schema';
+import { accounts, people, registrationConsents, registrations } from '$lib/server/db/schema';
 
 export async function insertRegistration(
 	tx: Transaction,

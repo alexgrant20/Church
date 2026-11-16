@@ -52,7 +52,9 @@ describe('account activation', () => {
 			status: 'suspended'
 		});
 		for (const identifier of ['nobody@mail.com', 'active@mail.com', 'susp@mail.com']) {
-			expect(await startActivation({ identifier }, ip)).toEqual({ challengeToken: expect.any(String) });
+			expect(await startActivation({ identifier }, ip)).toEqual({
+				challengeToken: expect.any(String)
+			});
 		}
 		expect(sent).toHaveLength(0);
 		expect(await db.select().from(otpCodes)).toHaveLength(0);

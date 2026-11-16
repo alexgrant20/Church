@@ -29,7 +29,10 @@ export const recordAudit = (tx: Transaction, input: RecordAuditInput) => recordA
 export async function recordAudits(tx: Transaction, inputs: RecordAuditInput[]) {
 	if (!inputs.length) return;
 	const ctx = safeGetContext();
-	await insertAuditRows(tx, inputs.map((i) => toRow(i, ctx)));
+	await insertAuditRows(
+		tx,
+		inputs.map((i) => toRow(i, ctx))
+	);
 }
 
 function safeGetContext() {

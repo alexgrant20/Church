@@ -96,7 +96,14 @@ describe('member record', () => {
 		const link = (name: string) => all.find((p) => p.fullName === name)?.linkable;
 		const hidden = all.filter((p) => p.fullName === null);
 		expect(hidden).toEqual([
-			{ id: 'hidden-0', fullName: null, memberCode: null, relation: 'child', deceased: false, linkable: false }
+			{
+				id: 'hidden-0',
+				fullName: null,
+				memberCode: null,
+				relation: 'child',
+				deceased: false,
+				linkable: false
+			}
 		]);
 		expect(JSON.stringify(family)).not.toContain(f.son.id);
 		expect(JSON.stringify(family)).not.toContain('Son');

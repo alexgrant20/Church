@@ -193,7 +193,10 @@ describe('login', () => {
 	it('ends a session once its account is suspended', async () => {
 		const p = await makePerson();
 		await makeAccount(p.id, { email: 'sus@mail.com' });
-		const { challengeToken } = await login({ identifier: 'sus@mail.com', password: 'correct-horse' }, ip);
+		const { challengeToken } = await login(
+			{ identifier: 'sus@mail.com', password: 'correct-horse' },
+			ip
+		);
 		const { token } = await verifyLogin({ challengeToken, code: sent[0].params.code }, ip);
 		await db.update(accounts).set({ status: 'suspended' });
 		expect((await validateSessionToken(token)).person).toBeNull();

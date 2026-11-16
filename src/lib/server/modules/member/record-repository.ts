@@ -58,25 +58,27 @@ export function householdPeople(householdId: string, exceptId: string) {
 // Joins the other end of each live relationship row, whichever side the person is on.
 export function relationshipsOf(personId: string) {
 	const r = personRelationships;
-	return db
-		.select({ ...relativeColumns, kind: r.kind, parentId: r.personId, endedOn: r.endedOn })
-		.from(r)
-		.innerJoin(
-			people,
-			or(
-				and(eq(r.personId, personId), eq(people.id, r.relatedPersonId)),
-				and(eq(r.relatedPersonId, personId), eq(people.id, r.personId))
+	return (
+		db
+			.select({ ...relativeColumns, kind: r.kind, parentId: r.personId, endedOn: r.endedOn })
+			.from(r)
+			.innerJoin(
+				people,
+				or(
+					and(eq(r.personId, personId), eq(people.id, r.relatedPersonId)),
+					and(eq(r.relatedPersonId, personId), eq(people.id, r.personId))
+				)
 			)
-		)
-		// Repeats the person filter on `r` alone, so Postgres can OR the two single-column indexes
-		// instead of scanning every relationship row for the join.
-		.where(
-			and(
-				or(eq(r.personId, personId), eq(r.relatedPersonId, personId)),
-				isNull(r.deletedAt),
-				isNull(people.deletedAt)
+			// Repeats the person filter on `r` alone, so Postgres can OR the two single-column indexes
+			// instead of scanning every relationship row for the join.
+			.where(
+				and(
+					or(eq(r.personId, personId), eq(r.relatedPersonId, personId)),
+					isNull(r.deletedAt),
+					isNull(people.deletedAt)
+				)
 			)
-		);
+	);
 }
 
 export async function householdBranchIds(householdIds: string[]) {
