@@ -287,5 +287,10 @@
 	"settings_saved": "已保存",
 	"settings_save_failed": "无法保存，请重试。",
 	"settings_error_unknown": "此设置不存在。",
-	"settings_error_value": "请选择开启或关闭。"
+	"settings_error_value": "请选择开启或关闭。",
+	"tree_title": "家谱",
+	"tree_action": "家谱",
+	"tree_hidden_relative": "其他分堂的亲属",
+	"tree_truncated": "显示最近的 {count} 位亲属。打开一位亲属以查看更多。",
+	"tree_label": "{name}的家谱"
 }

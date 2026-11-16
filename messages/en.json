@@ -287,5 +287,10 @@
 	"settings_saved": "Saved",
 	"settings_save_failed": "Could not save. Try again.",
 	"settings_error_unknown": "This setting does not exist.",
-	"settings_error_value": "Choose on or off."
+	"settings_error_value": "Choose on or off.",
+	"tree_title": "Family tree",
+	"tree_action": "Family tree",
+	"tree_hidden_relative": "Relative in another branch",
+	"tree_truncated": "Showing the {count} closest relatives. Open a relative to see further.",
+	"tree_label": "Family tree of {name}"
 }

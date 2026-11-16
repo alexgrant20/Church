@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { formatDate, formatMissing } from '$lib/format';
 	import StatusPill from '$lib/components/StatusPill.svelte';
+	import { Button } from '$lib/components/ui/button/index.js';
 	import UnderlineTabs from '$lib/components/UnderlineTabs.svelte';
 	import FamilyList from './FamilyList.svelte';
 	import type { PageData } from './$types';
@@ -88,6 +90,9 @@
 		{#if r.access === 'cross'}<StatusPill tone="warning" label={m.member_view_only()} />{/if}
 		{#if !p.isMember}<StatusPill tone="neutral" label={m.member_not_member()} />{/if}
 		{#if p.deceasedOn}<StatusPill tone="neutral" label={m.members_deceased()} />{/if}
+		{#if r.treeEnabled}
+			<Button variant="outline" href={resolve(`/members/${p.id}/tree`)}>{m.tree_action()}</Button>
+		{/if}
 	</div>
 </header>
 
