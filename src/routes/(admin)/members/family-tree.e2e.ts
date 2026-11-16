@@ -29,10 +29,11 @@ test('a branch admin opens Budi’s family tree', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Family tree' })).toBeVisible();
 	await expect(current(page)).toContainText('Budi');
 
-	await page.getByRole('link', { name: /^Sari/ }).click();
-	await expect(current(page)).toContainText('Sari');
-	await page.getByRole('main').getByRole('link', { name: /^Sari/ }).first().click();
-	await expect(page.getByRole('heading', { level: 1, name: /Sari/ })).toBeVisible();
+	// Andi, not Sari: member-record.e2e counts Sari's cross-branch audit rows in parallel.
+	await page.getByRole('link', { name: /^Andi/ }).click();
+	await expect(current(page)).toContainText('Andi');
+	await page.getByRole('main').getByRole('link', { name: /^Andi/ }).first().click();
+	await expect(page.getByRole('heading', { level: 1, name: /Andi/ })).toBeVisible();
 });
 
 test('the tree fits a phone', async ({ page }) => {
