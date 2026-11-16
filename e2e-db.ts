@@ -1,4 +1,4 @@
-import { createCipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
 
@@ -76,6 +76,7 @@ export type SeedPerson = { fullName: string; birthDate?: string; extra?: Record<
 export async function storedPeople(people: SeedPerson[]) {
 	const [cityId] = await cityIds(1);
 	return people.map((p, i) => ({
+		key: randomUUID(),
 		relation: i === 0 ? 'self' : 'child',
 		fullName: p.fullName,
 		nickname: p.fullName.split(' ')[0],

@@ -24,6 +24,7 @@ let seq = 0;
 export function storedPerson(cityId: string, relation: string, n: number, extra = {}) {
 	const nik = String(3174012345000000 + ++seq);
 	return {
+		key: crypto.randomUUID(),
 		relation,
 		fullName: `Person ${n}`,
 		nickname: `P${n}`,

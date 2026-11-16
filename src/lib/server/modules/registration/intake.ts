@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { config } from '$lib/server/config';
 import { encryptNik, keyedHash } from '$lib/server/crypto';
 import { ValidationError } from '$lib/server/errors';
@@ -33,17 +34,32 @@ export function parseRegistration(input: unknown): RegistrationInput {
 	return parsed.data;
 }
 
-// A NIK that was not retyped on the fix page keeps the one stored for that person.
+// A NIK that was not retyped on the fix page keeps the one stored for the person with the same
+// key. Matching by position would hand a removed person's NIK to whoever moved into their place.
 export function storablePayload(input: RegistrationInput, previous: StoredPerson[] = []) {
-	const stored = input.people.map(({ nik, ...rest }, i): StoredPerson => {
+	const byKey = new Map(previous.flatMap((p) => (p.key ? [[p.key, p] as const] : [])));
+	const used = new Set<string>();
+	const stored = input.people.map(({ nik, key, ...rest }): StoredPerson => {
+		const unique = key && !used.has(key) ? key : undefined;
+		const base = { ...rest, key: unique ?? randomUUID() };
+		used.add(base.key);
 		if (nik)
-			return { ...rest, nikEncrypted: encryptNik(nik).toString('base64'), nikHash: keyedHash(nik) };
-		const kept = previous[i];
+			return { ...base, nikEncrypted: encryptNik(nik).toString('base64'), nikHash: keyedHash(nik) };
+		const kept = unique ? byKey.get(unique) : undefined;
 		return kept?.nikHash
-			? { ...rest, nikEncrypted: kept.nikEncrypted, nikHash: kept.nikHash }
-			: rest;
+			? { ...base, nikEncrypted: kept.nikEncrypted, nikHash: kept.nikHash }
+			: base;
 	});
 	return { ...input, people: stored };
+}
+
+// Where each previously stored person sits now; undefined when they were removed.
+export function movesOf(previous: StoredPerson[], next: StoredPerson[]) {
+	return (oldIndex: number): number | undefined => {
+		const key = previous[oldIndex]?.key;
+		const found = key ? next.findIndex((p) => p.key === key) : -1;
+		return found === -1 ? undefined : found;
+	};
 }
 
 export const nikHashesOf = (payload: { people: StoredPerson[] }) =>

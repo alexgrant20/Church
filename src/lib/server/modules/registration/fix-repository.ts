@@ -54,6 +54,38 @@ export async function softDeleteConsents(tx: Transaction, ids: string[], now: Da
 		.where(inArray(registrationConsents.id, ids));
 }
 
+// Two steps through negative positions: the partial unique index on (registration, position)
+// is checked row by row, so moving rows straight to their new positions could collide.
+export async function moveConsents(
+	tx: Transaction,
+	registrationId: string,
+	moves: [id: string, personIndex: number][]
+) {
+	if (!moves.length) return;
+	const target = sql.join(
+		moves.map(([id, i]) => sql`when ${id}::uuid then ${-1 - i}::smallint`),
+		sql` `
+	);
+	await tx
+		.update(registrationConsents)
+		.set({ personIndex: sql`case ${registrationConsents.id} ${target} end` })
+		.where(
+			inArray(
+				registrationConsents.id,
+				moves.map(([id]) => id)
+			)
+		);
+	await tx
+		.update(registrationConsents)
+		.set({ personIndex: sql`-1 - ${registrationConsents.personIndex}` })
+		.where(
+			and(
+				eq(registrationConsents.registrationId, registrationId),
+				sql`${registrationConsents.personIndex} < 0`
+			)
+		);
+}
+
 export async function findWaitingConsent(tokenHash: string) {
 	const [row] = await db
 		.select({

@@ -32,8 +32,13 @@ const person = (relation: string, extra: Record<string, unknown> = {}) => ({
 	sidi: { sidi: false },
 	...extra
 });
+// The fix form round-trips each stored person's key; tests that skip needsFix send none.
+let keys: string[] = [];
 const form = (child: Record<string, unknown> = {}) => ({
-	people: [person('self', { email: 'fixed@mail.test' }), person('child', child)]
+	people: [
+		person('self', { email: 'fixed@mail.test', key: keys[0] }),
+		person('child', { key: keys[1], ...child })
+	]
 });
 
 async function needsFix() {
@@ -43,6 +48,7 @@ async function needsFix() {
 		fixReason: 'Fix the name',
 		fixTokenHash: hashSessionToken(token)
 	});
+	keys = (reg.payload as { people: { key: string }[] }).people.map((p) => p.key);
 	return { token, reg };
 }
 
@@ -77,6 +83,7 @@ const liveConsents = (registrationId: string) =>
 beforeEach(async () => {
 	await resetDb();
 	s = await setup();
+	keys = [];
 });
 
 describe('fix link', () => {
@@ -87,7 +94,8 @@ describe('fix link', () => {
 		expect(fix.input.people).toHaveLength(2);
 		expect(fix.input.people[0]).not.toHaveProperty('nik');
 		expect(fix.input.people[0]).not.toHaveProperty('nikEncrypted');
-		expect(fix.nikMasked[0]).toMatch(/^\d{4}•{8}\d{4}$/);
+		expect(fix.nikMasked[keys[0]]).toMatch(/^\d{4}•{8}\d{4}$/);
+		expect(fix.input.people.map((p) => p.key)).toEqual(keys);
 		expect(fix.cityNames).toEqual({ [s.city.id]: s.city.name });
 	});
 
@@ -185,6 +193,44 @@ describe('staff-requested consents on resubmit', () => {
 		});
 		await resubmitFix(token, { people: [form().people[0]] }, meta);
 		expect(await liveConsents(reg.id)).toHaveLength(0);
+	});
+
+	it('removing a person does not hand their NIK or consent to the next person', async () => {
+		const token = generateSessionToken();
+		const reg = await s.reg(['self', 'child', 'child'], {
+			status: 'needs_fix',
+			fixTokenHash: hashSessionToken(token)
+		});
+		const stored = (reg.payload as { people: { key: string; nikHash: string }[] }).people;
+		const { m } = await member();
+		await db.insert(registrationConsents).values({
+			registrationId: reg.id,
+			personIndex: 2,
+			matchedPersonId: m.id,
+			requestedByStaff: true
+		});
+		const [self, child] = form().people;
+		await resubmitFix(
+			token,
+			{ people: [{ ...self, key: stored[0].key }, { ...child, key: stored[2].key }] },
+			meta
+		);
+		const [row] = await db.select().from(registrations).where(eq(registrations.id, reg.id));
+		const kept = (row.payload as { people: { nikHash?: string }[] }).people;
+		expect(kept[1].nikHash).toBe(stored[2].nikHash);
+		const rows = await liveConsents(reg.id);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({ personIndex: 1, matchedPersonId: m.id });
+	});
+
+	it('a person with an unknown key keeps no stored NIK', async () => {
+		const { token, reg } = await needsFix();
+		const [self, child] = form().people;
+		await resubmitFix(token, { people: [self, { ...child, key: crypto.randomUUID() }] }, meta);
+		const [row] = await db.select().from(registrations).where(eq(registrations.id, reg.id));
+		const kept = (row.payload as { people: { key: string; nikHash?: string }[] }).people;
+		expect(kept[1].nikHash).toBeUndefined();
+		expect(kept[1].key).toMatch(/^[0-9a-f-]{36}$/);
 	});
 });
 

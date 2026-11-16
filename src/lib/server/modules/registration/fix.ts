@@ -13,6 +13,7 @@ import {
 	deliverLater,
 	enforceThrottle,
 	findMembersFor,
+	movesOf,
 	nikHashesOf,
 	parseRegistration,
 	planConsents,
@@ -35,9 +36,14 @@ export async function loadFix(token: string) {
 		delete rest.nikHash;
 		return rest;
 	});
-	const nikMasked = payload.people.map((p) =>
-		p.nikEncrypted ? maskNik(decryptNik(Buffer.from(p.nikEncrypted, 'base64'))) : null
-	);
+	// Keyed, not positional: removing a person on the form must not shift whose NIK shows.
+	const nikMasked = Object.fromEntries(
+		payload.people.flatMap((p) =>
+			p.key && p.nikEncrypted
+				? [[p.key, maskNik(decryptNik(Buffer.from(p.nikEncrypted, 'base64')))]]
+				: []
+		)
+	) as Record<string, string>;
 	const cityIds = payload.people.flatMap((p) => [p.birthCityId, p.address.cityId]);
 	return {
 		reason: reg.fixReason ?? '',
@@ -53,23 +59,26 @@ type Planned = ReturnType<typeof planConsents>[number];
 
 // A match that is still the same member keeps its decision; anything else is replaced.
 // A consent staff asked for by hand is not derived from the form, so it stays unless its person was removed.
+// Consents follow their person to the person's new position.
 async function reconcileConsents(
 	tx: Transaction,
 	registrationId: string,
 	planned: Planned[],
-	personCount: number
+	moved: (oldIndex: number) => number | undefined
 ) {
-	const existing = await repo.lockLiveConsents(tx, registrationId);
-	const byStaff = existing.filter((c) => c.requestedByStaff);
-	const staffKept = new Set(
-		byStaff.filter((c) => c.personIndex < personCount).map((c) => c.personIndex)
-	);
-	const automatic = existing.filter((c) => !c.requestedByStaff);
+	const existing = (await repo.lockLiveConsents(tx, registrationId)).map((c) => ({
+		...c,
+		at: moved(c.personIndex)
+	}));
+	const live = existing.filter((c) => c.at !== undefined);
+	const byStaff = live.filter((c) => c.requestedByStaff);
+	const staffKept = new Set(byStaff.map((c) => c.at));
+	const automatic = live.filter((c) => !c.requestedByStaff);
 	const wanted = planned.filter((p) => !staffKept.has(p.personIndex));
-	const same = (c: (typeof existing)[number], p: Planned) =>
-		c.personIndex === p.personIndex && c.matchedPersonId === p.member.id;
+	const same = (c: (typeof live)[number], p: Planned) =>
+		c.at === p.personIndex && c.matchedPersonId === p.member.id;
 	const dropped = [
-		...byStaff.filter((c) => !staffKept.has(c.personIndex)),
+		...existing.filter((c) => c.at === undefined),
 		...automatic.filter((c) => !wanted.some((p) => same(c, p)))
 	];
 	const added = wanted.filter((p) => !automatic.some((c) => same(c, p)));
@@ -77,6 +86,11 @@ async function reconcileConsents(
 		tx,
 		dropped.map((c) => c.id),
 		new Date()
+	);
+	await repo.moveConsents(
+		tx,
+		registrationId,
+		live.filter((c) => !dropped.includes(c) && c.at !== c.personIndex).map((c) => [c.id, c.at!])
 	);
 	await insertConsents(
 		tx,
@@ -95,7 +109,8 @@ async function storeFix(
 	data: RegistrationInput,
 	meta: Meta,
 	payload: StoredPayload,
-	members: Member[]
+	members: Member[],
+	moved: (oldIndex: number) => number | undefined
 ): Promise<string[]> {
 	return db.transaction(async (tx) => {
 		const reg = await repo.claimFix(tx, tokenHash, {
@@ -110,7 +125,7 @@ async function storeFix(
 		});
 		if (!reg) throw new NotFoundError('RegistrationFix', 'unknown');
 		const planned = planConsents(data, members, nikHashesOf(payload));
-		const { dropped, added } = await reconcileConsents(tx, reg.id, planned, data.people.length);
+		const { dropped, added } = await reconcileConsents(tx, reg.id, planned, moved);
 		const name = data.people[0].fullName;
 		const ids = await enqueueMessages(
 			tx,
@@ -141,7 +156,9 @@ export async function resubmitFix(token: string, input: unknown, meta: Meta): Pr
 	if (!reg) throw new NotFoundError('RegistrationFix', 'unknown');
 	await enforceThrottle(meta);
 	const data = parseRegistration(input);
-	const payload = storablePayload(data, (reg.payload as StoredPayload).people);
+	const previous = (reg.payload as StoredPayload).people;
+	const payload = storablePayload(data, previous);
 	const members = await findMembersFor(data, nikHashesOf(payload));
-	deliverLater(await storeFix(tokenHash, data, meta, payload, members));
+	const moved = movesOf(previous, payload.people);
+	deliverLater(await storeFix(tokenHash, data, meta, payload, members, moved));
 }

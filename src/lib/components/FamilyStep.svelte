@@ -15,7 +15,7 @@
 		names,
 		onDone,
 		onRemove,
-		nikMasked = []
+		nikMasked = {}
 	}: {
 		people: Person[];
 		editing: number | null;
@@ -23,7 +23,7 @@
 		names: Record<string, string>;
 		onDone: (index: number) => void;
 		onRemove: (index: number) => void;
-		nikMasked?: (string | null)[];
+		nikMasked?: Record<string, string>;
 	} = $props();
 
 	const relationLabel = (r: Relation | undefined) =>
@@ -46,7 +46,7 @@
 			errors={errors?.[editing]}
 			index={editing}
 			isRegistrant={false}
-			nikSaved={nikMasked[editing]}
+			nikSaved={nikMasked[people[editing].key ?? '']}
 			{names}
 		/>
 		<div class="flex flex-col gap-2">

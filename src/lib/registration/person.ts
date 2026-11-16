@@ -55,6 +55,8 @@ const nik = optional(
 );
 
 export const personSchema = z.object({
+	// Stable across a fix: stored data (a kept NIK, a consent) follows the key, not the position.
+	key: z.uuid().optional(),
 	relation: z.enum(RELATIONS),
 	fullName: text(255),
 	nickname: text(100),

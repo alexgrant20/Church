@@ -21,13 +21,13 @@
 		branchName,
 		reason,
 		names: knownNames = {},
-		nikMasked = []
+		nikMasked = {}
 	}: {
 		form: SuperValidated<RegistrationInput>;
 		branchName: string;
 		reason?: string;
 		names?: Record<string, string>;
-		nikMasked?: (string | null)[];
+		nikMasked?: Record<string, string>;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -140,7 +140,7 @@
 				errors={peopleErrors?.[0]}
 				index={0}
 				isRegistrant
-				nikSaved={nikMasked[0]}
+				nikSaved={nikMasked[draft.people[0].key ?? '']}
 				{names}
 			/>
 		</section>

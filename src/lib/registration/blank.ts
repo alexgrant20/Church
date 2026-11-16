@@ -7,6 +7,7 @@ type Address = Person['address'];
 // A form draft: answers start empty (null for yes/no) and only the schema decides what is valid.
 export function blankPerson(relation: Relation, address?: Address): Person {
 	return {
+		key: crypto.randomUUID(),
 		relation,
 		fullName: '',
 		nickname: '',
