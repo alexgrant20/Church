@@ -278,5 +278,19 @@
 	"member_login_status": "账户",
 	"member_login_activated": "已激活",
 	"member_login_not_activated": "尚未激活",
-	"member_login_none": "无登录账户"
+	"member_login_none": "无登录账户",
+	"nav_settings": "设置",
+	"settings_title": "设置",
+	"settings_family_tree_title": "家谱",
+	"settings_family_tree_body": "让同工查看会友的完整家庭关系图，跨家庭与分堂。",
+	"settings_family_tree_toggle": "显示家谱",
+	"settings_saved": "已保存",
+	"settings_save_failed": "无法保存，请重试。",
+	"settings_error_unknown": "此设置不存在。",
+	"settings_error_value": "请选择开启或关闭。",
+	"tree_title": "家谱",
+	"tree_action": "家谱",
+	"tree_hidden_relative": "其他分堂的亲属",
+	"tree_truncated": "显示最近的 {count} 位亲属。打开一位亲属以查看更多。",
+	"tree_label": "{name}的家谱"
 }

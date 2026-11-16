@@ -4,6 +4,7 @@ import { decryptNik, maskNik } from '$lib/server/crypto';
 import { NotFoundError } from '$lib/server/errors';
 import { recordAudit } from '$lib/server/modules/audit/service';
 import type { AccessibleBranches } from '$lib/server/modules/branch/access';
+import { getSetting } from '$lib/server/modules/settings/service';
 import { viewAccess, type HouseholdBranch } from './access';
 import * as repo from './record-repository';
 import { memberScope } from './scope';
@@ -110,7 +111,10 @@ function groupFamily(
 export async function getMember(id: string) {
 	if (!z.uuid().safeParse(id).success) throw new NotFoundError('Person', id);
 	const scope = memberScope();
-	const d = await repo.findPersonDetail(id);
+	const [d, treeEnabled] = await Promise.all([
+		repo.findPersonDetail(id),
+		getSetting('membership.family_tree_enabled')
+	]);
 	if (!d) throw new NotFoundError('Person', id);
 	const family = await loadFamily(d);
 	const access = viewAccess(d.person, scope, family.households);
@@ -128,6 +132,7 @@ export async function getMember(id: string) {
 	}
 	return {
 		access,
+		treeEnabled,
 		person: toPerson(d),
 		profile: toProfile(d.profile),
 		login:

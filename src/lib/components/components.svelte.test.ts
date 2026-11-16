@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import '../../routes/layout.css';
 import BrandMark from './BrandMark.svelte';
+import FamilyTree from './FamilyTree.svelte';
 import StatusPill from './StatusPill.svelte';
 import ThemeSwitch from './ThemeSwitch.svelte';
 import { Button } from './ui/button';
@@ -36,5 +37,61 @@ describe('GRII components', () => {
 		await userEvent.keyboard('{Tab}');
 		button.element().focus();
 		expect(getComputedStyle(button.element()).outlineWidth).toBe('2px');
+	});
+});
+
+const node = (key: string, generation: number, column: number, extra = {}) => ({
+	key,
+	personId: key,
+	fullName: key,
+	memberCode: `M-${key}`,
+	isMember: true,
+	deceased: false,
+	root: false,
+	generation,
+	column,
+	...extra
+});
+
+describe('FamilyTree', () => {
+	const nodes = [
+		node('Kid', 2, 0, { root: true }),
+		node('Mom', 1, 1),
+		node('Grandpa', 0, 0, { deceased: true }),
+		node('Dad', 1, 0),
+		node('Aunt', 1, 2, { isMember: false, memberCode: null }),
+		{ ...node('hidden-1', 0, 1), personId: null, fullName: null, memberCode: null }
+	];
+	const links = [
+		{ kind: 'spouse' as const, from: 'Dad', to: 'Mom', ended: false },
+		{ kind: 'parent' as const, from: 'Dad', to: 'Kid', ended: false },
+		{ kind: 'parent' as const, from: 'Grandpa', to: 'Dad', ended: false }
+	];
+	const draw = () => render(FamilyTree, { nodes, links, label: 'Family of Kid' });
+
+	it('renders the root as current', async () => {
+		const screen = draw();
+		await expect
+			.element(screen.getByRole('link', { name: /Kid/ }))
+			.toHaveAttribute('aria-current', 'true');
+	});
+	it('renders a hidden relative without a link', async () => {
+		const screen = draw();
+		const hidden = screen.getByText('Relative in another branch');
+		await expect.element(hidden).toBeVisible();
+		expect(hidden.element().closest('a')).toBeNull();
+	});
+	it('orders nodes row by row', async () => {
+		const screen = draw();
+		const names = screen
+			.getByRole('link')
+			.elements()
+			.map((a) => a.textContent?.trim().split(/\s/)[0]);
+		expect(names).toEqual(['Grandpa', 'Dad', 'Mom', 'Aunt', 'Kid']);
+	});
+	it('marks deceased and non-members', async () => {
+		const screen = draw();
+		await expect.element(screen.getByText('Deceased')).toBeVisible();
+		await expect.element(screen.getByText('Not a member')).toBeVisible();
 	});
 });
