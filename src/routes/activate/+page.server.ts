@@ -9,10 +9,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies }) => {
+	default: async ({ request, cookies, getClientAddress }) => {
 		try {
 			const identifier = String((await request.formData()).get('identifier') ?? '');
-			setChallengeCookie(cookies, (await startActivation({ identifier })).challengeToken);
+			const { challengeToken } = await startActivation(
+				{ identifier },
+				{ ip: getClientAddress() }
+			);
+			setChallengeCookie(cookies, challengeToken);
 		} catch (err) {
 			return loginFailure(err);
 		}

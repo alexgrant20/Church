@@ -8,11 +8,21 @@ import { normalizeIdentifier } from './identifier';
 import { issueOtp, verifyOtp, findChallengePerson } from '$lib/server/modules/otp/service';
 import { deliverOtp, otpChannel } from './deliver-otp';
 import { recordAudit } from '$lib/server/modules/audit/service';
+import { countHit } from '$lib/server/modules/throttle/service';
+
+const IP_WINDOW_MS = 60 * 60_000;
+// Activation has no password step, so one address may not walk a list of phone numbers.
+const MAX_STARTS_PER_IP = 10;
 
 // Every input gets a token and the same reply, so the screen never shows whether an account exists.
-export async function startActivation(input: unknown): Promise<{ challengeToken: string }> {
+export async function startActivation(
+	input: unknown,
+	meta: { ip: string }
+): Promise<{ challengeToken: string }> {
 	const parsed = startActivationSchema.safeParse(input);
 	if (!parsed.success) return { challengeToken: generateSessionToken() };
+	if ((await countHit(`activate-ip:${meta.ip}`, IP_WINDOW_MS)) > MAX_STARTS_PER_IP)
+		return { challengeToken: generateSessionToken() };
 	let normalized;
 	try {
 		normalized = normalizeIdentifier(parsed.data.identifier);

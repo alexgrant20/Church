@@ -1,4 +1,5 @@
-import type { Handle, ServerInit } from '@sveltejs/kit';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit';
+import { logError } from '$lib/server/modules/error-log/service';
 import { sequence } from '@sveltejs/kit/hooks';
 import { runWithContext } from '$lib/server/context';
 import { validateSessionToken } from '$lib/server/modules/auth/service';
@@ -46,6 +47,19 @@ const handleSession: Handle = async ({ event, resolve }) => {
 };
 
 export const handle: Handle = sequence(handleParaglide, handleTheme, handleSession);
+
+export const handleError: HandleServerError = async ({ error, event, status }) => {
+	if (status < 500) return;
+	console.error(error);
+	const where = {
+		route: event.route.id,
+		method: event.request.method,
+		personId: event.locals.person?.id ?? null
+	};
+	// A failing log write must not replace the original error.
+	await logError(error, where).catch((err) => console.error('error log failed', err?.name));
+	return { message: 'Internal server error' };
+};
 
 export const init: ServerInit = () => {
 	if (process.env.NODE_ENV === 'test') return;

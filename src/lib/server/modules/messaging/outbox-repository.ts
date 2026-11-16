@@ -65,10 +65,12 @@ export function claimDue(now: Date, leaseUntil: Date, limit: number, ids?: strin
 	});
 }
 
+// Params can hold live fix and consent links (the tables keep only their hashes), so a row that
+// will never be sent again drops them.
 export async function markSent(id: string, now: Date): Promise<void> {
 	await db
 		.update(outboxMessages)
-		.set({ status: 'sent', sentAt: now })
+		.set({ status: 'sent', sentAt: now, params: {} })
 		.where(eq(outboxMessages.id, id));
 }
 
@@ -82,7 +84,8 @@ export async function markFailedAttempt(
 			attempts: f.attempts,
 			lastError: f.lastError,
 			nextAttemptAt: f.nextAttemptAt,
-			status: f.giveUp ? 'failed' : 'pending'
+			status: f.giveUp ? 'failed' : 'pending',
+			...(f.giveUp ? { params: {} } : {})
 		})
 		.where(eq(outboxMessages.id, id));
 }

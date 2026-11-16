@@ -28,6 +28,6 @@ export function mapErrorToHttp(err: unknown): never {
 	if (err instanceof NotFoundError) throw error(404, err.message);
 	if (err instanceof ForbiddenError) throw error(403, err.message);
 	if (err instanceof ValidationError) throw error(400, err.message);
-	console.error(err);
-	throw error(500, 'Internal server error');
+	// Rethrown untouched so SvelteKit's handleError logs it to error_logs and answers 500.
+	throw err;
 }

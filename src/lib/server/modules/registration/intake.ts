@@ -6,6 +6,7 @@ import { registrationSchema, type RegistrationInput } from '$lib/registration/sc
 import type { Locale } from '$lib/paraglide/runtime';
 import { generateSessionToken } from '$lib/server/modules/auth/token';
 import { deliverOutbox } from '$lib/server/modules/messaging/outbox';
+import { countHit } from '$lib/server/modules/throttle/service';
 import * as repo from './repository';
 
 const WINDOW_MS = 60 * 60_000;
@@ -20,8 +21,8 @@ export type StoredPerson = Omit<Person, 'nik'> & { nikEncrypted?: string; nikHas
 export async function enforceThrottle({ ip, deviceId }: Meta) {
 	const now = new Date();
 	const [device, byIp] = await Promise.all([
-		repo.hitThrottle(keyedHash(`device:${deviceId}`), now, WINDOW_MS),
-		repo.hitThrottle(keyedHash(`ip:${ip}`), now, WINDOW_MS)
+		countHit(`device:${deviceId}`, WINDOW_MS, now),
+		countHit(`ip:${ip}`, WINDOW_MS, now)
 	]);
 	if (device > MAX_PER_DEVICE || byIp > MAX_PER_IP) {
 		throw new ValidationError('error_too_many_submissions');

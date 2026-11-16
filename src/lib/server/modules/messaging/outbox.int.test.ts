@@ -51,6 +51,8 @@ describe('outbox', () => {
 		const [row] = await db.select().from(outboxMessages).where(eq(outboxMessages.id, id));
 		expect(row.status).toBe('sent');
 		expect(row.sentAt).not.toBeNull();
+		// Params can hold live fix and consent links; a sent row keeps none of them.
+		expect(row.params).toEqual({});
 	});
 
 	it('sends each due message exactly once across parallel runs', async () => {
@@ -110,6 +112,7 @@ describe('outbox', () => {
 		[row] = await rows();
 		expect(row.attempts).toBe(5);
 		expect(row.status).toBe('failed');
+		expect(row.params).toEqual({});
 		vi.setSystemTime(Date.now() + 60 * 60_000);
 		await deliverOutbox();
 		expect(send).toHaveBeenCalledTimes(5);

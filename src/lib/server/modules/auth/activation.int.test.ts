@@ -10,6 +10,7 @@ import { login } from './service';
 import { startActivation, completeActivation } from './activation';
 
 let sent: OutgoingMessage[];
+const ip = { ip: '10.1.1.1' };
 
 describe('account activation', () => {
 	beforeEach(async () => {
@@ -27,7 +28,7 @@ describe('account activation', () => {
 
 	it('activates an unactivated account', async () => {
 		await unactivated();
-		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' });
+		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' }, ip);
 		await completeActivation({
 			challengeToken,
 			code: sent[0].params.code,
@@ -51,24 +52,24 @@ describe('account activation', () => {
 			status: 'suspended'
 		});
 		for (const identifier of ['nobody@mail.com', 'active@mail.com', 'susp@mail.com']) {
-			expect(await startActivation({ identifier })).toEqual({ challengeToken: expect.any(String) });
+			expect(await startActivation({ identifier }, ip)).toEqual({ challengeToken: expect.any(String) });
 		}
 		expect(sent).toHaveLength(0);
 		expect(await db.select().from(otpCodes)).toHaveLength(0);
 	});
 
 	it('answers an empty identifier like any other and stores nothing', async () => {
-		expect(await startActivation({ identifier: '' })).toEqual({
+		expect(await startActivation({ identifier: '' }, ip)).toEqual({
 			challengeToken: expect.any(String)
 		});
-		expect(await startActivation({})).toEqual({ challengeToken: expect.any(String) });
+		expect(await startActivation({}, ip)).toEqual({ challengeToken: expect.any(String) });
 		expect(sent).toHaveLength(0);
 		expect(await db.select().from(otpCodes)).toHaveLength(0);
 	});
 
 	it('writes no audit row when the account was activated between recheck and update', async () => {
 		const p = await unactivated();
-		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' });
+		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' }, ip);
 		const repo = await import('./repository');
 		const real = repo.findActivatableByPersonId;
 		vi.spyOn(repo, 'findActivatableByPersonId').mockImplementation(async (id) => {
@@ -83,7 +84,7 @@ describe('account activation', () => {
 	});
 
 	it('cannot complete with a token that was never backed by a code', async () => {
-		const { challengeToken } = await startActivation({ identifier: 'nobody@mail.com' });
+		const { challengeToken } = await startActivation({ identifier: 'nobody@mail.com' }, ip);
 		await expect(
 			completeActivation({ challengeToken, code: '123456', password: 'new-password-1' })
 		).rejects.toThrow('error_invalid_code');
@@ -91,7 +92,7 @@ describe('account activation', () => {
 
 	it('refuses when the account was suspended after the code was sent', async () => {
 		const p = await unactivated();
-		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' });
+		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' }, ip);
 		await db.update(accounts).set({ status: 'suspended' }).where(eq(accounts.personId, p.id));
 		await expect(
 			completeActivation({
@@ -106,15 +107,43 @@ describe('account activation', () => {
 		await unactivated();
 		vi.spyOn(sender, 'sendMessage').mockImplementation(() => new Promise<void>(() => {}));
 		const reply = await Promise.race([
-			startActivation({ identifier: 'sari@mail.com' }),
+			startActivation({ identifier: 'sari@mail.com' }, ip),
 			new Promise((r) => setTimeout(() => r('timeout'), 2000))
 		]);
 		expect(reply).toEqual({ challengeToken: expect.any(String) });
 	});
 
+	it('stops sending codes to one IP after 10 starts an hour, with the same reply', async () => {
+		const accountsMade = [];
+		for (let i = 0; i < 11; i++) {
+			await unactivated(`p${i}@mail.com`);
+			accountsMade.push(`p${i}@mail.com`);
+		}
+		for (const identifier of accountsMade) {
+			expect(await startActivation({ identifier }, ip)).toEqual({
+				challengeToken: expect.any(String)
+			});
+		}
+		expect(sent).toHaveLength(10);
+		await startActivation({ identifier: 'p10@mail.com' }, { ip: '10.1.1.2' });
+		expect(sent).toHaveLength(11);
+	});
+
+	it('allows at most 5 activation codes a day for one account', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+		await unactivated();
+		for (let i = 0; i < 7; i++) {
+			await startActivation({ identifier: 'sari@mail.com' }, { ip: `10.2.0.${i}` });
+			vi.setSystemTime(Date.now() + 30 * 60_000);
+		}
+		vi.useRealTimers();
+		expect(sent).toHaveLength(5);
+	});
+
 	it('writes one audit row without the password hash', async () => {
 		const p = await unactivated();
-		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' });
+		const { challengeToken } = await startActivation({ identifier: 'sari@mail.com' }, ip);
 		await completeActivation({
 			challengeToken,
 			code: sent[0].params.code,

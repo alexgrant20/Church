@@ -15,6 +15,7 @@ const WINDOW_MS = 15 * 60_000;
 const MAX_CODES_PER_WINDOW = 3;
 const DAY_MS = 24 * 60 * 60_000;
 const MAX_CODES_PER_DAY = 10;
+const MAX_ACTIVATION_CODES_PER_DAY = 5;
 // Matches the challenge cookie lifetime.
 const CHALLENGE_RESEND_MS = 10 * 60_000;
 
@@ -35,8 +36,9 @@ export async function issueOtp(
 	const windowStart = now.getTime() - WINDOW_MS;
 	if (recent.filter((d) => d.getTime() > windowStart).length >= MAX_CODES_PER_WINDOW)
 		throw new ValidationError('error_too_many_codes');
-	// Bounds code guessing on an unattended account, such as activation, which has no password step.
-	if (recent.length >= MAX_CODES_PER_DAY) throw new ValidationError('error_too_many_codes');
+	// Bounds code guessing on an unattended account. Activation is tighter: it has no password step.
+	const dayCap = input.purpose === 'activation' ? MAX_ACTIVATION_CODES_PER_DAY : MAX_CODES_PER_DAY;
+	if (recent.length >= dayCap) throw new ValidationError('error_too_many_codes');
 
 	const code = generateOtpCode();
 	const challengeToken = generateSessionToken();
