@@ -179,6 +179,25 @@ describe('login', () => {
 			login({ identifier: 'i@mail.com', password: 'correct-horse' }, ip)
 		).rejects.toThrow('error_try_again_later');
 	});
+	it('verifies the password at most 5 times for many parallel attempts', async () => {
+		const p = await makePerson();
+		await makeAccount(p.id, { email: 'par@mail.com' });
+		const verify = vi.spyOn(password, 'verifyPassword');
+		const tries = Array.from({ length: 20 }, () =>
+			login({ identifier: 'par@mail.com', password: 'wrong-pass-1' }, ip).catch((e) => e.message)
+		);
+		const errors = await Promise.all(tries);
+		expect(verify).toHaveBeenCalledTimes(5);
+		expect(errors.filter((e) => e === 'error_try_again_later')).toHaveLength(15);
+	});
+	it('ends a session once its account is suspended', async () => {
+		const p = await makePerson();
+		await makeAccount(p.id, { email: 'sus@mail.com' });
+		const { challengeToken } = await login({ identifier: 'sus@mail.com', password: 'correct-horse' }, ip);
+		const { token } = await verifyLogin({ challengeToken, code: sent[0].params.code }, ip);
+		await db.update(accounts).set({ status: 'suspended' });
+		expect((await validateSessionToken(token)).person).toBeNull();
+	});
 	it('rejects an account with neither email nor phone', async () => {
 		const p = await makePerson();
 		await expectDbError(makeAccount(p.id, { email: null, phone: null }), /check/);

@@ -43,6 +43,15 @@ const checkedSchema = configSchema.superRefine((c, ctx) => {
 			path: ['MESSAGE_TRANSPORT'],
 			message: 'must be live in production'
 		});
+	// A deploy that forgot NODE_ENV would print OTP codes and send cookies without Secure.
+	const host = new URL(c.ORIGIN).hostname;
+	const local = ['localhost', '127.0.0.1', '[::1]'].includes(host) || host.endsWith('.localhost');
+	if (!building && !local && c.NODE_ENV !== 'production')
+		ctx.addIssue({
+			code: 'custom',
+			path: ['NODE_ENV'],
+			message: 'must be production when ORIGIN is a public host'
+		});
 	if (c.MESSAGE_TRANSPORT !== 'live') return;
 	for (const key of liveRequired) {
 		if (!c[key])
@@ -61,3 +70,6 @@ if (!parsed.success) {
 }
 
 export const config = parsed.data;
+
+// From the address users reach, not NODE_ENV: an https site always gets Secure cookies.
+export const secureCookies = config.ORIGIN.startsWith('https://');

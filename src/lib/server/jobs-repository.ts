@@ -1,8 +1,15 @@
 import { lt } from 'drizzle-orm';
 import { db } from '$lib/server/db/client';
-import { errorLogs, loginThrottles, otpCodes, registrationThrottles } from '$lib/server/db/schema';
+import {
+	errorLogs,
+	loginThrottles,
+	otpCodes,
+	registrationThrottles,
+	sessions
+} from '$lib/server/db/schema';
 
-export async function purgeExpired(cutoffs: { day: Date; month: Date }): Promise<void> {
+export async function purgeExpired(cutoffs: { now: Date; day: Date; month: Date }): Promise<void> {
+	await db.delete(sessions).where(lt(sessions.expiresAt, cutoffs.now));
 	await db.delete(otpCodes).where(lt(otpCodes.createdAt, cutoffs.day));
 	await db.delete(loginThrottles).where(lt(loginThrottles.updatedAt, cutoffs.day));
 	await db

@@ -7,7 +7,7 @@ import { loginSchema } from './schema';
 import { normalizeIdentifier } from './identifier';
 import { keyedHash } from '$lib/server/crypto';
 import { issueOtp, verifyOtp, findChallengePerson } from '$lib/server/modules/otp/service';
-import { assertNotLocked, clearFailures, recordFailure } from './throttle';
+import { clearFailures, reserveAttempt } from './throttle';
 import { deliverOtp, otpChannel } from './deliver-otp';
 import { recordAudit } from '$lib/server/modules/audit/service';
 
@@ -25,14 +25,13 @@ export async function login(input: unknown, _meta: { ip: string }) {
 	const normalized = normalizeIdentifier(identifier);
 	// Keyed on what was typed, whether or not an account has it, so lockout reveals nothing.
 	const throttleKey = keyedHash(normalized.value);
-	await assertNotLocked(throttleKey);
+	if (!(await reserveAttempt(throttleKey))) throw new ValidationError('error_try_again_later');
 
 	const account = await repo.findAccountByIdentifier(normalized);
 	// Same error for unknown, unactivated, suspended and wrong password: never reveal which.
 	// Every failure path pays one hash verification so response time does not reveal the account.
 	const passwordOk = await verifyPassword(password, account?.passwordHash ?? (await dummyHash()));
 	if (!account?.passwordHash || account.status !== 'active' || !passwordOk) {
-		await recordFailure(throttleKey);
 		throw new ValidationError('error_invalid_credentials');
 	}
 	await clearFailures(throttleKey);
@@ -43,14 +42,14 @@ export async function login(input: unknown, _meta: { ip: string }) {
 async function rejectMalformed(input: unknown): Promise<never> {
 	const identifier = (input as { identifier?: unknown } | null)?.identifier;
 	if (typeof identifier === 'string') {
+		let throttleKey: string | null = null;
 		try {
-			const throttleKey = keyedHash(normalizeIdentifier(identifier).value);
-			await assertNotLocked(throttleKey);
-			await recordFailure(throttleKey);
+			throttleKey = keyedHash(normalizeIdentifier(identifier).value);
 		} catch (err) {
 			if (!(err instanceof ValidationError)) throw err;
-			if (err.message === 'error_try_again_later') throw err;
 		}
+		if (throttleKey && !(await reserveAttempt(throttleKey)))
+			throw new ValidationError('error_try_again_later');
 	}
 	throw new ValidationError('error_invalid_credentials');
 }

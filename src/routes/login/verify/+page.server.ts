@@ -1,7 +1,7 @@
 import type { Actions, PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
 import { resendLoginCode, verifyLogin } from '$lib/server/modules/auth/service';
-import { config } from '$lib/server/config';
+import { config, secureCookies } from '$lib/server/config';
 import { loginFailure } from '../errors';
 import { CHALLENGE_COOKIE, setChallengeCookie } from '../challenge-cookie';
 
@@ -24,7 +24,7 @@ export const actions: Actions = {
 			cookies.set(config.SESSION_COOKIE_NAME, token, {
 				path: '/',
 				httpOnly: true,
-				secure: config.NODE_ENV === 'production',
+				secure: secureCookies,
 				sameSite: 'lax',
 				expires: expiresAt
 			});

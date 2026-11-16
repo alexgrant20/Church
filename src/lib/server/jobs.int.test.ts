@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '$lib/server/db/client';
-import { errorLogs, loginThrottles, otpCodes, registrationThrottles } from '$lib/server/db/schema';
+import {
+	errorLogs,
+	loginThrottles,
+	otpCodes,
+	registrationThrottles,
+	sessions
+} from '$lib/server/db/schema';
 import { resetDb } from '$lib/server/db/test/reset';
 import { makePerson } from '$lib/server/db/test/factories';
 import { runJobs } from './jobs';
@@ -36,9 +42,14 @@ describe('runJobs', () => {
 			{ message: 'old', createdAt: ago(40 * DAY) },
 			{ message: 'fresh', createdAt: ago(20 * DAY) }
 		]);
+		await db.insert(sessions).values([
+			{ id: hash('1'), personId: p.id, expiresAt: ago(1000) },
+			{ id: hash('2'), personId: p.id, expiresAt: ago(-60_000) }
+		]);
 
 		await runJobs();
 
+		expect((await db.select().from(sessions)).map((s) => s.id)).toEqual([hash('2')]);
 		expect(await db.select().from(otpCodes)).toHaveLength(1);
 		expect(await db.select().from(loginThrottles)).toHaveLength(1);
 		expect(await db.select().from(registrationThrottles)).toHaveLength(1);

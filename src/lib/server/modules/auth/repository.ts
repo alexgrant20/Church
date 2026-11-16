@@ -67,29 +67,34 @@ export async function deleteSessionsByPersonId(tx: Transaction, personId: string
 	await tx.delete(sessions).where(eq(sessions.personId, personId));
 }
 
-export async function findLockedUntil(identifierHash: string) {
-	const [row] = await db
-		.select({ lockedUntil: loginThrottles.lockedUntil })
-		.from(loginThrottles)
-		.where(eq(loginThrottles.identifierHash, identifierHash));
-	return row?.lockedUntil ?? null;
-}
-
+// One statement counts the attempt and decides it. A locked row is left untouched (the WHERE on
+// the conflict update), so no row comes back and the attempt is refused without extending the lock.
+// The attempt that reaches the limit still runs, and sets the lock for the ones after it.
 // Time is compared on the JS side so tests can fake Date. An expired lock restarts the count.
-export async function upsertFailure(identifierHash: string) {
+export async function reserveAttempt(identifierHash: string): Promise<boolean> {
 	const now = new Date();
-	const count = sql`case when ${loginThrottles.lockedUntil} < ${now.toISOString()}::timestamptz then 1 else ${loginThrottles.failedCount} + 1 end`;
-	await db
+	const nowSql = sql`${now.toISOString()}::timestamptz`;
+	const lockUntil = sql`${new Date(now.getTime() + LOCK_MS).toISOString()}::timestamptz`;
+	const max = config.LOGIN_MAX_FAILED_ATTEMPTS;
+	const count = sql`case when ${loginThrottles.lockedUntil} <= ${nowSql} then 1 else ${loginThrottles.failedCount} + 1 end`;
+	const rows = await db
 		.insert(loginThrottles)
-		.values({ identifierHash, failedCount: 1 })
+		.values({
+			identifierHash,
+			failedCount: 1,
+			lockedUntil: max <= 1 ? new Date(now.getTime() + LOCK_MS) : null
+		})
 		.onConflictDoUpdate({
 			target: loginThrottles.identifierHash,
 			set: {
 				failedCount: count,
-				lockedUntil: sql`case when ${count} >= ${config.LOGIN_MAX_FAILED_ATTEMPTS} then ${new Date(now.getTime() + LOCK_MS).toISOString()}::timestamptz else null end`,
+				lockedUntil: sql`case when ${count} >= ${max} then ${lockUntil} else null end`,
 				updatedAt: now
-			}
-		});
+			},
+			setWhere: sql`${loginThrottles.lockedUntil} is null or ${loginThrottles.lockedUntil} <= ${nowSql}`
+		})
+		.returning({ id: loginThrottles.identifierHash });
+	return rows.length > 0;
 }
 
 export async function deleteThrottle(identifierHash: string) {
@@ -125,6 +130,11 @@ export async function findSessionById(sessionId: string) {
 		})
 		.from(sessions)
 		.innerJoin(people, eq(sessions.personId, people.id))
+		// A suspended account loses its sessions at once, even before they are deleted.
+		.innerJoin(
+			accounts,
+			and(eq(accounts.personId, sessions.personId), eq(accounts.status, 'active'))
+		)
 		.where(and(eq(sessions.id, sessionId), isNull(people.deletedAt)))
 		.limit(1);
 	return row ?? null;

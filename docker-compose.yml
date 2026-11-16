@@ -12,8 +12,9 @@ services:
       POSTGRES_PASSWORD: churchapp
       POSTGRES_DB: churchapp_dev
       POSTGRES_INITDB_ARGS: '--locale-provider=builtin --builtin-locale=C.UTF-8'
+    # Bound to this machine only: the dev password is in the repository.
     ports:
-      - '55432:5432'
+      - '127.0.0.1:55432:5432'
     volumes:
       - churchapp_pgdata:/var/lib/postgresql
     healthcheck:
@@ -31,7 +32,7 @@ services:
       POSTGRES_DB: churchapp_test
       POSTGRES_INITDB_ARGS: '--locale-provider=builtin --builtin-locale=C.UTF-8'
     ports:
-      - '55433:5432'
+      - '127.0.0.1:55433:5432'
     tmpfs:
       - /var/lib/postgresql
     healthcheck:

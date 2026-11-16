@@ -1,4 +1,4 @@
-import { dev } from '$app/environment';
+import { secureCookies } from '$lib/server/config';
 import type { Cookies } from '@sveltejs/kit';
 
 const NAME = 'device_id';
@@ -13,7 +13,7 @@ export function ensureDeviceId(cookies: Cookies): string {
 		path: '/register',
 		httpOnly: true,
 		sameSite: 'lax',
-		secure: !dev,
+		secure: secureCookies,
 		maxAge: ONE_YEAR
 	});
 	return id;

@@ -1,11 +1,7 @@
-import { ValidationError } from '$lib/server/errors';
 import * as repo from './repository';
 
-export async function assertNotLocked(identifierHash: string): Promise<void> {
-	const lockedUntil = await repo.findLockedUntil(identifierHash);
-	if (lockedUntil && lockedUntil > new Date()) throw new ValidationError('error_try_again_later');
-}
-
-export const recordFailure = (identifierHash: string) => repo.upsertFailure(identifierHash);
+// Counted before the password is checked, in one atomic statement: parallel requests cannot all
+// pass a separate "is it locked?" read and buy one password guess each.
+export const reserveAttempt = (identifierHash: string) => repo.reserveAttempt(identifierHash);
 
 export const clearFailures = (identifierHash: string) => repo.deleteThrottle(identifierHash);

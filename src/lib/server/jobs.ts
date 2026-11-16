@@ -7,5 +7,5 @@ export async function runJobs(): Promise<void> {
 	const now = new Date();
 	const month = new Date(now);
 	month.setMonth(month.getMonth() - 1);
-	await purgeExpired({ day: new Date(now.getTime() - 86_400_000), month });
+	await purgeExpired({ now, day: new Date(now.getTime() - 86_400_000), month });
 }
