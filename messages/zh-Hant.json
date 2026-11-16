@@ -278,5 +278,14 @@
 	"member_login_status": "帳戶",
 	"member_login_activated": "已啟用",
 	"member_login_not_activated": "尚未啟用",
-	"member_login_none": "無登入帳戶"
+	"member_login_none": "無登入帳戶",
+	"nav_settings": "設定",
+	"settings_title": "設定",
+	"settings_family_tree_title": "家譜",
+	"settings_family_tree_body": "讓同工查看會友的完整家庭關係圖，跨家庭與分堂。",
+	"settings_family_tree_toggle": "顯示家譜",
+	"settings_saved": "已儲存",
+	"settings_save_failed": "無法儲存，請重試。",
+	"settings_error_unknown": "此設定不存在。",
+	"settings_error_value": "請選擇開啟或關閉。"
 }

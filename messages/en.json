@@ -278,5 +278,14 @@
 	"member_login_status": "Account",
 	"member_login_activated": "Activated",
 	"member_login_not_activated": "Not activated yet",
-	"member_login_none": "No sign-in"
+	"member_login_none": "No sign-in",
+	"nav_settings": "Settings",
+	"settings_title": "Settings",
+	"settings_family_tree_title": "Family tree",
+	"settings_family_tree_body": "Lets staff open a diagram of a member's whole family, across households and branches.",
+	"settings_family_tree_toggle": "Show the family tree",
+	"settings_saved": "Saved",
+	"settings_save_failed": "Could not save. Try again.",
+	"settings_error_unknown": "This setting does not exist.",
+	"settings_error_value": "Choose on or off."
 }

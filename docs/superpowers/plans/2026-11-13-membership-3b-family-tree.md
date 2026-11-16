@@ -55,23 +55,23 @@
 
 ## File Map
 
-| File | Responsibility |
-| --- | --- |
-| `src/lib/server/modules/settings/schema.ts` | `SETTINGS` map, `SettingKey`, `SettingValue<K>`, `updateSettingSchema` |
-| `src/lib/server/modules/settings/repository.ts` | read one row, upsert one row |
-| `src/lib/server/modules/settings/service.ts` | `getSetting()`, `familyTreeSettings()`, `updateSetting()`, `canEditSettings()` |
-| `scripts/seed/dev-data.ts` | seed `membership.family_tree_enabled = true` |
-| `src/routes/(admin)/settings/+page.server.ts`, `+page.svelte` | Settings screen and `?/update` action |
-| `src/lib/components/SettingToggle.svelte` | one self-saving switch row |
-| `src/lib/components/StaffSidebar.svelte`, `StaffMenuSheet.svelte`, `src/routes/(admin)/+layout.*` | Settings link for superadmins |
-| `src/lib/server/modules/member/tree-arrange.ts` | `arrangeTree()`: pure generations and columns |
-| `src/lib/server/modules/member/tree-repository.ts` | `connectedFamilyIds()`, `treePeople()`, `treeLinks()` |
-| `src/lib/server/modules/member/tree-service.ts` | `getFamilyTree()` |
-| `src/lib/server/modules/member/record-service.ts` | add `treeEnabled` to `getMember()` |
-| `src/routes/(admin)/members/[id]/tree/+page.server.ts`, `+page.svelte` | tree screen |
-| `src/lib/components/FamilyTree.svelte` | the diagram |
-| `src/routes/(admin)/members/[id]/+page.svelte` | "Family tree" action in the header card |
-| `messages/{en,id,zh-Hans,zh-Hant}.json` | new copy |
+| File                                                                                              | Responsibility                                                                 |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `src/lib/server/modules/settings/schema.ts`                                                       | `SETTINGS` map, `SettingKey`, `SettingValue<K>`, `updateSettingSchema`         |
+| `src/lib/server/modules/settings/repository.ts`                                                   | read one row, upsert one row                                                   |
+| `src/lib/server/modules/settings/service.ts`                                                      | `getSetting()`, `familyTreeSettings()`, `updateSetting()`, `canEditSettings()` |
+| `scripts/seed/dev-data.ts`                                                                        | seed `membership.family_tree_enabled = true`                                   |
+| `src/routes/(admin)/settings/+page.server.ts`, `+page.svelte`                                     | Settings screen and `?/update` action                                          |
+| `src/lib/components/SettingToggle.svelte`                                                         | one self-saving switch row                                                     |
+| `src/lib/components/StaffSidebar.svelte`, `StaffMenuSheet.svelte`, `src/routes/(admin)/+layout.*` | Settings link for superadmins                                                  |
+| `src/lib/server/modules/member/tree-arrange.ts`                                                   | `arrangeTree()`: pure generations and columns                                  |
+| `src/lib/server/modules/member/tree-repository.ts`                                                | `connectedFamilyIds()`, `treePeople()`, `treeLinks()`                          |
+| `src/lib/server/modules/member/tree-service.ts`                                                   | `getFamilyTree()`                                                              |
+| `src/lib/server/modules/member/record-service.ts`                                                 | add `treeEnabled` to `getMember()`                                             |
+| `src/routes/(admin)/members/[id]/tree/+page.server.ts`, `+page.svelte`                            | tree screen                                                                    |
+| `src/lib/components/FamilyTree.svelte`                                                            | the diagram                                                                    |
+| `src/routes/(admin)/members/[id]/+page.svelte`                                                    | "Family tree" action in the header card                                        |
+| `messages/{en,id,zh-Hans,zh-Hant}.json`                                                           | new copy                                                                       |
 
 Integration tests are `*.int.test.ts` next to the module; they use `asStaff()` from `src/lib/server/modules/registration/test-support.ts`, the factories in `src/lib/server/db/test/factories.ts`, and `resetDb()`. Relationship rows are inserted with `db.insert(personRelationships)`, as `member/record.int.test.ts` does. Remember the spouse check: `person_id < related_person_id`.
 
