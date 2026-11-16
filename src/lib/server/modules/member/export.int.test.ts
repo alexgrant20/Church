@@ -167,5 +167,6 @@ describe('member export', () => {
 			loadMemberList({ ...active, q: 'P10000' })
 		);
 		expect(small.exportTooLarge).toBe(false);
-	});
+		// Same bulk insert as the 10,000-row refusal above.
+	}, 30_000);
 });
