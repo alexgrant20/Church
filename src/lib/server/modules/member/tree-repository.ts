@@ -21,8 +21,16 @@ export const familyIdsQuery = (rootId: string, limit: number) => sql`
 	)
 	select id from family limit ${limit}`;
 
+// Right after a bulk import the planner has no stats and can pick a plan that walks the whole
+// table per family level; the timeout stops such a tree open instead of letting it hold a
+// connection for minutes.
+export const planGuards = sql`select set_config('statement_timeout', '2s', true)`;
+
 export async function connectedFamilyIds(rootId: string, limit: number): Promise<string[]> {
-	const rows = await db.execute<{ id: string }>(familyIdsQuery(rootId, limit));
+	const rows = await db.transaction(async (tx) => {
+		await tx.execute(planGuards);
+		return tx.execute<{ id: string }>(familyIdsQuery(rootId, limit));
+	});
 	return rows.map((r) => r.id);
 }
 

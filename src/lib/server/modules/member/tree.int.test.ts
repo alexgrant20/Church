@@ -185,15 +185,41 @@ describe('family tree', () => {
 	it('reads only what it shows', async () => {
 		const root = await makePerson();
 		await chain(root.id, root.homeBranchId, 5000);
-		// A live database has planner stats; without them Postgres scans the whole table once.
-		await db.execute(sql`analyze people, person_relationships`);
 		const ids = await treeRepo.connectedFamilyIds(root.id, MAX_TREE_PEOPLE + 1);
 		expect(ids).toHaveLength(MAX_TREE_PEOPLE + 1);
 		expect(ids[0]).toBe(root.id);
+		// A live database has planner stats; without them Postgres reads the whole table once.
+		await db.execute(sql`analyze people, person_relationships`);
 		const [row] = await db.execute<{ 'QUERY PLAN': Plan[] }>(
 			sql`explain (analyze, format json) ${treeRepo.familyIdsQuery(root.id, MAX_TREE_PEOPLE + 1)}`
 		);
 		expect(rowsRead(row['QUERY PLAN'][0].Plan, 'person_relationships')).toBeLessThan(2000);
+	});
+
+	it('cancels a tree query that runs too long', async () => {
+		const slow = db.transaction(async (tx) => {
+			await tx.execute(treeRepo.planGuards);
+			await tx.execute(sql`select pg_sleep(3)`);
+		});
+		// 57014 is query_canceled: Postgres stopped it at the timeout.
+		await expect(slow).rejects.toMatchObject({ cause: { code: '57014' } });
+	});
+
+	it('lists each person once across a cycle of two marriages', async () => {
+		const branch = await makeBranch();
+		const [a, b, c, d] = [
+			await makePerson({ homeBranchId: branch.id }),
+			await makePerson({ homeBranchId: branch.id }),
+			await makePerson({ homeBranchId: branch.id }),
+			await makePerson({ homeBranchId: branch.id })
+		];
+		await db
+			.insert(personRelationships)
+			.values([spouse(a.id, b.id), parent(a.id, c.id), parent(b.id, d.id), spouse(c.id, d.id)]);
+		const ids = await treeRepo.connectedFamilyIds(a.id, MAX_TREE_PEOPLE + 1);
+		expect(ids.sort()).toEqual([a.id, b.id, c.id, d.id].sort());
+		const tree = await asAdminOf(branch.id, () => getFamilyTree(a.id));
+		expect(new Set(tree.nodes.map((n) => n.key)).size).toBe(4);
 	});
 
 	it('uses a fixed number of queries', async () => {

@@ -67,6 +67,13 @@ describe('arrangeTree', () => {
 		expect(cellsAreUnique(placed)).toBe(true);
 	});
 
+	it('draws a couple once when the spouse row is listed both ways', () => {
+		const people = [person('a'), person('b')];
+		const placed = arrangeTree('a', people, [spouse('a', 'b'), spouse('b', 'a')]);
+		expect(placed.size).toBe(2);
+		expect(cellsAreUnique(placed)).toBe(true);
+	});
+
 	it('gives one row to a person whose parents disagree', () => {
 		const people = ['x', 'y', 'z'].map((id) => person(id));
 		const links = [parent('x', 'y'), parent('x', 'z'), parent('y', 'z')];
