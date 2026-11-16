@@ -13,9 +13,10 @@ type Detail = NonNullable<Awaited<ReturnType<typeof repo.findPersonDetail>>>;
 type Linked = Awaited<ReturnType<typeof repo.relationshipsOf>>[number];
 type Relation = 'spouse' | 'parent' | 'child' | 'household';
 
+// A relative the viewer may not see keeps only their relation, like a hidden node in the tree.
 export type Relative = {
 	id: string;
-	fullName: string;
+	fullName: string | null;
 	memberCode: string | null;
 	relation: Relation;
 	deceased: boolean;
@@ -34,15 +35,20 @@ function toRelative(
 	} & HouseholdBranch,
 	relation: Relation,
 	scope: AccessibleBranches,
-	households: HouseholdBranch[]
+	households: HouseholdBranch[],
+	nextHidden: () => string
 ): Relative {
+	if (viewAccess(p, scope, households) === null) {
+		const blank = { fullName: null, memberCode: null, deceased: false, linkable: false };
+		return { id: nextHidden(), relation, ...blank };
+	}
 	return {
 		id: p.id,
 		fullName: p.fullName,
 		memberCode: p.memberCode,
 		relation,
 		deceased: p.deceasedOn !== null,
-		linkable: viewAccess(p, scope, households) !== null
+		linkable: true
 	};
 }
 
@@ -98,13 +104,15 @@ function groupFamily(
 ) {
 	const id = d.person.id;
 	const relationTo = new Map(f.live.map((l) => [l.id, relationOf(l, id)]));
+	let hidden = 0;
+	const key = () => `hidden-${hidden++}`;
 	return {
 		household: f.household.map((h) =>
-			toRelative(h, relationTo.get(h.id) ?? 'household', scope, f.households)
+			toRelative(h, relationTo.get(h.id) ?? 'household', scope, f.households, key)
 		),
 		outside: f.live
 			.filter((l) => l.householdId !== d.person.householdId)
-			.map((l) => toRelative(l, relationOf(l, id), scope, f.households))
+			.map((l) => toRelative(l, relationOf(l, id), scope, f.households, key))
 	};
 }
 

@@ -79,7 +79,8 @@ describe('member record', () => {
 			Andi: 'child',
 			Aunt: 'household'
 		});
-		expect(rel(family.outside)).toEqual({ Mother: 'parent', Son: 'child' });
+		// Son is out of branch A's scope and shares no household with it, so he shows unnamed.
+		expect(rel(family.outside)).toEqual({ Mother: 'parent', null: 'child' });
 	});
 
 	it('labels a non-member relative with a null Member ID', async () => {
@@ -88,12 +89,17 @@ describe('member record', () => {
 		expect(family.household.find((p) => p.fullName === 'Aunt')?.memberCode).toBeNull();
 	});
 
-	it('a relative outside scope and outside any shared household is listed but not linkable', async () => {
+	it('a relative outside scope and outside any shared household shows no details', async () => {
 		const f = await familyOfBudi();
 		const { family } = await asAdminOf(f.a.id, () => getMember(f.budi.id));
-		const link = (name: string) =>
-			[...family.household, ...family.outside].find((p) => p.fullName === name)?.linkable;
-		expect(link('Son')).toBe(false);
+		const all = [...family.household, ...family.outside];
+		const link = (name: string) => all.find((p) => p.fullName === name)?.linkable;
+		const hidden = all.filter((p) => p.fullName === null);
+		expect(hidden).toEqual([
+			{ id: 'hidden-0', fullName: null, memberCode: null, relation: 'child', deceased: false, linkable: false }
+		]);
+		expect(JSON.stringify(family)).not.toContain(f.son.id);
+		expect(JSON.stringify(family)).not.toContain('Son');
 		expect(link('Sari')).toBe(true);
 		expect(link('Mother')).toBe(true);
 	});

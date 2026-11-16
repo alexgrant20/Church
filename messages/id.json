@@ -217,6 +217,8 @@
 	"error_waiting_for_consent": "Ada anggota tercantum yang belum memberi persetujuan.",
 	"error_everyone_declined": "Semua orang yang tercantum menolak, sehingga tidak ada yang bisa ditambahkan. Kembalikan untuk diperbaiki atau tandai sebagai spam.",
 	"error_contact_taken": "Email atau telepon dalam pendaftaran ini sudah dipakai akun lain.",
+	"error_nik_taken": "NIK dalam pendaftaran ini sudah dipakai orang lain. Kembalikan untuk diperbaiki.",
+	"error_same_member_twice": "Dua orang dalam pendaftaran ini terhubung ke anggota yang sama. Kembalikan untuk diperbaiki.",
 	"error_consent_exists": "Permintaan persetujuan untuk orang ini sudah ada.",
 	"consent_title": "Apakah Anda tercantum dalam pendaftaran?",
 	"consent_body": "{name} mencantumkan Anda dalam pendaftaran keluarga di {branch}. Jika ini benar Anda, gereja akan menghubungkan pendaftaran itu dengan keanggotaan Anda dan memindahkan Anda ke rumah tangga tersebut.",

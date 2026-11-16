@@ -77,6 +77,16 @@ export async function contactTaken(tx: Transaction, emails: string[], phones: st
 	return rows.length > 0;
 }
 
+export async function nikTaken(tx: Transaction, nikHashes: string[]) {
+	if (!nikHashes.length) return false;
+	const rows = await tx
+		.select({ id: people.id })
+		.from(people)
+		.where(and(inArray(people.nikHash, nikHashes), isNull(people.deletedAt)))
+		.limit(1);
+	return rows.length > 0;
+}
+
 export async function movePeople(tx: Transaction, ids: string[], householdId: string) {
 	if (!ids.length) return { moved: [], deleted: [] };
 	const moved = await tx

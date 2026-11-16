@@ -31,12 +31,12 @@
 							class="font-medium hover:underline">{p.fullName}</a
 						>
 					{:else}
-						<span class="font-medium">{p.fullName}</span>
+						<span class="text-muted">{m.tree_hidden_relative()}</span>
 					{/if}
 					<span class="text-xs text-muted">{relation[p.relation]()}</span>
 					{#if p.memberCode}
 						<span class="font-mono text-xs text-muted">{p.memberCode}</span>
-					{:else}
+					{:else if p.linkable}
 						<StatusPill tone="neutral" label={m.member_not_member()} />
 					{/if}
 					{#if p.deceased}<StatusPill tone="neutral" label={m.members_deceased()} />{/if}

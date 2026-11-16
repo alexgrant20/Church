@@ -217,6 +217,8 @@
 	"error_waiting_for_consent": "有列出的會友尚未同意。",
 	"error_everyone_declined": "所有列出的人都已拒絕，沒有可新增的人。請退回修改或標記為垃圾登記。",
 	"error_contact_taken": "此登記中的電子郵件或電話已屬於某個帳戶。",
+	"error_nik_taken": "此登記中的NIK已屬於其他人。請退回修改。",
+	"error_same_member_twice": "此登記中有兩人關聯到同一位會員。請退回修改。",
 	"error_consent_exists": "此人已有同意請求。",
 	"consent_title": "您是否被列入一份登記？",
 	"consent_body": "{name} 在 {branch} 的家庭登記中列入了您。如果確實是您，教會將把該登記與您的會籍連結，並將您移入該家庭。",

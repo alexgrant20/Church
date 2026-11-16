@@ -252,6 +252,27 @@ describe('approveRegistration', () => {
 		expect(reg.status).toBe('pending');
 	});
 
+	it('refuses a NIK that now belongs to another person, with a message key', async () => {
+		const r = await s.reg(['self', 'child']);
+		const stored = (r.payload as { people: { nikHash: string }[] }).people;
+		await makePerson({ homeBranchId: s.branch.id, nikHash: stored[1].nikHash });
+		await expect(approve(s.branch.id, r.id)).rejects.toThrow('error_nik_taken');
+		const [reg] = await db.select().from(registrations).where(eq(registrations.id, r.id));
+		expect(reg.status).toBe('pending');
+	});
+
+	it('refuses two people linked to the same member, with a message key', async () => {
+		const r = await s.reg(['self', 'spouse']);
+		const m = await makePerson({ homeBranchId: s.branch.id });
+		await db.insert(registrationConsents).values([
+			{ registrationId: r.id, personIndex: 0, matchedPersonId: m.id, decision: 'given' },
+			{ registrationId: r.id, personIndex: 1, matchedPersonId: m.id, decision: 'given' }
+		]);
+		await expect(approve(s.branch.id, r.id)).rejects.toThrow('error_same_member_twice');
+		const [reg] = await db.select().from(registrations).where(eq(registrations.id, r.id));
+		expect(reg.status).toBe('pending');
+	});
+
 	it('hides registrations of other branches', async () => {
 		const r = await s.reg(['self']);
 		const other = await makePerson();

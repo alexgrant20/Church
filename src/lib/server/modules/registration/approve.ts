@@ -73,12 +73,19 @@ const indexesOf = (stored: Stored, skip: Set<number>) =>
 
 // Checked up front so the caller gets a message key, not a raw unique violation.
 async function assertContactsFree(tx: Transaction, people: StoredPerson[]) {
-	const taken = await repo.contactTaken(
-		tx,
-		people.flatMap((p) => (p.email ? [p.email] : [])),
-		people.flatMap((p) => (p.phone ? [p.phone] : []))
-	);
-	if (taken) throw new ValidationError('error_contact_taken');
+	const [contact, nik] = await Promise.all([
+		repo.contactTaken(
+			tx,
+			people.flatMap((p) => (p.email ? [p.email] : [])),
+			people.flatMap((p) => (p.phone ? [p.phone] : []))
+		),
+		repo.nikTaken(
+			tx,
+			people.flatMap((p) => (p.nikHash ? [p.nikHash] : []))
+		)
+	]);
+	if (contact) throw new ValidationError('error_contact_taken');
+	if (nik) throw new ValidationError('error_nik_taken');
 }
 
 async function createPeople(
@@ -126,6 +133,10 @@ async function applyConsents(
 		throw new ValidationError('error_waiting_for_consent');
 	}
 	const given = consents.filter((c) => c.decision === 'given');
+	// One member cannot be two people of the form; their relationship rows would point at themself.
+	if (new Set(given.map((c) => c.matchedPersonId)).size < given.length) {
+		throw new ValidationError('error_same_member_twice');
+	}
 	// Nobody would join the new household, and approval would leave an empty one behind.
 	if (!given.length && consents.length >= peopleCount) {
 		throw new ValidationError('error_everyone_declined');
