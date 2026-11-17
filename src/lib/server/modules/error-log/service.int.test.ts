@@ -22,6 +22,16 @@ describe('logError', () => {
 		expect(row.stack).not.toContain('budi@mail.test');
 	});
 
+	it('stores an error whose message holds a NUL byte', async () => {
+		await logError(new Error('invalid byte sequence near %\u0000%'), {
+			route: '/api/branches',
+			method: 'GET',
+			personId: null
+		});
+		const [row] = await db.select().from(errorLogs);
+		expect(row.message).toBe('invalid byte sequence near %%');
+	});
+
 	it('stores a thrown non-Error value as text', async () => {
 		await logError('boom', { route: null, method: 'GET', personId: null });
 		const [row] = await db.select().from(errorLogs);

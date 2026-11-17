@@ -1,5 +1,6 @@
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit';
 import { logError } from '$lib/server/modules/error-log/service';
+import { hasNul } from '$lib/server/nul-guard';
 import { sequence } from '@sveltejs/kit/hooks';
 import { runWithContext } from '$lib/server/context';
 import { validateSessionToken } from '$lib/server/modules/auth/service';
@@ -46,7 +47,10 @@ const handleSession: Handle = async ({ event, resolve }) => {
 	);
 };
 
-export const handle: Handle = sequence(handleParaglide, handleTheme, handleSession);
+const handleNul: Handle = ({ event, resolve }) =>
+	hasNul(event.url) ? new Response('Bad request', { status: 400 }) : resolve(event);
+
+export const handle: Handle = sequence(handleNul, handleParaglide, handleTheme, handleSession);
 
 export const handleError: HandleServerError = async ({ error, event, status }) => {
 	if (status < 500) return;
