@@ -1,4 +1,4 @@
-import { NotFoundError } from '../../errors';
+import { ForbiddenError, NotFoundError } from '../../errors';
 import type { Actor } from './actor';
 
 export function getAccessibleBranchIds(actor: Actor): 'all' | string[] {
@@ -18,4 +18,8 @@ export function assertBranchInScope(actor: Actor, branchId: string): void {
 export function isBranchAdminOrSuper(actor: Actor): boolean {
 	const accessible = getAccessibleBranchIds(actor);
 	return accessible === 'all' || accessible.length > 0;
+}
+
+export function requireSuperadmin(actor: Actor) {
+	if (getAccessibleBranchIds(actor) !== 'all') throw new ForbiddenError();
 }

@@ -3,6 +3,7 @@ import { errorPlugin } from './http/error-plugin';
 import { authRoutes } from './modules/auth/routes';
 import { branchRoutes } from './modules/branch/routes';
 import { personRoutes } from './modules/person/routes';
+import { staffRoutes } from './modules/staff/routes';
 
 export function createApp() {
 	return new Elysia({ prefix: '/api' })
@@ -10,5 +11,6 @@ export function createApp() {
 		.get('/health', () => ({ ok: true }))
 		.use(authRoutes)
 		.use(branchRoutes)
-		.use(personRoutes);
+		.use(personRoutes)
+		.use(staffRoutes);
 }

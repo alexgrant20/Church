@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { loginInput } from './auth';
 import { branchParams, branchUpdateInput } from './branch';
 
+const jakartaDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' });
+
 const text = (max: number) =>
 	z
 		.string('error_required')
@@ -18,7 +20,7 @@ export const personInput = z.object(
 		birthDate: z.iso
 			.date('error_invalid')
 			.refine(
-				(date) => date >= '1900-01-01' && date <= new Date().toISOString().slice(0, 10),
+				(date) => date >= '1900-01-01' && date <= jakartaDate.format(new Date()),
 				'error_invalid'
 			),
 		phone: z
@@ -51,6 +53,7 @@ export const historyQuery = z.object({ cursor: z.uuid('error_invalid').optional(
 export const peopleListParams = z.object({
 	q: z
 		.string('error_invalid')
+		.max(255, 'error_invalid')
 		.regex(/^[^\0]*$/, 'error_invalid')
 		.optional(),
 	branchId: z.uuid('error_invalid').optional(),

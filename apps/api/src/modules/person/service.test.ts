@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, setSystemTime, test } from 'bun:test';
 import { listQuery, personInput } from '@grii/shared';
 import { ZodError } from 'zod';
 import { ForbiddenError, NotFoundError } from '../../errors';
@@ -9,6 +9,24 @@ import { fields } from './test-fixtures';
 
 const id = crypto.randomUUID();
 const actor: Actor = { personId: id, roles: [{ role: 'branch_admin', branchId: id }], ip: '' };
+
+test('people search accepts at most 255 characters', () => {
+	expect(listQuery.safeParse({ q: 'x'.repeat(255) }).success).toBe(true);
+	const result = listQuery.safeParse({ q: 'x'.repeat(256) });
+	expect(result.error?.issues).toMatchObject([{ path: ['q'], message: 'error_invalid' }]);
+});
+
+test('birth dates become valid at midnight in Jakarta', () => {
+	const birthDate = '2026-01-01';
+	try {
+		setSystemTime(new Date('2025-12-31T16:59:59Z'));
+		expect(personInput.safeParse({ ...fields, birthDate }).success).toBe(false);
+		setSystemTime(new Date('2025-12-31T17:00:00Z'));
+		expect(personInput.safeParse({ ...fields, birthDate }).success).toBe(true);
+	} finally {
+		setSystemTime();
+	}
+});
 
 test('the shared list schema rejects cursors with an invalid encoding or ordering key', () => {
 	const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');

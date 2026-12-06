@@ -78,6 +78,25 @@ test('a second head on create, add or edit returns a field error and rolls back'
 	expect(await db.$count(auditLogs)).toBe(0);
 });
 
+test('concurrent head additions create and audit exactly one head', async () => {
+	const { cookie, branchId } = await signIn();
+	const { id } = await seedHousehold(branchId);
+	const addHead = (fullName: string) =>
+		request('POST', 'households/' + id + '/people', cookie, {
+			...fields,
+			fullName,
+			householdRelation: 'head'
+		});
+	const responses = await Promise.all([addHead('Alex'), addHead('Sam')]);
+	expect(responses.map((r) => r.status).sort()).toEqual([200, 400]);
+	expect(await responses.find((r) => r.status === 400)!.json()).toEqual({
+		code: 'error_invalid',
+		fields: { householdRelation: 'error_head_exists' }
+	});
+	expect(await db.$count(people, eq(people.householdId, id))).toBe(2);
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'person.created'))).toBe(1);
+});
+
 test('removing a household soft deletes and audits only its live members and the household', async () => {
 	const { cookie, branchId, personId } = await signIn();
 	const earlier = new Date('2020-01-01');

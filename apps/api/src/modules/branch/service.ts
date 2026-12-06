@@ -1,9 +1,9 @@
 import { branchInput, branchListQuery, branchParams, branchUpdateInput } from '@grii/shared';
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import type { Actor } from '../scope/actor';
-import { getAccessibleBranchIds } from '../scope/scope';
+import { requireSuperadmin } from '../scope/scope';
 import {
 	branchPage,
 	findBranchFields,
@@ -15,10 +15,6 @@ import {
 export async function listBranches(actor: Actor, query: unknown = {}) {
 	const { cursor, limit } = branchListQuery.parse(query);
 	return branchPage(actor, cursor, Math.min(limit, 100));
-}
-
-function requireSuperadmin(actor: Actor) {
-	if (getAccessibleBranchIds(actor) !== 'all') throw new ForbiddenError();
 }
 
 export async function createBranch(actor: Actor, input: unknown) {
