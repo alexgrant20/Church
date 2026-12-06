@@ -33,19 +33,35 @@ Built for one Reformed Evangelical church and its own branch structure, roles, a
 
 - **Status: in development, not deployed.** There are no production users, installed PWAs, live data, or migrations to keep compatible. Do not plan around backward compatibility, cache busting, or existing installs until this line changes.
 
-- Stack: one SvelteKit app (Svelte 5, Tailwind 4) for both admin `(admin)` and member `(member)` views, Drizzle with Postgres, adapter-node. There is no native app; the PWA is the mobile experience.
-- Module build order: Foundation (done), Membership, Worship, Special Services, Events, Ministry, Finance, Library, Schedule & Integrations (WA/Email, Instagram). See `docs/superpowers/specs/2026-08-30-foundation-module-design.md`.
+- Stack: a Bun monorepo with a separate frontend and backend. `apps/web` is a SvelteKit SPA (Svelte 5, Tailwind 4) for both admin `(admin)` and member `(member)` views. `apps/api` is an Elysia API with Drizzle and Postgres 18. They share zod schemas from `packages/shared`. There is no native app; the PWA is the mobile experience.
+- Hosting: one Rumahweb VPS KVM (Ubuntu) running Caddy, the Bun API, and Postgres.
+- Built in small phases (see Phases below). The code was reset on 2026-12-06; the earlier build is kept at git tag `v1-archive`.
 - Data is scoped by branch through `role_assignments`. Staff must never see data from another branch.
 - Expected scale is 20,000+ registered users, not concurrent.
 - Code identifiers are English only. Indonesian domain terms map to English names through the table in the foundation spec.
 - **UI languages:** Indonesian, English, and Chinese (Simplified and Traditional). Users can switch. Layouts must handle the different text lengths and CJK glyphs. Current UI copy is English only; i18n has not been built yet.
 
+## Phases
+
+Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs/` before it is built, and the next phase is decided only after the previous one is in use.
+
+**Phase 0: staff record their branch's families.**
+
+- Only staff log in: `superadmin` and `branch_admin`. Login is email, password, and a one-time code sent by email, with a 2-minute lockout after 5 failures and password reset by email code.
+- A superadmin creates and edits branches (code, name, address, time zone), and gives a person an email and a role. One person may be `branch_admin` of several branches. The first superadmin comes from the seed.
+- Staff enter households and their people directly. Per person: full name, nickname, sex, birth date, optional phone and email, address and city as free text. Each person has a label in the household: head, spouse, child, or other.
+- Staff list and search their branch's people, and open a person with their household and a history of changes from the audit log.
+- A `branch_admin` can remove a person or household (soft delete, audited).
+- Branch scoping, the audit log, and soft delete apply from the start.
+
+**Not in phase 0:** self-registration and approval, Member IDs, member login and activation, the family tree and its view, export, life changes, the member directory, branch transfer, the `pastor` and `group_admin` roles, a global audit screen, WhatsApp, NIK, photos, the location tables, and UI languages other than English.
+
 ## Feature Scope
 
-Confirmed by the user on 2026-10-26. Items marked _open_ are not decided yet. Each module gets its own spec before it is built.
+Confirmed by the user on 2026-10-26 and updated on 2026-12-06. Items marked _open_ are not decided yet. This is the full target; the Phases section says what is built when.
 
 1. **Foundation**
-   - Every login needs a password plus a one-time code (OTP). Codes go over WhatsApp through a third-party provider, with email as the fallback.
+   - Every login needs a password plus a one-time code (OTP). Codes go over WhatsApp through the WhatsApp Cloud API directly from Meta, with email as the fallback. Phase 0 uses email only.
    - Password reset is also verified with an OTP. A user can request a reset at most once every 2 minutes.
    - Brute-force protection: record `last_login` and count failed login attempts. After too many failures, the user sees "try again in 2 minutes" and is blocked for 2 minutes.
    - Every list, table, and select loads its data in pages with infinite scroll. Only the rows on screen are rendered.
@@ -54,11 +70,11 @@ Confirmed by the user on 2026-10-26. Items marked _open_ are not decided yet. Ea
    - Audit log stores only the fields that changed, with their before and after values. Unchanged fields are not logged.
    - Errors are logged too. A scheduled job deletes error logs older than one month.
 2. **Membership**
-   - People register themselves, one household at a time, from a single-use registration link that staff send. Nobody can register without a link.
-   - The registrant adds their spouse and children. Each person has their own record and a permanent Member ID for their member card. NIK is optional.
+   - People register themselves, one household at a time, through their branch's one permanent registration link (printed as a QR code). The branch admin approves each registration, sends it back with a reason to fix, or closes it as spam. Nobody can register without the link.
+   - The registrant adds their spouse and children. Each member has their own record and a permanent Member ID for their member card, given at approval. NIK is optional. Relatives who do not want to be members are kept only for the family tree.
    - Family members activate their own login later with their email or phone and an OTP. Any adult (17 or over) in a household can act for anyone in it.
    - Branch transfers go through a request approved by the branch admins of both branches. A person moved by staff must acknowledge it.
-   - Schema: `docs/superpowers/specs/2026-10-26-foundation-database-design.md`.
+   - The earlier design is in `docs/archive/specs/2026-10-27-membership-design.md`, for reference only.
    - Baptism, confirmation (sidi), and marriage are not part of Membership. _Open:_ they probably belong to the Events registration module.
 3. **Worship**
    - Check-in works two ways: scan a QR code, or pick a worship service that is happening now or coming up.
@@ -84,7 +100,7 @@ Confirmed by the user on 2026-10-26. Items marked _open_ are not decided yet. Ea
    - Covers selling, lending, and accepting donated books.
    - Each branch has its own library, but users can borrow from other branches.
 9. **Schedule & Integrations**
-   - WhatsApp and email messaging through a third-party provider. A WhatsApp Business API is available, but a third-party service is preferred.
+   - WhatsApp messaging through the WhatsApp Cloud API directly from Meta, with no reseller. Email over SMTP.
    - Posts go to Instagram automatically, through the church's Instagram Business account.
 
 **Home page:** every user, including guests, lands on a home page. It shows the member's next service (with Check in when check-in is open), this week's warta, and events. Guests see it without the personal blocks. Confirmed by the user on 2026-10-26; layout in `src/routes/(member)/DESIGN.md`.

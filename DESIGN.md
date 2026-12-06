@@ -2,12 +2,12 @@
 
 Design rules shared by every screen of the GRII app. Product facts and audiences are in `PRODUCT.md`; code rules are in `CLAUDE.md`. Where this file gives a number, use that number.
 
-| File                            | Covers                                                                              |
-| ------------------------------- | ----------------------------------------------------------------------------------- |
-| `DESIGN.md` (this file)         | Densities, colour (light and dark), type, formatting, brand mark, languages, motion |
-| `src/routes/(admin)/DESIGN.md`  | Staff shell, list, detail and settings screens, check-in and serving cover          |
-| `src/routes/(member)/DESIGN.md` | Member shell, bottom bar, home, sizes for older users                               |
-| `src/lib/components/DESIGN.md`  | Buttons, dialogs, sheets, toasts, selects, pills, icons, states                     |
+| File                                     | Covers                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `DESIGN.md` (this file)                  | Densities, colour (light and dark), type, formatting, brand mark, languages, motion |
+| `apps/web/src/routes/(admin)/DESIGN.md`  | Staff shell, list, detail and settings screens, check-in and serving cover          |
+| `apps/web/src/routes/(member)/DESIGN.md` | Member shell, bottom bar, home, sizes for older users                               |
+| `apps/web/src/lib/components/DESIGN.md`  | Buttons, dialogs, sheets, toasts, selects, pills, icons, states                     |
 
 Read this file and the file for the folder you are working in before any UI work.
 

@@ -2,70 +2,71 @@
 
 Church management system for GRII (Gereja Reformed Injili Indonesia). It is **not deployed**: there are no users or live data, so skip backward-compatibility, cache-busting, and data-migration concerns.
 
-- Product truth (users, features, brand): `PRODUCT.md`
-- Design rules: `DESIGN.md` (shared) plus the `DESIGN.md` in `src/routes/(admin)/`, `src/routes/(member)/` and `src/lib/components/`. Read the shared file and the one for the folder before any UI work.
-- Module designs: `docs/superpowers/specs/`
-- Domain term mapping (Indonesian to English): `docs/superpowers/specs/2026-08-30-foundation-module-design.md`
-- Foundation schema (people, households, accounts, attachments): `docs/superpowers/specs/2026-10-26-foundation-database-design.md`
+The code was reset on 2026-12-06 to build again in small phases. The previous code is at git tag `v1-archive`; its specs and plans are in `docs/archive/` for reference only.
 
-> Foundation v2 is being reworked to match this file. Where the code and this file disagree, this file is the target.
+- Product truth (users, features, phases, brand): `PRODUCT.md`
+- Domain terms (and Indonesian to English mapping): `GLOSSARY.md`
+- Design rules: `DESIGN.md` (shared) plus the `DESIGN.md` in `apps/web/src/routes/(admin)/`, `apps/web/src/routes/(member)/` and `apps/web/src/lib/components/`. Read the shared file and the one for the folder before any UI work.
+- Phase designs: `docs/specs/`. Plans: `docs/plans/`.
+
+Rules marked **(later)** are not built in phase 0. Do not build them early.
 
 ## Stack
 
-SvelteKit 2 + Svelte 5 (runes), TypeScript, Tailwind 4, Drizzle ORM + Postgres, zod 4, adapter-node, Bun. Installable PWA. There is no native app.
+Bun workspaces monorepo. The frontend and backend are separate apps.
 
-| Concern       | Choice                                                                                |
-| ------------- | ------------------------------------------------------------------------------------- |
-| State         | Svelte 5 runes + SvelteKit `load` / form actions. No store library.                   |
-| Forms         | `sveltekit-superforms` + zod schema shared by client and server                       |
-| i18n (UI)     | Paraglide JS. Locales: `en` (base), `id`, `zh-Hans`, `zh-Hant`                        |
-| UI components | shadcn-svelte on Bits UI, copied into `src/lib/components/ui/`. Toasts: svelte-sonner |
-| Data fetching | SvelteKit `load` + `+server.ts` JSON endpoints. No TanStack Query.                    |
-| Long lists    | Keyset pagination + `@tanstack/svelte-virtual`                                        |
+| Part              | Choice                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `apps/web`        | SvelteKit 2 + Svelte 5 (runes) as an SPA (`adapter-static`, no SSR), Tailwind 4, shadcn-svelte |
+| `apps/api`        | Elysia on Bun, Drizzle ORM + Postgres 18                                                       |
+| `packages/shared` | zod 4 schemas and types used by both apps                                                      |
+| API client        | Eden Treaty, wrapped once in `apps/web/src/lib/api.ts`                                         |
+| State             | Svelte 5 runes. No store library.                                                              |
+| Forms             | zod schema from `packages/shared` validates in the browser; API errors map back to fields      |
+| i18n (UI)         | Paraglide JS. Phase 0: `en` only. **(later)** `id`, `zh-Hans`, `zh-Hant`                       |
+| UI components     | shadcn-svelte on Bits UI, copied into `apps/web/src/lib/components/ui/`. Toasts: svelte-sonner |
+| Tests             | `bun test` (unit and integration), Playwright (e2e)                                            |
 
-## Commands
+The browser talks to the API on the same origin under `/api`: the Vite proxy in development, Caddy in production. There is no CORS and no token in `localStorage`.
 
-```sh
-bun run dev            # dev server
-bun run check          # svelte-check (types)
-bun run lint           # prettier + eslint
-bun run test:unit      # vitest
-bun run test:int       # integration tests against the test Postgres
-bun run test:e2e       # playwright
-bun run db:generate    # drizzle migration from schema
-bun run db:migrate
-bun run db:seed        # location data and dev households
-```
+## Deployment
 
-Postgres runs in docker-compose on ports 55432 (dev) and 55433 (test).
+One VPS (Rumahweb VPS KVM, Ubuntu). Caddy serves `apps/web/build` and forwards `/api` to the Bun process running Elysia. Postgres 18 on the same machine. No cPanel.
 
 ## Layout
 
 ```
-src/lib/server/
+apps/api/src/
   config.ts              zod-validated env, read once at startup
-  context.ts             AsyncLocalStorage request context (userId, roles, ip, locale)
-  errors.ts              NotFoundError, ForbiddenError, ValidationError + mapErrorToHttp
+  errors.ts              NotFoundError, ForbiddenError, ValidationError + mapping to HTTP
   db/client.ts           drizzle instance, casing: 'snake_case'
   db/schema/<domain>.ts  one file per domain
   modules/<domain>/
-    schema.ts            zod input schemas
+    routes.ts            Elysia plugin for the domain
     repository.ts        ALL Drizzle queries for the domain
     service.ts           business logic
     service.test.ts
-src/routes/
-  (admin)/               staff routes, guarded in +layout.server.ts
-  (member)/              member routes
-  login/
+apps/web/src/
+  lib/api.ts             Eden Treaty client
+  routes/(admin)/        staff screens
+  routes/(member)/       member screens (later)
+  routes/login/
+packages/shared/src/<domain>.ts   zod schemas
 ```
 
 ## Layers (strict)
 
-1. **Route** (`+page.server.ts`, `+server.ts`) parses the request, calls one service function, and maps errors with `mapErrorToHttp`. It holds no logic and makes no `db` calls.
-2. **Service** validates with zod, enforces business rules, and opens a transaction for writes. It does not import SvelteKit. It does not call `db.select` directly.
-3. **Repository** is the only place that touches `db` / `tx`. Every query on branch-owned data filters through `getAccessibleBranchIds()`.
+1. **Route** (`routes.ts`, an Elysia plugin) parses the request, calls one service function with the `actor`, and maps domain errors to HTTP. It holds no logic and makes no `db` calls.
+2. **Service** validates with zod, enforces business rules, and opens a transaction for writes. It does not import Elysia. It does not call `db` directly.
+3. **Repository** is the only place that touches `db` / `tx`. Every query on branch-owned data filters through `getAccessibleBranchIds(actor)`.
+
+The `actor` (person id, roles, accessible branch ids, ip) is built once per request with Elysia `derive` and passed to services as an argument. There is no global request context.
 
 Services may call other modules' services, never other modules' repositories.
+
+## Branch scoping
+
+Staff see and change only their own branch's data. `getAccessibleBranchIds(actor)` returns `'all'` for `superadmin` or the branch ids of the actor's `branch_admin` roles. A person or household outside those branches is answered with 404, never 403.
 
 ## Database rules
 
@@ -77,46 +78,39 @@ Services may call other modules' services, never other modules' repositories.
 - Uniqueness rules are DB constraints (unique indexes), not check-then-insert code.
 - Postgres uses snake_case and TypeScript uses camelCase. Drizzle maps them; never map by hand.
 - Primary keys are UUID v7 (`uuidv7()`, Postgres 18).
-- **Soft delete only.** Church data is never deleted: set `deleted_at`, filter `deleted_at is null` by default, and make unique indexes partial `where deleted_at is null`. Only `sessions`, `otp_codes`, `login_throttles`, and `error_logs` are hard-deleted.
-- Files go in the polymorphic `attachments` table (`owner_type`, `owner_id`, `purpose`). Every owner type has an access check in the attachment registry; a type without one is denied.
+- **Soft delete only.** Church data is never deleted: set `deleted_at`, filter `deleted_at is null` by default, and make unique indexes partial `where deleted_at is null`. Only `sessions`, `otp_codes`, and `login_throttles` are hard-deleted.
 
 ## Audit log
 
 - Every mutation writes an audit row through `recordAudit(tx, ...)` **inside the same transaction**.
 - `diff` holds **only the changed fields**: `{ field: { before, after } }`. Build it with the shared diff helper. Never store the full record. A create stores `after` values only.
-- Never put secrets in audit rows (password hashes, OTP codes, tokens). A NIK change is recorded as `{ nik: { changed: true } }`.
-- When an adult acts for a household member, the row records both: `actor_person_id` and `on_behalf_of_person_id`.
+- Never put secrets in audit rows (password hashes, OTP codes, tokens).
+- **(later)** When an adult acts for a household member, the row records both `actor_person_id` and `on_behalf_of_person_id`.
 
 ## Auth
 
-- Login is an identifier (email or phone) plus password, then an OTP. Both steps are required on every login.
-- OTP delivery: WhatsApp through a third-party provider, with email as the fallback.
-- Password reset is verified by OTP. One reset request per user per 2 minutes.
-- A person is in `people`; their login (email, phone, password) is in `accounts`. A person without an account cannot log in, and adults in their household act for them.
+- Phase 0: only staff (`superadmin`, `branch_admin`) log in. Staff are people in the register; a superadmin gives a person an email and a role. The first superadmin comes from the seed script.
+- Login is an email plus password, then a one-time code (OTP) sent by email. Both steps are required on every login.
+- Password setup and reset are verified by an email OTP. One reset request per account per 2 minutes.
 - Failed attempts are counted per identifier typed, in `login_throttles`, whether or not an account has it. After `LOGIN_MAX_FAILED_ATTEMPTS` failures (env, default 5), reply "try again in 2 minutes" and block further attempts for 2 minutes. Record `last_login_at` on success.
 - Changing or resetting a password, or suspending an account, ends all of that person's sessions.
-- Sessions use an opaque token in an HTTP-only cookie, stored hashed in `sessions`, and can be revoked instantly.
+- Sessions use an opaque token in an HTTP-only, `SameSite=Lax`, `Secure` cookie, stored hashed in `sessions`, and can be revoked instantly.
 - Never reveal whether an account exists. Return the same error for an unknown user and a wrong password.
+- **(later)** Member login, phone identifiers, and OTP over WhatsApp through the WhatsApp Cloud API directly from Meta (no reseller), with email as the fallback.
 
-## Content translation
+## Later phases (not phase 0)
 
-When staff publish a warta or similar written content, the server machine-translates it once into the other 3 locales and stores the results in `content_translations`, marked auto-translated. Readers see their locale. Staff can correct a translation. The original is never overwritten.
-
-- Provider: Codex Haiku 5.5 (`Codex-haiku-5-5`) through `@anthropic-ai/sdk`, called only from the server. `ANTHROPIC_API_KEY` lives in `config.ts` and never reaches the browser.
-- Only content types meant for public reading (warta, announcements) are translated. Private content, such as pastoral or counseling notes, is never sent to an external service.
-- Translation runs after the publish transaction commits, so a slow or failed API call never blocks or rolls back a publish. Each translation row has a status (`pending`, `done`, `failed`). The scheduled job retries rows that are not `done`. Until a translation is `done`, readers see the original.
-
-## Error logging
-
-Unexpected errors (anything `mapErrorToHttp` maps to 500) are saved to an error log table. A scheduled job deletes rows older than 1 month.
+- **Content translation:** published warta and announcements are machine-translated once into the other locales with Claude Haiku 5.5 (`claude-haiku-5-5`), server-side only, after the publish commits, with `pending`/`done`/`failed` status and retries. Private content is never sent to an external service.
+- **Error logging:** unexpected 500 errors saved to a table, purged after 1 month.
+- **Attachments:** files in one polymorphic `attachments` table with an access check per owner type.
+- **NIK:** encrypted at rest, masked on screen, recorded in audit as `{ nik: { changed: true } }`.
 
 ## UI rules
 
-- Every list, table, and select uses infinite scroll over keyset pagination and renders only visible rows through virtualization. Never load a full table into the browser.
-- Selects are searchable, like Select2: server-side search, debounced, infinite scroll over results, and keyboard navigation.
+- Every list and table loads pages over keyset pagination with infinite scroll. Never load a full table into the browser. **(later)** Virtualized rows and Select2-like searchable selects.
 - All user-facing text comes from Paraglide messages. No hard-coded strings.
 - Dialogs, confirmations, and toasts use the shared components. Never call browser `alert()` / `confirm()` / `prompt()`.
-- A reusable custom component goes in `src/lib/components/`, not inside a route.
+- A reusable custom component goes in `apps/web/src/lib/components/`, not inside a route.
 - zod error messages are message keys, translated at render time.
 - Member screens are phone-first and must work for older users: large tap targets, readable text sizes, and support for OS text scaling.
 - Primary brand color is `#8C0001`. The logo is `static/brand/grii-logo-source.png`, white, for dark backgrounds only.
