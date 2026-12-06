@@ -4,6 +4,8 @@
 @import '@fontsource/ibm-plex-mono/400.css';
 @import 'tailwindcss';
 @import './lib/styles/elements.css' layer(base);
+@import './lib/styles/controls.css' layer(components);
+@import './lib/styles/overlays.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
