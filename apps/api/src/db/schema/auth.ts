@@ -9,6 +9,7 @@ import {
 	uuid,
 	varchar
 } from 'drizzle-orm/pg-core';
+import { updatedAt } from './columns';
 import { people } from './person';
 
 export const accountStatus = pgEnum('account_status', ['active', 'suspended']);
@@ -24,10 +25,7 @@ export const accounts = pgTable('accounts', {
 	lastLoginAt: timestamp({ withTimezone: true }),
 	status: accountStatus().default('active').notNull(),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-	updatedAt: timestamp({ withTimezone: true, precision: 3 })
-		.defaultNow()
-		.$onUpdate(() => new Date())
-		.notNull()
+	updatedAt: updatedAt()
 });
 
 export const sessions = pgTable(
@@ -72,10 +70,8 @@ export const loginThrottles = pgTable(
 		identifierHash: char({ length: 64 }).primaryKey(),
 		failedCount: smallint().default(0).notNull(),
 		lockedUntil: timestamp({ withTimezone: true }),
-		updatedAt: timestamp({ withTimezone: true, precision: 3 })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull()
+		// The throttle upsert exposes updated_at on both the stored and proposed rows.
+		updatedAt: updatedAt(sql`login_throttles.updated_at`)
 	},
 	(t) => [index('login_throttles_updated_at').on(t.updatedAt)]
 );

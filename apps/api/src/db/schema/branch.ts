@@ -1,5 +1,6 @@
 import { isNull, sql } from 'drizzle-orm';
 import { check, pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { updatedAt } from './columns';
 
 export const branches = pgTable(
 	'branches',
@@ -14,10 +15,7 @@ export const branches = pgTable(
 		timezone: varchar({ length: 50 }).notNull(),
 		deletedAt: timestamp({ withTimezone: true }),
 		createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-		updatedAt: timestamp({ withTimezone: true, precision: 3 })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull()
+		updatedAt: updatedAt()
 	},
 	(t) => [
 		check('branches_code_format', sql`${t.code} ~ '^[A-Z]{2,8}$'`),

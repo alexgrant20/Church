@@ -10,6 +10,7 @@ import {
 	varchar
 } from 'drizzle-orm/pg-core';
 import { branches } from './branch';
+import { updatedAt } from './columns';
 
 export const sex = pgEnum('sex', ['male', 'female']);
 export const householdRelation = pgEnum('household_relation', ['head', 'spouse', 'child', 'other']);
@@ -20,10 +21,7 @@ export const households = pgTable('households', {
 		.default(sql`uuidv7()`),
 	deletedAt: timestamp({ withTimezone: true }),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-	updatedAt: timestamp({ withTimezone: true, precision: 3 })
-		.defaultNow()
-		.$onUpdate(() => new Date())
-		.notNull()
+	updatedAt: updatedAt()
 });
 
 export const people = pgTable(
@@ -49,10 +47,7 @@ export const people = pgTable(
 		householdRelation: householdRelation().notNull(),
 		deletedAt: timestamp({ withTimezone: true }),
 		createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-		updatedAt: timestamp({ withTimezone: true, precision: 3 })
-			.defaultNow()
-			.$onUpdate(() => new Date())
-			.notNull()
+		updatedAt: updatedAt()
 	},
 	(t) => [
 		index('people_branch_name_id').on(t.homeBranchId, t.fullName, t.id).where(isNull(t.deletedAt)),
