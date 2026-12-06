@@ -1,0 +1,83 @@
+import { expect, test } from 'bun:test';
+import { listQuery, personInput } from '@grii/shared';
+import { ZodError } from 'zod';
+import { ForbiddenError, NotFoundError } from '../../errors';
+import type { Actor } from '../scope/actor';
+import { addPerson, createHousehold, removeHousehold } from './household-service';
+import { getPerson, listPeople, personHistory, removePerson, updatePerson } from './service';
+import { fields } from './test-fixtures';
+
+const id = crypto.randomUUID();
+const actor: Actor = { personId: id, roles: [{ role: 'branch_admin', branchId: id }], ip: '' };
+
+test('the shared list schema rejects cursors with an invalid encoding or ordering key', () => {
+	const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+	for (const cursor of ['abc', encode(['Alex', 'bad-id']), encode(['Alex', id]) + '=']) {
+		expect(listQuery.safeParse({ cursor }).success).toBe(false);
+	}
+	expect(listQuery.safeParse({ cursor: encode(['Chloé Park', id]) }).success).toBe(true);
+});
+
+test('person input normalizes contact fields and accepts the earliest allowed birth date', () => {
+	expect(
+		personInput.parse({
+			...fields,
+			phone: '081234567890',
+			email: ' Alex@Example.COM ',
+			birthDate: '1900-01-01'
+		})
+	).toMatchObject({ phone: '+6281234567890', email: 'alex@example.com', birthDate: '1900-01-01' });
+});
+
+test('editing validates the version and all supplied person fields', async () => {
+	for (const invalid of [
+		{ updatedAt: undefined },
+		{ updatedAt: '2026-12-06T10:00:00.000001Z' },
+		{ birthDate: '1899-12-31' },
+		{ birthDate: '9999-12-31' },
+		{ birthDate: '2001-02-29' },
+		{ phone: '12345' },
+		{ email: 'invalid' },
+		{ fullName: '  ' },
+		{ fullName: 'a'.repeat(256) },
+		{ nickname: 'a'.repeat(101) },
+		{ addressLine: 'a'.repeat(501) },
+		{ city: 'a'.repeat(151) },
+		{ sex: '' },
+		{ householdRelation: 'parent' }
+	]) {
+		await expect(
+			updatePerson(actor, id, { updatedAt: new Date().toISOString(), ...invalid })
+		).rejects.toBeInstanceOf(ZodError);
+	}
+});
+
+test('household creation needs one to twenty people and a branch in scope', async () => {
+	for (const people of [[], Array(21).fill(fields)]) {
+		await expect(createHousehold(actor, { branchId: id, people })).rejects.toBeInstanceOf(ZodError);
+	}
+	await expect(
+		createHousehold(actor, { branchId: crypto.randomUUID(), people: [fields] })
+	).rejects.toBeInstanceOf(NotFoundError);
+});
+
+test('services reject malformed identifiers and history cursors before querying', async () => {
+	for (const call of [
+		() => getPerson(actor, 'abc'),
+		() => personHistory(actor, 'abc', null),
+		() => personHistory(actor, id, 'abc'),
+		() => updatePerson(actor, 'abc', { updatedAt: new Date().toISOString() }),
+		() => removePerson(actor, 'abc'),
+		() => addPerson(actor, 'abc', fields),
+		() => removeHousehold(actor, 'abc'),
+		() => listPeople(actor, { branchId: 'abc' }),
+		() => listPeople(actor, { limit: 0 })
+	])
+		await expect(call()).rejects.toBeInstanceOf(ZodError);
+});
+
+test('removing a person or a household requires a staff role', async () => {
+	const viewer = { ...actor, roles: [] };
+	await expect(removePerson(viewer, id)).rejects.toBeInstanceOf(ForbiddenError);
+	await expect(removeHousehold(viewer, id)).rejects.toBeInstanceOf(ForbiddenError);
+});

@@ -21,7 +21,8 @@ export const households = pgTable('households', {
 		.default(sql`uuidv7()`),
 	deletedAt: timestamp({ withTimezone: true }),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-	updatedAt: updatedAt()
+	// Scoped household updates join people, which also has an updated_at column.
+	updatedAt: updatedAt(sql`households.updated_at`)
 });
 
 export const people = pgTable(

@@ -4,7 +4,7 @@ import { db } from '../../db/client';
 import { auditLogs, branches, households, people } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import type { Actor } from '../scope/actor';
-import { listHistory } from './history-repository';
+import { listHistory } from './service';
 import { recordAudit } from './record';
 
 beforeEach(resetDb);

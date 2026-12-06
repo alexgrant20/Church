@@ -11,10 +11,16 @@ type AuditEntry = {
 	diff: object;
 };
 
-export async function recordAudit(tx: Tx, entry: AuditEntry): Promise<void> {
+function auditValues(entry: AuditEntry) {
 	// A branch code is public. The code submitted for authentication is an OTP.
 	const fields = auditableEntries(entry.diff).filter(
 		([field]) => field !== 'code' || entry.entityType === 'branch'
 	);
-	await tx.insert(auditLogs).values({ ...entry, diff: Object.fromEntries(fields) });
+	return { ...entry, diff: Object.fromEntries(fields) };
+}
+
+export async function recordAudit(tx: Tx, entries: AuditEntry | AuditEntry[]): Promise<void> {
+	await tx
+		.insert(auditLogs)
+		.values((Array.isArray(entries) ? entries : [entries]).map(auditValues));
 }

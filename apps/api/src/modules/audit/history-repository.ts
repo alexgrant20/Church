@@ -4,15 +4,14 @@ import { auditLogs, people } from '../../db/schema';
 import type { Actor } from '../scope/actor';
 import { getAccessibleBranchIds } from '../scope/scope';
 
-export async function listHistory(
+export async function historyPage(
 	actor: Actor,
 	entityType: string,
 	entityId: string,
 	cursor: string | null,
-	limit = 50
+	pageSize: number
 ) {
 	const accessible = getAccessibleBranchIds(actor);
-	const pageSize = Math.min(100, Math.max(1, Math.trunc(limit) || 50));
 	const rows = await db
 		.select({
 			id: auditLogs.id,
