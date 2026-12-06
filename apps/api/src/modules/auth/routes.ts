@@ -1,8 +1,10 @@
-import { loginInput, verifyCodeInput } from '@grii/shared';
+import { loginInput, passwordRequestInput, passwordSetInput, verifyCodeInput } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
+import { newToken } from './identifier';
 import { login, verifyLogin } from './login-service';
+import { requestPassword, setPassword } from './password-service';
 import { endSession, sessionLifetimeSeconds } from './session';
 
 export const authRoutes = new Elysia({ prefix: '/auth' })
@@ -25,6 +27,24 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 			return {};
 		},
 		{ body: verifyCodeInput }
+	)
+	.post(
+		'/password',
+		async ({ body, cookie: { grii_challenge }, status }) => {
+			const { challengeToken } = await requestPassword(body.email);
+			setAuthCookie(grii_challenge, challengeToken ?? newToken(), 600);
+			return status(202, {});
+		},
+		{ body: passwordRequestInput }
+	)
+	.post(
+		'/password/verify',
+		async ({ body, cookie: { grii_challenge } }) => {
+			await setPassword(cookieToken(grii_challenge), body.code, body.password);
+			setAuthCookie(grii_challenge, '', 0);
+			return {};
+		},
+		{ body: passwordSetInput }
 	)
 	.resolve(requireActor)
 	.get('/me', ({ actor: { personId, fullName, roles } }) => ({ personId, fullName, roles }))

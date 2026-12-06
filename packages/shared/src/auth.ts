@@ -21,3 +21,8 @@ export const verifyCodeInput = z.object(
 	},
 	'error_invalid'
 );
+
+export const passwordRequestInput = loginInput.pick({ email: true });
+export const passwordSetInput = verifyCodeInput.extend({
+	password: z.string('error_password_short').min(10, 'error_password_short')
+});

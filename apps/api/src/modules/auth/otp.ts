@@ -2,6 +2,7 @@ import { randomInt, timingSafeEqual } from 'node:crypto';
 import type { Tx } from '../../db/client';
 import { TooManyRequestsError, UnauthorizedError } from '../../errors';
 import { codeHash, newToken, tokenHash } from './identifier';
+import { findStaffAccount, inTransaction } from './repository';
 import {
 	findLiveCode,
 	lockCodeOwner,
@@ -51,4 +52,28 @@ export async function checkCode(tx: Tx, challengeToken: string, code: string, pu
 	}
 	await updateCode(tx, row.id, { consumedAt: new Date() });
 	return row.personId;
+}
+
+export async function withVerifiedCode<T>(
+	challengeToken: string,
+	code: string,
+	purpose: Purpose,
+	work: (tx: Tx, personId: string) => Promise<T>
+) {
+	const result = await inTransaction(async (tx) => {
+		let personId: string;
+		try {
+			personId = await checkCode(tx, challengeToken, code, purpose);
+		} catch (error) {
+			// Raising this after commit preserves the wrong-code attempt.
+			if (error instanceof UnauthorizedError) return error;
+			throw error;
+		}
+		const account = await findStaffAccount(tx, { personId });
+		if (!account || (purpose === 'login' && !account.passwordHash))
+			return new UnauthorizedError('error_code_invalid');
+		return work(tx, personId);
+	});
+	if (result instanceof UnauthorizedError) throw result;
+	return result;
 }
