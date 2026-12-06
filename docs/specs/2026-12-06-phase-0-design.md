@@ -105,6 +105,98 @@ tables have `deleted_at`; their unique indexes are partial
 | `login_throttles`  | `identifier_hash` char(64) PK, `failed_count` smallint, `locked_until` null, `updated_at`                                                                                                                                                                                                                                                                                              |                                                                                                                                                                |
 | `audit_logs`       | `actor_person_id` FK null, `action` varchar(100), `entity_type` varchar(50), `entity_id` uuid, `branch_id` FK null, `diff` jsonb, `created_at`                                                                                                                                                                                                                                         | `(entity_type, entity_id, created_at)`; `(actor_person_id, created_at)`                                                                                        |
 
+### ERD
+
+```mermaid
+erDiagram
+    branches ||--o{ people : "home branch of"
+    branches ||--o{ role_assignments : "scopes"
+    branches ||--o{ audit_logs : "scopes"
+    households ||--|{ people : "contains"
+    people ||--o| accounts : "logs in with"
+    people ||--o{ role_assignments : "holds"
+    people ||--o{ sessions : "has"
+    people ||--o{ otp_codes : "receives"
+    people ||--o{ audit_logs : "acted in"
+
+    branches {
+        uuid id PK
+        varchar code UK "A-Z, 2-8, never changes"
+        varchar name
+        varchar address_line
+        varchar city
+        varchar timezone
+        timestamptz deleted_at
+    }
+    households {
+        uuid id PK
+        timestamptz deleted_at
+    }
+    people {
+        uuid id PK
+        varchar full_name
+        varchar nickname "null"
+        enum sex "male, female"
+        date birth_date
+        varchar phone "null, E.164"
+        varchar email "null, contact only"
+        varchar address_line
+        varchar city
+        uuid home_branch_id FK
+        uuid household_id FK
+        enum household_relation "head, spouse, child, other"
+        timestamptz deleted_at
+    }
+    accounts {
+        uuid person_id PK, FK
+        varchar email UK "login"
+        varchar password_hash "null until set"
+        timestamptz password_set_at
+        timestamptz last_login_at
+        enum status "active, suspended"
+    }
+    role_assignments {
+        uuid id PK
+        uuid person_id FK
+        enum role "superadmin, branch_admin"
+        uuid branch_id FK "null for superadmin"
+        timestamptz deleted_at
+    }
+    sessions {
+        char id PK "hash of cookie token"
+        uuid person_id FK
+        timestamptz expires_at
+    }
+    otp_codes {
+        uuid id PK
+        uuid person_id FK
+        enum purpose "login, password"
+        char code_hash
+        char challenge_hash UK
+        smallint attempts
+        timestamptz expires_at
+        timestamptz consumed_at
+    }
+    login_throttles {
+        char identifier_hash PK
+        smallint failed_count
+        timestamptz locked_until
+    }
+    audit_logs {
+        uuid id PK
+        uuid actor_person_id FK "null for system"
+        varchar action
+        varchar entity_type
+        uuid entity_id
+        uuid branch_id FK "null"
+        jsonb diff "changed fields only"
+        timestamptz created_at
+    }
+```
+
+`audit_logs.entity_id` has no foreign key: it points at a row of the table
+named in `entity_type`.
+
 `sessions`, `otp_codes`, and `login_throttles` are hard-deleted: a daily job
 removes expired sessions, codes older than a day, and throttles idle for a
 day.
@@ -161,6 +253,37 @@ Staff density, per `DESIGN.md` and `apps/web/src/routes/(admin)/DESIGN.md`.
 - `/staff` (superadmin): list, grant a role, remove a role
 
 After login a user lands on `/people`.
+
+### No unstyled browser defaults (user's rule, 2026-12-06)
+
+No element on any screen may show the browser's default look: no grey
+`buttonface` buttons, inset inputs, blue underlined links, default focus
+outlines, native date pickers, native `<select>` menus, default checkboxes,
+default table borders, or Times-like fonts.
+
+- **Base layer:** `apps/web/src/app.css` styles every native element a
+  screen can contain (text, headings, links, lists, rules, tables, form
+  controls, `::placeholder`, `::selection`, autofill, focus, scrollbars) from
+  the `DESIGN.md` tokens, in both themes.
+- **Controls only through components:** routes may not write `<button>`,
+  `<input>`, `<select>`, `<textarea>`, `<table>`, or `<dialog>` directly; an
+  ESLint rule (`svelte/no-restricted-html-elements`) allows them only inside
+  `apps/web/src/lib/components/`.
+- **Never native:** no `<select>` (use the Select component), no
+  `type="date"` (use the DateField component), no `type="file"`, no
+  `type="number"` spinners.
+- **Checked automatically:** a Playwright style audit opens every screen in
+  light and dark, at phone and desktop width, and fails on any element whose
+  computed font is not IBM Plex, any control with `appearance: auto`, any
+  link with the default link colour, and any focused control without the
+  2px `--focus` ring.
+- **Styleguide:** a development-only `/styleguide` route shows every
+  component in every state (`apps/web/src/lib/components/DESIGN.md` §2). It
+  is reviewed by the user before screens are built.
+- **Theme without a server:** the SPA has no server render, so a small
+  inline script in `app.html` reads the saved theme from `localStorage`
+  (falling back to `prefers-color-scheme`) and sets `data-theme` before the
+  first paint.
 
 ## Seed (development)
 

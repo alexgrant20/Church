@@ -105,13 +105,13 @@ True neutral greys, no navy or slate. Surfaces separate by lightness alone.
 
 Every text pair above passes 4.5:1 in both themes (checked by calculation).
 
-- **Choosing a theme:** the default follows the OS (`prefers-color-scheme`). The user can override it with the Light/Dark toggle in the top bar. The choice is stored in a cookie so the server renders the right theme and the page never flashes.
+- **Choosing a theme:** the default follows the OS (`prefers-color-scheme`). The user can override it with the Light/Dark toggle in the top bar. The choice is stored in `localStorage`, and an inline script in `app.html` sets `data-theme` before the first paint, so the page never flashes. (The app is an SPA with no server render.)
 - **The logo field** stays `#8c0001` in both themes. Only the button colour lifts.
 - **Photos and the QR code** keep a white backing in dark mode so they scan and read correctly.
 
 ### Wiring
 
-The tokens go in `src/app.css` under Tailwind 4 `@theme`. shadcn-svelte variables point at them: `--background` → `--surface`, `--foreground` → `--text`, `--primary` → `--brand`, `--primary-foreground` → `--brand-ink`, `--muted-foreground` → `--muted`, `--border` → `--border`, `--input` → `--control`, `--ring` → `--focus`, `--destructive` → `--negative`.
+The tokens go in `apps/web/src/app.css` under Tailwind 4 `@theme`. shadcn-svelte variables point at them: `--background` → `--surface`, `--foreground` → `--text`, `--primary` → `--brand`, `--primary-foreground` → `--brand-ink`, `--muted-foreground` → `--muted`, `--border` → `--border`, `--input` → `--control`, `--ring` → `--focus`, `--destructive` → `--negative`.
 
 ### Where the brand red goes
 

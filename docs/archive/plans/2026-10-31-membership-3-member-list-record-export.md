@@ -47,25 +47,25 @@
 
 ## File Map
 
-| File | Responsibility |
-| --- | --- |
-| `src/lib/server/db/schema/people.ts` | add `deceasedOn`, list index |
-| `src/lib/server/time.ts` | `yearIn`, `todayIn`, `ageOn`, `ADULT_AGE` (moved from `registration/approve.ts`) |
-| `src/lib/server/modules/member/scope.ts` | `memberScope()`, `exportScope()`, `canSeeMembers()` |
-| `src/lib/server/modules/member/repository.ts` | list, count, export rows, household heads |
-| `src/lib/server/modules/member/record-repository.ts` | person detail, household, relationships, household branches |
-| `src/lib/server/modules/member/access.ts` | `canViewPerson()` |
-| `src/lib/server/modules/member/filters.ts` | `memberFiltersSchema`, `MemberFilters` |
-| `src/lib/server/modules/member/list-service.ts` | `listMembers()`, `countMembers()` |
-| `src/lib/server/modules/member/record-service.ts` | `getMember()` |
-| `src/lib/server/modules/member/export-service.ts` | `exportMembers()` |
-| `src/lib/server/modules/member/xlsx.ts` | `membersXlsxStream()` |
-| `src/routes/api/members/+server.ts` | JSON page endpoint |
-| `src/routes/(admin)/members/+page.server.ts`, `+page.svelte` | list screen |
-| `src/routes/(admin)/members/export/+server.ts` | `.xlsx` download |
-| `src/routes/(admin)/members/[id]/+page.server.ts`, `+page.svelte` | record screen |
-| `src/lib/components/MemberFilters.svelte` | search, city, branch toolbar |
-| `src/lib/components/StaffSidebar.svelte`, `StaffMenuSheet.svelte`, `src/routes/(admin)/+layout.*` | Members nav item |
+| File                                                                                              | Responsibility                                                                   |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `src/lib/server/db/schema/people.ts`                                                              | add `deceasedOn`, list index                                                     |
+| `src/lib/server/time.ts`                                                                          | `yearIn`, `todayIn`, `ageOn`, `ADULT_AGE` (moved from `registration/approve.ts`) |
+| `src/lib/server/modules/member/scope.ts`                                                          | `memberScope()`, `exportScope()`, `canSeeMembers()`                              |
+| `src/lib/server/modules/member/repository.ts`                                                     | list, count, export rows, household heads                                        |
+| `src/lib/server/modules/member/record-repository.ts`                                              | person detail, household, relationships, household branches                      |
+| `src/lib/server/modules/member/access.ts`                                                         | `canViewPerson()`                                                                |
+| `src/lib/server/modules/member/filters.ts`                                                        | `memberFiltersSchema`, `MemberFilters`                                           |
+| `src/lib/server/modules/member/list-service.ts`                                                   | `listMembers()`, `countMembers()`                                                |
+| `src/lib/server/modules/member/record-service.ts`                                                 | `getMember()`                                                                    |
+| `src/lib/server/modules/member/export-service.ts`                                                 | `exportMembers()`                                                                |
+| `src/lib/server/modules/member/xlsx.ts`                                                           | `membersXlsxStream()`                                                            |
+| `src/routes/api/members/+server.ts`                                                               | JSON page endpoint                                                               |
+| `src/routes/(admin)/members/+page.server.ts`, `+page.svelte`                                      | list screen                                                                      |
+| `src/routes/(admin)/members/export/+server.ts`                                                    | `.xlsx` download                                                                 |
+| `src/routes/(admin)/members/[id]/+page.server.ts`, `+page.svelte`                                 | record screen                                                                    |
+| `src/lib/components/MemberFilters.svelte`                                                         | search, city, branch toolbar                                                     |
+| `src/lib/components/StaffSidebar.svelte`, `StaffMenuSheet.svelte`, `src/routes/(admin)/+layout.*` | Members nav item                                                                 |
 
 Integration tests are `*.int.test.ts` next to the module; they use `asStaff()` from `src/lib/server/modules/registration/test-support.ts` and the factories in `src/lib/server/db/test/factories.ts`.
 

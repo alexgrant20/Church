@@ -1,6 +1,6 @@
 # Components
 
-shadcn-svelte components live in `src/lib/components/ui/` and are restyled with the tokens in the root `DESIGN.md`. GRII's own reusable components live in `src/lib/components/`. Sizes below are given as staff / member.
+shadcn-svelte components live in `apps/web/src/lib/components/ui/` and are restyled with the tokens in the root `DESIGN.md`. GRII's own reusable components live in `apps/web/src/lib/components/`. Sizes below are given as staff / member.
 
 ## 1. Components
 
