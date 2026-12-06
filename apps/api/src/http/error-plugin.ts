@@ -1,0 +1,49 @@
+import { Elysia } from 'elysia';
+import { ZodError } from 'zod';
+import {
+	ConflictError,
+	ForbiddenError,
+	NotFoundError,
+	TooManyRequestsError,
+	UnauthorizedError,
+	ValidationError
+} from '../errors';
+
+function fieldMessages(error: ZodError) {
+	const fields = new Map<string, string>();
+	for (const issue of error.issues) {
+		const path = issue.path.join('.');
+		if (!fields.has(path)) {
+			fields.set(path, /^error_[a-z0-9_]+$/.test(issue.message) ? issue.message : 'error_invalid');
+		}
+	}
+	return Object.fromEntries(fields);
+}
+
+function logUnexpectedError(error: unknown) {
+	const { name, message, stack } = error instanceof Error ? error : new Error(String(error));
+	const safeMessage = message.split(/\bparams:/i, 1)[0].trimEnd();
+	// Bun includes the original message above the stack frames.
+	console.error({ name, message: safeMessage, stack: stack?.replace(message, () => safeMessage) });
+}
+
+export const errorPlugin = new Elysia({ name: 'errors' }).onError(
+	{ as: 'global' },
+	({ code, error, status }) => {
+		if (error instanceof NotFoundError || code === 'NOT_FOUND')
+			return status(404, { code: 'error_not_found' });
+		if (error instanceof ForbiddenError) return status(403, { code: 'error_forbidden' });
+		if (code === 'PARSE') return status(400, { code: 'error_invalid' });
+		if (error instanceof ValidationError)
+			return status(400, { code: 'error_invalid', fields: error.fields });
+		if (error instanceof ZodError)
+			return status(400, { code: 'error_invalid', fields: fieldMessages(error) });
+		if (error instanceof ConflictError) return status(409, { code: 'error_conflict' });
+		if (error instanceof UnauthorizedError) return status(401, { code: error.code });
+		if (error instanceof TooManyRequestsError)
+			return status(429, { code: 'error_try_again_later' });
+
+		logUnexpectedError(error);
+		return status(500, { code: 'error_unexpected' });
+	}
+);

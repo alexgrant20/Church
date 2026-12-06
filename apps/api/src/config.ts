@@ -1,0 +1,41 @@
+import { z } from 'zod';
+
+const port = z.coerce.number().int().min(1).max(65535);
+const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+
+const settings = z.object({
+	DATABASE_URL: postgresUrl,
+	TEST_DATABASE_URL: postgresUrl.optional(),
+	API_PORT: port.default(3000),
+	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+	HMAC_KEY: z.base64().refine((key) => Buffer.from(key, 'base64').length >= 32, {
+		message: 'HMAC_KEY must decode to at least 32 bytes'
+	}),
+	LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().positive().default(5)
+});
+
+const mail = z.discriminatedUnion('MAIL_TRANSPORT', [
+	z.object({ MAIL_TRANSPORT: z.literal('log').default('log') }),
+	z.object({
+		MAIL_TRANSPORT: z.literal('smtp'),
+		SMTP_HOST: z.string().trim().min(1),
+		SMTP_PORT: port,
+		SMTP_USER: z.string().trim().min(1),
+		SMTP_PASSWORD: z.string().min(1),
+		MAIL_FROM: z.string().trim().min(1)
+	})
+]);
+
+const configSchema = settings
+	.and(mail)
+	.refine((env) => env.NODE_ENV !== 'production' || env.MAIL_TRANSPORT === 'smtp', {
+		path: ['MAIL_TRANSPORT'],
+		message: 'Production requires SMTP'
+	})
+	.readonly();
+
+export function parseConfig(env: Record<string, string | undefined>) {
+	return configSchema.parse(env);
+}
+
+export const config = parseConfig(Bun.env);

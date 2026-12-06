@@ -1,0 +1,52 @@
+import { expect, test } from 'bun:test';
+import { parseConfig } from './config';
+
+const env = {
+	DATABASE_URL: 'postgres://localhost/churchapp_dev',
+	HMAC_KEY: Buffer.alloc(32).toString('base64')
+};
+
+test('development defaults to port 3000, five login attempts and log mail', () => {
+	const config = parseConfig(env);
+	expect(config).toMatchObject({
+		API_PORT: 3000,
+		LOGIN_MAX_FAILED_ATTEMPTS: 5,
+		MAIL_TRANSPORT: 'log'
+	});
+	expect(Object.isFrozen(config)).toBe(true);
+});
+
+test.each([Buffer.alloc(31).toString('base64'), '!'.repeat(44)])(
+	'rejects an invalid HMAC key',
+	(HMAC_KEY) => {
+		expect(() => parseConfig({ ...env, HMAC_KEY })).toThrow(/HMAC_KEY/);
+	}
+);
+
+test('production requires SMTP', () => {
+	expect(() => parseConfig({ ...env, NODE_ENV: 'production', MAIL_TRANSPORT: 'log' })).toThrow(
+		/MAIL_TRANSPORT/
+	);
+});
+
+const smtp = {
+	...env,
+	NODE_ENV: 'production',
+	MAIL_TRANSPORT: 'smtp',
+	SMTP_HOST: 'smtp.example.org',
+	SMTP_PORT: '587',
+	SMTP_USER: 'mailer',
+	SMTP_PASSWORD: 'test-password',
+	MAIL_FROM: 'staff@example.org'
+};
+
+test('accepts complete production mail settings', () => {
+	expect(parseConfig(smtp)).toMatchObject({ MAIL_TRANSPORT: 'smtp', SMTP_PORT: 587 });
+});
+
+test.each(['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'])(
+	'SMTP requires %s',
+	(field) => {
+		expect(() => parseConfig({ ...smtp, [field]: '' })).toThrow(new RegExp(field));
+	}
+);
