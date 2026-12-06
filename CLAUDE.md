@@ -29,6 +29,17 @@ Bun workspaces monorepo. The frontend and backend are separate apps.
 
 The browser talks to the API on the same origin under `/api`: the Vite proxy in development, Caddy in production. There is no CORS and no token in `localStorage`.
 
+## Commands
+
+Run these from the repository root with Bun.
+
+- `bun install` installs all workspace dependencies.
+- `bun run dev` starts the API and web together. Use `bun run dev:api` or `bun run dev:web` to start either server on its own.
+- `bun run build` produces the static SPA in `apps/web/build`.
+- `bun run check` type-checks all three workspaces. `bun run lint` checks formatting and ESLint rules.
+- `bun run test` runs the API and shared Bun tests. `bun run test:e2e` runs Playwright in the web workspace.
+- `bun run db:generate`, `bun run db:migrate`, and `bun run db:seed` delegate to the API workspace. The schema, migration runner, and seed script arrive in later tasks.
+
 ## Deployment
 
 One VPS (Rumahweb VPS KVM, Ubuntu). Caddy serves `apps/web/build` and forwards `/api` to the Bun process running Elysia. Postgres 18 on the same machine. No cPanel.

@@ -1,42 +1,20 @@
-# sv
+# GRII Church Management
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A Bun workspace for the staff API in `apps/api`, the SvelteKit web app in `apps/web`, and the shared schemas in `packages/shared`. Run the following commands from the repository root with Bun 1.3 or later.
 
-## Creating a project
+| Command               | Purpose                                                   |
+| --------------------- | --------------------------------------------------------- |
+| `bun install`         | Install workspace dependencies.                           |
+| `bun run dev`         | Start the API and web dev servers together.               |
+| `bun run dev:api`     | Start the API in watch mode on `API_PORT` (default 3000). |
+| `bun run dev:web`     | Start Vite with `/api` proxied to port 3000.              |
+| `bun run build`       | Build the static SPA into `apps/web/build`.               |
+| `bun run check`       | Type-check the API, shared package, and web app.          |
+| `bun run lint`        | Check formatting and run ESLint.                          |
+| `bun run test`        | Run the API and shared Bun tests.                         |
+| `bun run test:e2e`    | Run the web Playwright suite.                             |
+| `bun run db:generate` | Generate migrations once the API schema exists.           |
+| `bun run db:migrate`  | Apply migrations once the migration runner exists.        |
+| `bun run db:seed`     | Load development data once the seed script exists.        |
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-bun x sv@0.17.0 create --template minimal --types ts --install bun .
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+With both dev servers running, `GET /api/health` on the Vite origin returns `{"ok":true}`.

@@ -6,14 +6,15 @@ bun.lock
 bun.lockb
 
 # Miscellaneous
-/static/
+/apps/web/static/
 
 # Drizzle-generated, not hand-formatted
-/drizzle/meta/
+/apps/api/drizzle/meta/
 
 # Paraglide generated
-/src/lib/paraglide/
-/project.inlang/cache/
+/apps/web/project.inlang/*
+!/apps/web/project.inlang/settings.json
 
 /reports/
 /research_notes/
+/docs/archive/

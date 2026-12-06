@@ -1,0 +1,13 @@
+{
+	"name": "@grii/shared",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"check": "tsc --noEmit",
+		"test": "bun test --pass-with-no-tests"
+	},
+	"dependencies": {
+		"zod": "^4.6.7"
+	}
+}

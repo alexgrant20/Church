@@ -70,7 +70,7 @@ apps/web/
 **Files:**
 
 - Create: `apps/web/src/app.css`, `apps/web/src/app.html`, `apps/web/src/lib/theme.svelte.ts`, `apps/web/src/lib/theme.test.ts`, `apps/web/messages/en.json`, `apps/web/eslint-fixtures/raw-button.svelte` (lint fixture, ignored by the build).
-- Modify: `apps/web/eslint.config.js`, `apps/web/project.inlang/settings.json` (`baseLocale: en`, `locales: [en]`), `apps/web/vite.config.ts` (Paraglide `strategy: ['baseLocale']`).
+- Modify: `apps/web/eslint.config.js`. (Paraglide `en`-only and `strategy: ['baseLocale']` were already set in plan A Task 1.)
 
 **Interfaces:**
 

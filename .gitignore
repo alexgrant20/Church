@@ -7,6 +7,8 @@ node_modules
 .wrangler
 /.svelte-kit
 /build
+/apps/web/.svelte-kit/
+/apps/*/build/
 
 # OS
 .DS_Store
@@ -31,8 +33,9 @@ blob-report/
 .seed-cache/
 
 # Paraglide generated
-src/lib/paraglide
+/apps/web/src/lib/paraglide/
 
-project.inlang/cache
+/apps/web/project.inlang/cache/
 
 .superpowers/
+.tools/
