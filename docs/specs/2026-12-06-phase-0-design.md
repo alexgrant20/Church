@@ -293,7 +293,7 @@ and a few households in each branch. `bun run db:seed` prints the dev logins.
 ## Testing
 
 - Unit: every service function with logic (`bun test`).
-- Integration, against the test Postgres on port 55433: branch scoping on
+- Integration, against the `churchapp_test` database on the local Postgres 18 (port 5432): branch scoping on
   every people and household endpoint, audit rows for every mutation, login
   throttle and code rules.
 - E2E (Playwright): login with code, create a household with two people,
