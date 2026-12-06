@@ -8,6 +8,13 @@
       "when": 1796555873390,
       "tag": "0000_phase_0_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796556495417,
+      "tag": "0001_scope_and_audit",
+      "breakpoints": true
     }
   ]
 }

@@ -18,7 +18,7 @@ export const auditLogs = pgTable(
 		createdAt: timestamp({ withTimezone: true }).defaultNow().notNull()
 	},
 	(t) => [
-		index('audit_logs_entity_created_at').on(t.entityType, t.entityId, t.createdAt),
+		index('audit_logs_entity_id_order').on(t.entityType, t.entityId, t.id),
 		index('audit_logs_actor_created_at').on(t.actorPersonId, t.createdAt),
 		index('audit_logs_branch_id').on(t.branchId)
 	]

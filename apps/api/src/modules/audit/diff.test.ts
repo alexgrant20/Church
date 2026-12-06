@@ -1,0 +1,41 @@
+import { expect, test } from 'bun:test';
+import { createdDiff, diffChanges } from './diff';
+
+test('an update records only changed values, including a field cleared to null', () => {
+	expect(diffChanges({ name: 'A', city: 'X' }, { name: 'B', city: 'X' })).toEqual({
+		name: { before: 'A', after: 'B' }
+	});
+	expect(diffChanges({ email: 'staff@example.org' }, { email: null })).toEqual({
+		email: { before: 'staff@example.org', after: null }
+	});
+});
+
+test('dates are compared by their value', () => {
+	const first = new Date('2026-12-01T00:00:00Z');
+	const second = new Date('2026-12-02T00:00:00Z');
+	expect(diffChanges({ deletedAt: first }, { deletedAt: new Date(first) })).toEqual({});
+	expect(diffChanges({ deletedAt: first }, { deletedAt: second })).toEqual({
+		deletedAt: { before: first, after: second }
+	});
+});
+
+test('create and update diffs omit bookkeeping timestamps and authentication secrets', () => {
+	const privateFields = {
+		createdAt: new Date(),
+		updatedAt: new Date(),
+		password: 'password',
+		passwordHash: 'hash',
+		codeHash: 'hash',
+		challengeHash: 'hash',
+		otpCode: '123456',
+		sessionToken: 'token',
+		challengeToken: 'token'
+	};
+	expect(diffChanges({ name: 'A' }, { ...privateFields, name: 'B' })).toEqual({
+		name: { before: 'A', after: 'B' }
+	});
+	expect(createdDiff({ ...privateFields, name: 'Central', code: 'JKT' })).toEqual({
+		name: { after: 'Central' },
+		code: { after: 'JKT' }
+	});
+});

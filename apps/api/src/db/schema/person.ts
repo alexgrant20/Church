@@ -20,7 +20,10 @@ export const households = pgTable('households', {
 		.default(sql`uuidv7()`),
 	deletedAt: timestamp({ withTimezone: true }),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-	updatedAt: timestamp({ withTimezone: true, precision: 3 }).defaultNow().notNull()
+	updatedAt: timestamp({ withTimezone: true, precision: 3 })
+		.defaultNow()
+		.$onUpdate(() => new Date())
+		.notNull()
 });
 
 export const people = pgTable(
@@ -46,10 +49,14 @@ export const people = pgTable(
 		householdRelation: householdRelation().notNull(),
 		deletedAt: timestamp({ withTimezone: true }),
 		createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-		updatedAt: timestamp({ withTimezone: true, precision: 3 }).defaultNow().notNull()
+		updatedAt: timestamp({ withTimezone: true, precision: 3 })
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull()
 	},
 	(t) => [
 		index('people_branch_name_id').on(t.homeBranchId, t.fullName, t.id).where(isNull(t.deletedAt)),
+		index('people_name_id').on(t.fullName, t.id).where(isNull(t.deletedAt)),
 		index('people_household_id').on(t.householdId),
 		index('people_full_name_trgm')
 			.using('gin', t.fullName.op('gin_trgm_ops'))

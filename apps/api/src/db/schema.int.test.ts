@@ -1,6 +1,8 @@
 import { beforeEach, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { resetDb } from './test-setup';
 import { db } from './client';
+import { accounts, branches, households, loginThrottles, people } from './schema';
 
 const sql = db.$client;
 beforeEach(resetDb);
@@ -94,4 +96,37 @@ test('two people cannot share a login email', async () => {
 	await expect(sql`
 		insert into accounts (person_id, email, status) values (${second}, 'a@b.co', 'active')
 	`).rejects.toMatchObject({ code: '23505' });
+});
+
+test('Drizzle refreshes updatedAt for each table that tracks edits', async () => {
+	const { branchId, householdId } = await createHousehold();
+	const personId = await insertPerson({ branchId, householdId }, 'head');
+	const previous = new Date('2000-01-01T00:00:00Z');
+	const identifierHash = 'a'.repeat(64);
+	await db.update(branches).set({ updatedAt: previous }).where(eq(branches.id, branchId));
+	await db.update(households).set({ updatedAt: previous }).where(eq(households.id, householdId));
+	await db.update(people).set({ updatedAt: previous }).where(eq(people.id, personId));
+	await db.insert(accounts).values({ personId, email: 'a@b.co', updatedAt: previous });
+	await db.insert(loginThrottles).values({ identifierHash, updatedAt: previous });
+
+	const updates = await Promise.all([
+		db.update(branches).set({ city: 'New City' }).where(eq(branches.id, branchId)).returning(),
+		db
+			.update(households)
+			.set({ deletedAt: new Date() })
+			.where(eq(households.id, householdId))
+			.returning(),
+		db.update(people).set({ nickname: 'Al' }).where(eq(people.id, personId)).returning(),
+		db
+			.update(accounts)
+			.set({ status: 'suspended' })
+			.where(eq(accounts.personId, personId))
+			.returning(),
+		db
+			.update(loginThrottles)
+			.set({ failedCount: 1 })
+			.where(eq(loginThrottles.identifierHash, identifierHash))
+			.returning()
+	]);
+	for (const [row] of updates) expect(row.updatedAt.getTime()).toBeGreaterThan(previous.getTime());
 });

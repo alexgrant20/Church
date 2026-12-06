@@ -14,7 +14,10 @@ export const branches = pgTable(
 		timezone: varchar({ length: 50 }).notNull(),
 		deletedAt: timestamp({ withTimezone: true }),
 		createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-		updatedAt: timestamp({ withTimezone: true, precision: 3 }).defaultNow().notNull()
+		updatedAt: timestamp({ withTimezone: true, precision: 3 })
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull()
 	},
 	(t) => [
 		check('branches_code_format', sql`${t.code} ~ '^[A-Z]{2,8}$'`),
