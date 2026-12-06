@@ -6,6 +6,7 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
+		"test": "bun test ./src",
 		"check": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test:e2e": "playwright test"
 	},
@@ -17,6 +18,7 @@
 	},
 	"devDependencies": {
 		"@grii/api": "workspace:*",
+		"@happy-dom/global-registrator": "^21.0.4",
 		"@inlang/paraglide-js": "^2.29.1",
 		"@internationalized/date": "^3.12.0",
 		"@lucide/svelte": "^1.61.0",
@@ -25,6 +27,7 @@
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@tailwindcss/vite": "^4.3.0",
+		"@types/bun": "^1.4.5",
 		"@types/node": "^24",
 		"bits-ui": "^2.20.0",
 		"clsx": "^2.1.1",

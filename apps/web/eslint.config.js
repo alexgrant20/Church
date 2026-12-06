@@ -7,6 +7,8 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 const gitignorePath = path.resolve(import.meta.dirname, '../../.gitignore');
+const useComponent = 'Use a component from $lib/components';
+const inputType = '/^(date|file|number)$/i';
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
@@ -34,8 +36,38 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		files: ['**/eslint-fixtures/**/*.svelte'],
+		languageOptions: { parserOptions: { projectService: false } }
+	},
+	{
+		files: ['**/*.svelte'],
+		rules: {
+			'svelte/no-restricted-html-elements': [
+				'error',
+				{ elements: ['select'], message: useComponent }
+			],
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"SvelteElement[kind='html'][name.name='input'] > SvelteStartTag > " +
+						"SvelteAttribute[key.name='type']" +
+						`:matches([value.0.value=${inputType}], [value.0.expression.value=${inputType}])`,
+					message: 'Native date, file, and number inputs are forbidden. ' + useComponent
+				}
+			]
+		}
+	},
+	{
+		files: ['**/src/routes/**/*.svelte', '**/eslint-fixtures/**/*.svelte'],
+		rules: {
+			'svelte/no-restricted-html-elements': [
+				'error',
+				{
+					elements: ['button', 'input', 'select', 'textarea', 'table', 'dialog'],
+					message: useComponent
+				}
+			]
+		}
 	}
 );

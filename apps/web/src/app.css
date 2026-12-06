@@ -1,0 +1,158 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import 'tailwindcss';
+@import './lib/styles/elements.css' layer(base);
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+	--ground: #f8f6f5;
+	--surface: #ffffff;
+	--raised: #f4f3f2;
+	--active: #ebe8e7;
+	--border: #e8e6e5;
+	--rule: #f0efee;
+	--control: #cdcbca;
+	--text: #131416;
+	--muted: #5d5f60;
+	--brand: #8c0001;
+	--brand-ink: #ffffff;
+	--data: #1b6c80;
+	--focus: #8c0001;
+	--tab: #8c0001;
+	--positive: #1e7b4f;
+	--pill-positive-bg: #dcfae5;
+	--pill-positive-ink: #04250e;
+	--negative: #c4242a;
+	--pill-negative-bg: #ffedea;
+	--pill-negative-ink: #831c1e;
+	--warning: #92400e;
+	--pill-warning-bg: #fffbeb;
+	--pill-warning-ink: #92400e;
+	--pill-neutral-bg: #ebe8e7;
+	--pill-neutral-ink: #353736;
+
+	--background: var(--surface);
+	--foreground: var(--text);
+	--primary: var(--brand);
+	--primary-foreground: var(--brand-ink);
+	--muted-foreground: var(--muted);
+	--input: var(--control);
+	--ring: var(--focus);
+	--destructive: var(--negative);
+}
+
+:root[data-theme='dark'] {
+	--ground: #0f0f0f;
+	--surface: #171717;
+	--raised: #222222;
+	--active: #2a2a2a;
+	--border: #2e2e2e;
+	--rule: #232323;
+	--control: #4a4a4a;
+	--text: #f2f2f2;
+	--muted: #b4b4b4;
+	--brand: #a3121a;
+	--brand-ink: #ffffff;
+	--data: #4fb3c8;
+	--focus: #f2f2f2;
+	--tab: #f2f2f2;
+	--positive: #3fc07a;
+	--pill-positive-bg: #172a1d;
+	--pill-positive-ink: #3fc07a;
+	--negative: #ef6b7e;
+	--pill-negative-bg: #2c1a20;
+	--pill-negative-ink: #ef6b7e;
+	--warning: #e8a33c;
+	--pill-warning-bg: #2b2111;
+	--pill-warning-ink: #e8a33c;
+	--pill-neutral-bg: #2a2a2a;
+	--pill-neutral-ink: #d0d0d0;
+}
+
+@theme static {
+	--font-sans: 'IBM Plex Sans', sans-serif;
+	--font-mono: 'IBM Plex Mono', monospace;
+	--color-ground: var(--ground);
+	--color-surface: var(--surface);
+	--color-raised: var(--raised);
+	--color-active: var(--active);
+	--color-border: var(--border);
+	--color-rule: var(--rule);
+	--color-control: var(--control);
+	--color-text: var(--text);
+	--color-muted: var(--muted);
+	--color-brand: var(--brand);
+	--color-brand-ink: var(--brand-ink);
+	--color-data: var(--data);
+	--color-focus: var(--focus);
+	--color-tab: var(--tab);
+	--color-positive: var(--positive);
+	--color-negative: var(--negative);
+	--color-warning: var(--warning);
+	--color-pill-positive-bg: var(--pill-positive-bg);
+	--color-pill-positive-ink: var(--pill-positive-ink);
+	--color-pill-negative-bg: var(--pill-negative-bg);
+	--color-pill-negative-ink: var(--pill-negative-ink);
+	--color-pill-warning-bg: var(--pill-warning-bg);
+	--color-pill-warning-ink: var(--pill-warning-ink);
+	--color-pill-neutral-bg: var(--pill-neutral-bg);
+	--color-pill-neutral-ink: var(--pill-neutral-ink);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-destructive: var(--destructive);
+}
+
+@layer base {
+	html {
+		color-scheme: light;
+		font-family: var(--font-sans);
+		line-height: 1.5;
+		color: var(--text);
+		background: var(--ground);
+		-webkit-text-size-adjust: 100%;
+	}
+
+	html[data-theme='dark'] {
+		color-scheme: dark;
+	}
+
+	body {
+		font-size: 0.875rem;
+	}
+
+	* {
+		scrollbar-color: var(--control) transparent;
+		scrollbar-width: thin;
+	}
+
+	::selection {
+		color: var(--text);
+		background: var(--active);
+	}
+
+	:focus {
+		outline: none;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
