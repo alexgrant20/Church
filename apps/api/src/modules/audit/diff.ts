@@ -14,7 +14,9 @@ const omittedFields = new Set([
 ]);
 
 export function auditableEntries(fields: object): [string, unknown][] {
-	return Object.entries(fields).filter(([field]) => !omittedFields.has(field));
+	return Object.entries(fields).filter(
+		([field, value]) => value !== undefined && !omittedFields.has(field)
+	);
 }
 
 export function diffChanges(before: Record<string, unknown>, after: Record<string, unknown>) {

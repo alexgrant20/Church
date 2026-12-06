@@ -1,6 +1,14 @@
 import { expect, test } from 'bun:test';
 import { createdDiff, diffChanges } from './diff';
 
+test('an undefined field in a partial update is omitted, while null clears the field', () => {
+	expect(
+		diffChanges({ name: 'Ada', email: 'old' }, { name: undefined, email: null })
+	).toStrictEqual({
+		email: { before: 'old', after: null }
+	});
+});
+
 test('an update records only changed values, including a field cleared to null', () => {
 	expect(diffChanges({ name: 'A', city: 'X' }, { name: 'B', city: 'X' })).toEqual({
 		name: { before: 'A', after: 'B' }

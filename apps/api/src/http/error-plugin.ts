@@ -9,10 +9,10 @@ import {
 	ValidationError
 } from '../errors';
 
-function fieldMessages(error: ZodError) {
+function fieldMessages(issues: { path: PropertyKey[] | string; message: string }[]) {
 	const fields = new Map<string, string>();
-	for (const issue of error.issues) {
-		const path = issue.path.join('.');
+	for (const issue of issues) {
+		const path = Array.isArray(issue.path) ? issue.path.join('.') : issue.path;
 		if (!fields.has(path)) {
 			fields.set(path, /^error_[a-z0-9_]+$/.test(issue.message) ? issue.message : 'error_invalid');
 		}
@@ -37,7 +37,9 @@ export const errorPlugin = new Elysia({ name: 'errors' }).onError(
 		if (error instanceof ValidationError)
 			return status(400, { code: 'error_invalid', fields: error.fields });
 		if (error instanceof ZodError)
-			return status(400, { code: 'error_invalid', fields: fieldMessages(error) });
+			return status(400, { code: 'error_invalid', fields: fieldMessages(error.issues) });
+		if (code === 'VALIDATION' && error.type !== 'response')
+			return status(400, { code: 'error_invalid', fields: fieldMessages(error.all) });
 		if (error instanceof ConflictError) return status(409, { code: 'error_conflict' });
 		if (error instanceof UnauthorizedError) return status(401, { code: error.code });
 		if (error instanceof TooManyRequestsError)
