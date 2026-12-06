@@ -1,0 +1,21 @@
+{$DOMAIN} {
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-{$SPA_SCRIPT_SHA256}'; style-src 'self' 'unsafe-inline'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	handle {
+		root * /srv/grii/web
+		route {
+			try_files {path} /index.html
+			@shell path / /index.html
+			header @shell Cache-Control no-store
+			file_server
+		}
+	}
+}

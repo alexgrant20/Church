@@ -281,7 +281,7 @@ default table borders, or Times-like fonts.
   component in every state (`apps/web/src/lib/components/DESIGN.md` §2). It
   is reviewed by the user before screens are built.
 - **Theme without a server:** the SPA has no server render, so a small
-  inline script in `app.html` reads the saved theme from `localStorage`
+  script, `static/theme.js`, loaded from `app.html`, reads the saved theme from `localStorage`
   (falling back to `prefers-color-scheme`) and sets `data-theme` before the
   first paint.
 

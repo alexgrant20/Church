@@ -1,0 +1,19 @@
+[Unit]
+Description=GRII staff API
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=grii
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+WorkingDirectory=/srv/grii/app
+Environment=NODE_ENV=production
+Environment=MAIL_TRANSPORT=smtp
+ExecStart=/usr/local/bin/bun --env-file=.env apps/api/src/index.ts
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

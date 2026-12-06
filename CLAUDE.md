@@ -38,7 +38,7 @@ Run these from the repository root with Bun.
 - `bun run build` produces the static SPA in `apps/web/build`.
 - `bun run check` type-checks all three workspaces. `bun run lint` checks formatting and ESLint rules.
 - `bun run test` runs the API and shared Bun tests. `bun run test:e2e` runs Playwright in the web workspace.
-- `bun run db:generate`, `bun run db:migrate`, and `bun run db:seed` delegate to the API workspace. The schema, migration runner, and seed script arrive in later tasks.
+- `bun run db:generate`, `bun run db:migrate`, and `bun run db:seed` delegate to the API workspace.
 
 Local Postgres 18 runs natively (no Docker) on `127.0.0.1:5432`, with role `churchapp` and databases `churchapp_dev` and `churchapp_test`. Tests refuse any database whose name does not end in `_test`.
 

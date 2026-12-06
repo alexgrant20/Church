@@ -37,7 +37,8 @@
 
 ```
 apps/web/
-  src/app.html                     theme script, lang
+  src/app.html                     loads /theme.js, lang
+  static/theme.js                  sets data-theme before first paint
   src/app.css                      tokens, shadcn mapping, base layer
   src/lib/theme.svelte.ts          theme state
   src/lib/api.ts                   Eden client, error helper, 401 handling
@@ -69,14 +70,14 @@ apps/web/
 
 **Files:**
 
-- Create: `apps/web/src/app.css`, `apps/web/src/app.html`, `apps/web/src/lib/theme.svelte.ts`, `apps/web/src/lib/theme.test.ts`, `apps/web/messages/en.json`, `apps/web/eslint-fixtures/raw-button.svelte` (lint fixture, ignored by the build).
+- Create: `apps/web/src/app.css`, `apps/web/src/app.html`, `apps/web/static/theme.js`, `apps/web/src/lib/theme.svelte.ts`, `apps/web/src/lib/theme.test.ts`, `apps/web/messages/en.json`, `apps/web/eslint-fixtures/raw-button.svelte` (lint fixture, ignored by the build).
 - Modify: `apps/web/eslint.config.js`. (Paraglide `en`-only and `strategy: ['baseLocale']` were already set in plan A Task 1.)
 
 **Interfaces:**
 
 - Produces: CSS variables from `DESIGN.md` §2 under `:root` and `:root[data-theme='dark']`; Tailwind `@theme` names `--color-ground`, `--color-surface`, `--color-raised`, `--color-active`, `--color-border`, `--color-rule`, `--color-control`, `--color-text`, `--color-muted`, `--color-brand`, `--color-brand-ink`, `--color-focus`, `--color-positive`, `--color-negative`, `--color-warning`, and the pill pairs; shadcn variable mapping per `DESIGN.md` §2 Wiring.
 - `theme`: `{ current: 'light' | 'dark'; toggle(): void }`, stored in `localStorage['grii-theme']`.
-- `app.html` inline script (before CSS): `data-theme` = saved value, else `matchMedia('(prefers-color-scheme: dark)')`.
+- `static/theme.js`, loaded by `<script src="/theme.js"></script>` in `app.html` `<head>` before CSS: `data-theme` = saved value, else `matchMedia('(prefers-color-scheme: dark)')`. It is an external file, not an inline script: the production CSP hashes exactly one inline script (SvelteKit's startup script), and the deploy hash step fails if there is a second.
 - **Base layer (`@layer base`), each rule from tokens, both themes:**
   - `html`: `color-scheme: light` / `dark` per theme (native scrollbars and date UI follow), Plex Sans, `line-height: 1.5`, `--text` on `--ground`, `-webkit-text-size-adjust: 100%`.
   - `h1`–`h3` sizes (22/18/16px, 600), `p`, `small`, `strong`, `code`/`kbd` (Plex Mono, `--raised` well, 4px radius).
