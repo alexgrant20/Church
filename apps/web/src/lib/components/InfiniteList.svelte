@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack, type Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { ApiError } from '$lib/api';
 	import BlockError from './BlockError.svelte';
 	import SkeletonRows from './SkeletonRows.svelte';
 
@@ -11,6 +12,7 @@
 		empty,
 		resetKey,
 		errorText,
+		notFoundText,
 		list,
 		columns = ['minmax(0, 1fr)']
 	}: {
@@ -20,6 +22,7 @@
 		empty: Snippet;
 		resetKey: unknown;
 		errorText: string;
+		notFoundText?: string;
 		list?: Snippet<[Snippet]>;
 		columns?: string[];
 	} = $props();
@@ -28,6 +31,7 @@
 	let cursor = $state<string | null>(null);
 	let busy = $state(true);
 	let failed = $state(false);
+	let missing = $state(false);
 	let revision = 0;
 
 	async function loadPage() {
@@ -35,13 +39,16 @@
 		const started = revision;
 		busy = true;
 		failed = false;
+		missing = false;
 		try {
 			const page = await load(cursor);
 			if (started !== revision) return;
 			for (const item of page.items) items.set(key(item), item);
 			cursor = page.nextCursor;
-		} catch {
-			if (started === revision) failed = true;
+		} catch (error) {
+			if (started !== revision) return;
+			failed = true;
+			missing = error instanceof ApiError && error.status === 404;
 		} finally {
 			if (started === revision) busy = false;
 		}
@@ -76,7 +83,8 @@
 {#if busy}
 	<SkeletonRows rows={3} {columns} />
 {:else if failed}
-	<BlockError text={errorText} onretry={loadPage} />
+	{#if missing && notFoundText}<BlockError text={notFoundText} />
+	{:else}<BlockError text={errorText} onretry={loadPage} />{/if}
 {:else if !items.size}
 	{@render empty()}
 {:else if cursor}
