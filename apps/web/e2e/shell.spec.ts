@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { branchEmail, email, password } from './auth-account';
-import { startAuthApi } from './auth-mail';
+import { branchEmail } from './auth-account';
+import { signIn, startAuthApi } from './auth-mail';
 import { AUDIT_MATRIX, auditPage } from './style-audit';
 
 type Cookies = Awaited<ReturnType<APIRequestContext['storageState']>>['cookies'];
@@ -9,21 +9,11 @@ let admin: APIRequestContext;
 let branchCookies: Cookies;
 let superCookies: Cookies;
 
-async function signIn(request: APIRequestContext, recipient: string) {
-	const login = await request.post('/api/auth/login', { data: { email: recipient, password } });
-	expect(login.ok()).toBe(true);
-	const verify = await request.post('/api/auth/login/verify', {
-		data: { code: await mail.code(recipient) }
-	});
-	expect(verify.ok()).toBe(true);
-	return (await request.storageState()).cookies;
-}
-
 test.beforeAll(async ({ playwright }) => {
 	mail = await startAuthApi();
 	admin = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
-	branchCookies = await signIn(admin, branchEmail);
-	superCookies = await signIn(admin, email);
+	branchCookies = await signIn(admin, mail, branchEmail);
+	superCookies = await signIn(admin, mail);
 });
 test.afterAll(async () => {
 	await admin?.dispose();
@@ -42,8 +32,9 @@ test('a single-branch admin sees only People and their branch', async ({ page })
 	await expect(nav.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
 	await expect(nav.getByRole('link')).toHaveCount(1);
 	await expect(page.getByRole('combobox')).toHaveCount(0);
-	await expect(page.getByText('Second branch', { exact: true })).toBeVisible();
-	await expect(page.getByText('Branch staff', { exact: true })).toBeVisible();
+	const sidebar = page.getByRole('complementary');
+	await expect(sidebar.getByText('Second branch', { exact: true })).toBeVisible();
+	await expect(sidebar.getByText('Branch staff', { exact: true })).toBeVisible();
 });
 
 test('a superadmin switches branches across pages and reloads the chosen scope', async ({
@@ -55,8 +46,14 @@ test('a superadmin switches branches across pages and reloads the chosen scope',
 		await route.continue({ url: url.href });
 	});
 	await openShell(page, superCookies);
-	await expect(page.getByRole('link', { name: 'Branches' })).toHaveAttribute('href', '/branches');
-	await expect(page.getByRole('link', { name: 'Staff' })).toHaveAttribute('href', '/staff');
+	await expect(page.getByRole('link', { name: 'Branches', exact: true })).toHaveAttribute(
+		'href',
+		'/branches'
+	);
+	await expect(page.getByRole('link', { name: 'Staff', exact: true })).toHaveAttribute(
+		'href',
+		'/staff'
+	);
 	const branch = page.getByRole('combobox', { name: 'Branch' });
 	await expect(branch).toHaveText('All branches');
 	await branch.click();
@@ -104,7 +101,7 @@ test('a branch admin can switch assigned branches on a phone and loses a revoked
 	await page.reload();
 	await menu.click();
 	await expect(page.getByRole('combobox')).toHaveCount(0);
-	await expect(page.getByText('Second branch', { exact: true })).toBeVisible();
+	await expect(page.getByRole('dialog').getByText('Second branch', { exact: true })).toBeVisible();
 	expect(await page.evaluate(() => localStorage.getItem('grii-branch'))).not.toBe(branch.id);
 });
 
@@ -128,7 +125,7 @@ for (const width of [375, 1099]) {
 		const menu = page.getByRole('button', { name: 'Menu' });
 		await menu.click();
 		const sheet = page.getByRole('dialog', { name: 'Menu' });
-		await expect(sheet.getByRole('link', { name: 'Staff' })).toBeVisible();
+		await expect(sheet.getByRole('link', { name: 'Staff', exact: true })).toBeVisible();
 		await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible();
 		expect(await sheet.boundingBox()).toMatchObject({ x: 0, y: 0, width, height: 812 });
 		await page.keyboard.press('Escape');

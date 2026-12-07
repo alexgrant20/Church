@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
-import { email } from './auth-account';
+import { expect, type APIRequestContext } from '@playwright/test';
+import { email, password } from './auth-account';
 
 export async function startAuthApi() {
 	const child = spawn('bun', ['--env-file=../../.env.test', 'e2e/auth-api.ts'], {
@@ -30,4 +31,18 @@ export async function startAuthApi() {
 			return code as string;
 		}
 	};
+}
+
+export async function signIn(
+	request: APIRequestContext,
+	mail: Awaited<ReturnType<typeof startAuthApi>>,
+	recipient = email
+) {
+	const login = await request.post('/api/auth/login', { data: { email: recipient, password } });
+	expect(login.ok()).toBe(true);
+	const verify = await request.post('/api/auth/login/verify', {
+		data: { code: await mail.code(recipient) }
+	});
+	expect(verify.ok()).toBe(true);
+	return (await request.storageState()).cookies;
 }
