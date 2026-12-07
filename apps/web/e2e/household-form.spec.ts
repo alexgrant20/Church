@@ -97,6 +97,7 @@ test('two people save together after correcting a second head and an indexed API
 		.getByRole('group', { name: 'Person 3' })
 		.getByRole('button', { name: 'Remove' })
 		.click();
+	await expect(add).toBeFocused();
 	await page.route(
 		'**/api/households',
 		(route) =>

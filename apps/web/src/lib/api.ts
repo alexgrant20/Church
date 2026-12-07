@@ -7,7 +7,8 @@ import { session } from './session.svelte';
 import { toast } from './components/ui/sonner';
 import { m } from './paraglide/messages.js';
 
-export const api = treaty<App>(location.origin).api;
+// Calendar dates and date-like names must round-trip through register forms as written.
+export const api = treaty<App>(location.origin, { parseDate: false }).api;
 
 const errorBody = z.object({
 	code: z.string(),

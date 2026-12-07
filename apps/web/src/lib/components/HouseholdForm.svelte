@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { householdInput, personInput } from '@grii/shared';
 	import { ZodError } from 'zod';
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
@@ -9,6 +10,7 @@
 		blankPerson,
 		distributeErrors,
 		focusFirstInvalid,
+		issueFields,
 		type FieldErrors
 	} from '$lib/person-form';
 	import { m } from '$lib/paraglide/messages.js';
@@ -43,6 +45,13 @@
 	let busy = $state(false);
 	let message = $state('');
 	let form: HTMLFormElement;
+	let addButton = $state<HTMLButtonElement | null>(null);
+
+	async function removeBlock(index: number) {
+		blocks.splice(index, 1);
+		await tick();
+		addButton?.focus();
+	}
 
 	function showErrors(fields: FieldErrors) {
 		branchError =
@@ -81,11 +90,8 @@
 			id = await save();
 		} catch (cause) {
 			busy = false;
-			if (cause instanceof ZodError) {
-				const fields: FieldErrors = {};
-				for (const issue of cause.issues) fields[issue.path.join('.')] ??= issue.message;
-				await showErrors(fields);
-			} else if (cause instanceof ApiError && cause.fields) await showErrors(cause.fields);
+			if (cause instanceof ZodError) await showErrors(issueFields(cause));
+			else if (cause instanceof ApiError && cause.fields) await showErrors(cause.fields);
 			else if (cause instanceof ApiError && cause.code === 'error_not_found') {
 				if (householdId) message = m.household_not_found();
 				else await showErrors({ branchId: 'error_branch_not_found' });
@@ -134,7 +140,7 @@
 						{m.person_number({ number: number.format(index + 1) })}
 					</h2>
 					{#if index > 0}
-						<Button variant="tertiary" onclick={() => blocks.splice(index, 1)}>{m.remove()}</Button>
+						<Button variant="tertiary" onclick={() => removeBlock(index)}>{m.remove()}</Button>
 					{/if}
 				</div>
 			{/if}
@@ -150,7 +156,12 @@
 	{/each}
 	{#if !householdId}
 		{#if blocks.length < 20}
-			<Button variant="tertiary" disabled={busy} onclick={() => blocks.push(newBlock())}>
+			<Button
+				bind:ref={addButton}
+				variant="tertiary"
+				disabled={busy}
+				onclick={() => blocks.push(newBlock())}
+			>
 				{m.add_another_person()}
 			</Button>
 		{:else}

@@ -1,11 +1,18 @@
 import { personInput, type PersonInput } from '@grii/shared';
 import { tick } from 'svelte';
+import type { ZodError } from 'zod';
 
 export type PersonDraft = Omit<PersonInput, 'sex' | 'householdRelation'> & {
 	sex: PersonInput['sex'] | '';
 	householdRelation: PersonInput['householdRelation'] | '';
 };
 export type FieldErrors = Record<string, string>;
+
+export function issueFields(error: ZodError): FieldErrors {
+	const fields: FieldErrors = {};
+	for (const issue of error.issues) fields[issue.path.join('.')] ??= issue.message;
+	return fields;
+}
 
 export function blankPerson(): PersonDraft {
 	return { fullName: '', sex: '', birthDate: '', addressLine: '', city: '', householdRelation: '' };
