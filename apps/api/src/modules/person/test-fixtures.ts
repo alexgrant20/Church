@@ -17,7 +17,7 @@ export const fields = {
 export async function signIn() {
 	const { personId, branchId } = await seedStaff();
 	const token = await db.transaction((tx) => createSession(tx, personId));
-	const actor: Actor = { personId, roles: [{ role: 'branch_admin', branchId }], ip: '' };
+	const actor: Actor = { personId, roles: [{ role: 'branch_admin', branchId }] };
 	return { actor, branchId, personId, cookie: 'grii_session=' + token };
 }
 

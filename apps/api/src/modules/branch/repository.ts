@@ -23,9 +23,7 @@ function liveBranches(actor: Actor) {
 	return and(isNull(branches.deletedAt), ids === 'all' ? undefined : inArray(branches.id, ids));
 }
 
-export function inTransaction<T>(work: (tx: Tx) => Promise<T>) {
-	return db.transaction(work);
-}
+export { inTransaction } from '../../db/client';
 
 export async function branchPage(actor: Actor, cursor: string | undefined, limit: number) {
 	const rows = await db

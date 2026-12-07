@@ -4,7 +4,7 @@ import type { Actor } from './actor';
 import { assertBranchInScope, getAccessibleBranchIds, isBranchAdminOrSuper } from './scope';
 
 function actor(...roles: Actor['roles']): Actor {
-	return { personId: 'staff', roles, ip: '127.0.0.1' };
+	return { personId: 'staff', roles };
 }
 
 test('a superadmin can access every branch even with another role', () => {

@@ -18,11 +18,12 @@ const maxAttempts = 5;
 export async function issueCode(tx: Tx, personId: string, purpose: Purpose) {
 	await lockCodeOwner(tx, personId);
 	const now = Date.now();
-	const recent = await recentCodes(tx, personId, purpose, new Date(now - 15 * minute));
-	if (
-		recent.length >= 3 ||
-		(purpose === 'password' && recent.some((row) => row.createdAt.getTime() > now - 2 * minute))
-	) {
+	const today = await recentCodes(tx, personId, purpose, new Date(now - 24 * 60 * minute));
+	const since = (minutes: number) =>
+		today.filter((row) => row.createdAt.getTime() > now - minutes * minute).length;
+	// A reset needs no password, so a daily cap keeps code guessing below ~2% a year.
+	const passwordLimited = purpose === 'password' && (today.length >= 10 || since(2) > 0);
+	if (since(15) >= 3 || passwordLimited) {
 		throw new TooManyRequestsError();
 	}
 	const challengeToken = newToken();

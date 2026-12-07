@@ -47,7 +47,7 @@ async function createStaff(branchId: string): Promise<Actor> {
 			householdRelation: 'head'
 		})
 		.returning({ id: people.id });
-	return { personId: person.id, roles: [{ role: 'branch_admin', branchId }], ip: '127.0.0.1' };
+	return { personId: person.id, roles: [{ role: 'branch_admin', branchId }] };
 }
 
 test('rolling back a mutation also rolls back its audit row', async () => {

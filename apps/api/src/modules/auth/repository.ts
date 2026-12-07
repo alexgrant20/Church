@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, isNull, lt, lte } from 'drizzle-orm';
-import { db, type Tx } from '../../db/client';
+import { db, inTransaction, type Tx } from '../../db/client';
 import {
 	accounts,
 	branches,
@@ -10,9 +10,7 @@ import {
 	sessions
 } from '../../db/schema';
 
-export function inTransaction<T>(work: (tx: Tx) => Promise<T>) {
-	return db.transaction(work);
-}
+export { inTransaction };
 
 // Role discovery precedes branch scoping, so both lookups are restricted to the sign-in identity.
 const livePerson = and(eq(people.id, accounts.personId), isNull(people.deletedAt));

@@ -1,6 +1,6 @@
 import type { GrantRoleInput } from '@grii/shared';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
-import { db, type Tx } from '../../db/client';
+import type { Tx } from '../../db/client';
 import { accounts, branches, people, roleAssignments } from '../../db/schema';
 import { livePeople } from '../person/repository';
 import type { Actor } from '../scope/actor';
@@ -21,9 +21,7 @@ export function liveRoles(actor: Actor) {
 	);
 }
 
-export function inTransaction<T>(work: (tx: Tx) => Promise<T>) {
-	return db.transaction(work);
-}
+export { inTransaction } from '../../db/client';
 
 export async function lockGrantTarget(tx: Tx, actor: Actor, personId: string) {
 	// Person removal takes this same lock before checking for live roles.

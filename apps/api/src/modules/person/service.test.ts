@@ -8,7 +8,7 @@ import { getPerson, listPeople, personHistory, removePerson, updatePerson } from
 import { fields } from './test-fixtures';
 
 const id = crypto.randomUUID();
-const actor: Actor = { personId: id, roles: [{ role: 'branch_admin', branchId: id }], ip: '' };
+const actor: Actor = { personId: id, roles: [{ role: 'branch_admin', branchId: id }] };
 
 test('people search accepts at most 255 characters', () => {
 	expect(listQuery.safeParse({ q: 'x'.repeat(255) }).success).toBe(true);

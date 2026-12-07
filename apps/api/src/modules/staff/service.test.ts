@@ -5,7 +5,7 @@ import type { Actor } from '../scope/actor';
 import { grantRole, listStaff, removeRole } from './service';
 
 const id = crypto.randomUUID();
-const admin: Actor = { personId: id, roles: [{ role: 'superadmin', branchId: null }], ip: '' };
+const admin: Actor = { personId: id, roles: [{ role: 'superadmin', branchId: null }] };
 const input = { personId: id, role: 'branch_admin', branchId: id, email: 'person@example.com' };
 
 test('staff service functions require superadmin access', async () => {

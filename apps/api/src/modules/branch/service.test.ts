@@ -7,8 +7,7 @@ import { createBranch, getBranch, listBranches, updateBranch } from './service';
 const id = crypto.randomUUID();
 const staff: Actor = {
 	personId: crypto.randomUUID(),
-	roles: [{ role: 'branch_admin', branchId: id }],
-	ip: ''
+	roles: [{ role: 'branch_admin', branchId: id }]
 };
 const superadmin: Actor = { ...staff, roles: [{ role: 'superadmin', branchId: null }] };
 const fields = {

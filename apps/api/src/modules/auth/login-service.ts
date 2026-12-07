@@ -10,8 +10,7 @@ import { createSession } from './session';
 import { withIdentifierLock } from './throttle-repository';
 import { assertNotLocked, clearFailures, registerFailure } from './throttle';
 
-export async function login(input: unknown, _ip: string) {
-	void _ip;
+export async function login(input: unknown) {
 	const { email, password } = loginInput.parse(input);
 	const hash = identifierHash(email);
 	const result = await withIdentifierLock(hash, async (tx) => {

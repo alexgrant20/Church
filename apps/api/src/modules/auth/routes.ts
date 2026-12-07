@@ -11,8 +11,8 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 	.use(actorPlugin)
 	.post(
 		'/login',
-		async ({ body, ip, cookie: { grii_challenge } }) => {
-			const { challengeToken } = await login(body, ip);
+		async ({ body, cookie: { grii_challenge } }) => {
+			const { challengeToken } = await login(body);
 			setAuthCookie(grii_challenge, challengeToken, 600);
 			return {};
 		},

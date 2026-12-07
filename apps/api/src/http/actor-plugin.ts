@@ -5,12 +5,11 @@ import { cookieToken, setAuthCookie } from './auth-cookie';
 
 export const actorPlugin = new Elysia({ name: 'actor' }).derive(
 	{ as: 'scoped' },
-	async ({ cookie: { grii_session }, server, request }) => {
-		const ip = server?.requestIP(request)?.address ?? '';
+	async ({ cookie: { grii_session } }) => {
 		const token = cookieToken(grii_session);
-		const identity = token ? await sessionActor(token, ip) : null;
+		const identity = token ? await sessionActor(token) : null;
 		if (identity?.renewed) setAuthCookie(grii_session, token, sessionLifetimeSeconds);
-		return { actor: identity?.actor ?? null, ip };
+		return { actor: identity?.actor ?? null };
 	}
 );
 

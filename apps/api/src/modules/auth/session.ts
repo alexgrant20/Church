@@ -38,7 +38,7 @@ export async function readSession(token: string) {
 	return current ? { personId: current.personId } : null;
 }
 
-export async function sessionActor(token: string, ip: string) {
+export async function sessionActor(token: string) {
 	const session = await readSession(token);
 	if (!session) return null;
 	const rows = await findStaffRoles(session.personId);
@@ -47,7 +47,6 @@ export async function sessionActor(token: string, ip: string) {
 		actor: {
 			personId: session.personId,
 			fullName: rows[0].fullName,
-			ip,
 			roles: rows.map(({ role, branchId, branchName }) => ({ role, branchId, branchName }))
 		},
 		renewed: session.renewed

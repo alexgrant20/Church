@@ -203,7 +203,7 @@ day.
 
 Codes: 6 digits, stored as an HMAC with a server key, valid 5 minutes, dead
 after 5 wrong tries, at most 3 per person per purpose per 15 minutes, and at
-most one password code per 2 minutes. Sending a new code kills the previous
+most one password code per 2 minutes and 10 per 24 hours. Sending a new code kills the previous
 live one. The challenge hash ties the second step to the browser that passed
 the first.
 
