@@ -1,14 +1,33 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { api, ApiError, call } from '$lib/api';
-	import { fieldError } from '$lib/field-error';
+	import { api, call } from '$lib/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { session, type BranchChoice, type Me } from '$lib/session.svelte';
 	import BlockError from './BlockError.svelte';
 	import * as Select from './ui/select';
 	import { Skeleton } from './ui/skeleton';
 
-	let { actor, superadmin }: { actor: Me; superadmin: boolean } = $props();
+	let {
+		actor,
+		superadmin,
+		allowAll = true,
+		selection,
+		onchoose = (branch) => session.chooseBranch(branch),
+		...control
+	}: {
+		actor: Me;
+		superadmin: boolean;
+		allowAll?: boolean;
+		selection?: BranchChoice | null;
+		onchoose?: (branch: BranchChoice | null) => void;
+		id?: string;
+		'aria-invalid'?: true;
+		'aria-describedby'?: string;
+	} = $props();
+	const selectedId = $derived(selection === undefined ? session.currentBranchId : selection?.id);
+	const selectedName = $derived(
+		selection === undefined ? session.currentBranchName : selection?.name
+	);
 	let pages = $state<BranchChoice[]>([]);
 	let cursor = $state<string | null>(null);
 	let busy = $state(false);
@@ -22,13 +41,13 @@
 				)
 	);
 	const items = $derived([
-		...(superadmin ? [{ value: 'all', label: m.all_branches() }] : []),
+		...(superadmin && allowAll ? [{ value: 'all', label: m.all_branches() }] : []),
 		...branches.map(({ id, name }) => ({ value: id, label: name }))
 	]);
 	const label = $derived(
-		branches.find(({ id }) => id === session.currentBranchId)?.name ??
-			session.currentBranchName ??
-			m.all_branches()
+		branches.find(({ id }) => id === selectedId)?.name ??
+			selectedName ??
+			(allowAll ? m.all_branches() : m.choose_branch())
 	);
 
 	async function loadPage() {
@@ -41,9 +60,9 @@
 			);
 			pages.push(...page.items.map(({ id, name }) => ({ id, name })));
 			cursor = page.nextCursor;
-		} catch (cause) {
+		} catch {
 			open = false;
-			error = fieldError(cause instanceof ApiError ? cause.code : 'error_unexpected');
+			error = m.load_branches_error();
 		} finally {
 			busy = false;
 		}
@@ -62,7 +81,7 @@
 	}
 
 	function choose(value: string) {
-		session.chooseBranch(branches.find(({ id }) => id === value) ?? null);
+		onchoose(branches.find(({ id }) => id === value) ?? null);
 	}
 </script>
 
@@ -70,7 +89,7 @@
 	<BlockError text={error} onretry={loadPage} />
 {:else if busy && !pages.length}
 	<div role="status" aria-label={m.loading()}><Skeleton class="h-10 w-full" /></div>
-{:else if branches.length < 2 && !cursor}
+{:else if allowAll && branches.length < 2 && !cursor}
 	<p class="px-3 py-2 font-medium wrap-anywhere">
 		{(session.currentBranchId && branches[0]?.name) || m.all_branches()}
 	</p>
@@ -78,11 +97,11 @@
 	<Select.Root
 		type="single"
 		{items}
-		value={session.currentBranchId ?? 'all'}
+		value={selectedId ?? (allowAll ? 'all' : '')}
 		onValueChange={choose}
 		bind:open
 	>
-		<Select.Trigger aria-label={m.branch()} title={label}
+		<Select.Trigger {...control} aria-label={m.branch()} title={label}
 			><span class="truncate">{label}</span></Select.Trigger
 		>
 		<Select.Content class="max-w-[min(24rem,calc(100vw-1rem))]">

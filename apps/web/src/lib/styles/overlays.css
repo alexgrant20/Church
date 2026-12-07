@@ -75,6 +75,11 @@
 .ui-option[data-disabled] {
 	color: var(--muted);
 }
+/* Bits UI sets an inline outline on its listbox. Keep keyboard focus visible there too. */
+.ui-popup[data-select-content]:focus-visible {
+	outline: 2px solid var(--focus) !important;
+	outline-offset: 2px;
+}
 .ui-modal[data-state='open'],
 .ui-popup[data-state='open'],
 .ui-overlay[data-state='open'] {
