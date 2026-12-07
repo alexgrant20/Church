@@ -1,7 +1,7 @@
 <script lang="ts">
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import { m } from '$lib/paraglide/messages.js';
-	import type { Me } from '$lib/session.svelte';
+	import { session, type Me } from '$lib/session.svelte';
 	import BranchSwitcher from './BranchSwitcher.svelte';
 	import BrandTile from './BrandTile.svelte';
 	import TextLink from './TextLink.svelte';
@@ -31,7 +31,9 @@
 
 <div class="flex min-h-full flex-col gap-4 p-2">
 	{#if desktop}<BrandTile height={56} />{/if}
-	<div class="px-1"><BranchSwitcher {actor} {superadmin} /></div>
+	<div class="px-1">
+		{#key session.branchRevision}<BranchSwitcher {actor} {superadmin} />{/key}
+	</div>
 	<nav aria-label={m.menu()} class="grid gap-1">
 		{#each sections as section (section.href)}
 			<TextLink

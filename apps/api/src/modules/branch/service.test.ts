@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { ZodError } from 'zod';
 import { ForbiddenError } from '../../errors';
 import type { Actor } from '../scope/actor';
-import { createBranch, listBranches, updateBranch } from './service';
+import { createBranch, getBranch, listBranches, updateBranch } from './service';
 
 const id = crypto.randomUUID();
 const staff: Actor = {
@@ -17,6 +17,10 @@ const fields = {
 	addressLine: 'Main Street',
 	timezone: 'Asia/Jakarta'
 };
+
+test('a single branch read validates its id', async () => {
+	await expect(getBranch(superadmin, 'invalid')).rejects.toBeInstanceOf(ZodError);
+});
 
 test('branch writes require a superadmin even on their own branch', async () => {
 	await expect(createBranch(staff, { ...fields, code: 'JKT' })).rejects.toBeInstanceOf(

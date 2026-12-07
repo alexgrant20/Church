@@ -9,12 +9,20 @@ import {
 	findBranchFields,
 	inTransaction,
 	insertBranch,
+	readBranch,
 	updateBranchFields
 } from './repository';
 
 export async function listBranches(actor: Actor, query: unknown = {}) {
 	const { cursor, limit } = branchListQuery.parse(query);
 	return branchPage(actor, cursor, Math.min(limit, 100));
+}
+
+export async function getBranch(actor: Actor, id: string) {
+	branchParams.parse({ id });
+	const branch = await readBranch(actor, id);
+	if (!branch) throw new NotFoundError();
+	return branch;
 }
 
 export async function createBranch(actor: Actor, input: unknown) {

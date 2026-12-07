@@ -47,12 +47,20 @@ export async function insertBranch(tx: Tx, values: BranchFields & { code: string
 	return row;
 }
 
-export async function findBranchFields(tx: Tx, actor: Actor, id: string) {
-	const [row] = await tx
+function branchById(connection: Tx | typeof db, actor: Actor, id: string) {
+	return connection
 		.select(columns)
 		.from(branches)
-		.where(and(eq(branches.id, id), liveBranches(actor)))
-		.for('no key update');
+		.where(and(eq(branches.id, id), liveBranches(actor)));
+}
+
+export async function readBranch(actor: Actor, id: string) {
+	const [row] = await branchById(db, actor, id);
+	return row;
+}
+
+export async function findBranchFields(tx: Tx, actor: Actor, id: string) {
+	const [row] = await branchById(tx, actor, id).for('no key update');
 	return row;
 }
 

@@ -38,6 +38,7 @@ test('all branch endpoints require a session', async () => {
 	const edit = { ...fields, updatedAt: new Date().toISOString() };
 	for (const response of [
 		await request('GET'),
+		await request('GET', '/' + crypto.randomUUID()),
 		await request('POST', '', '', newBranch),
 		await request('PATCH', '/' + crypto.randomUUID(), '', edit)
 	]) {
@@ -56,6 +57,7 @@ test('branch scope and soft deletion filter the list before pagination', async (
 			{ ...fields, code: 'MLG' }
 		])
 		.returning({ id: branches.id });
+	expect((await request('GET', '/' + other.id, cookie)).status).toBe(404);
 	await db.insert(roleAssignments).values([
 		{ personId, role: 'branch_admin', branchId: other.id },
 		{ personId, role: 'branch_admin', branchId: removed.id }
@@ -63,11 +65,14 @@ test('branch scope and soft deletion filter the list before pagination', async (
 	const first = await (await request('GET', '?limit=1', cookie)).json();
 	expect(first).toMatchObject({ items: [{ id: branchId }], nextCursor: branchId });
 	const second = await (await request('GET', '?limit=1&cursor=' + first.nextCursor, cookie)).json();
+	expect(await (await request('GET', '/' + other.id, cookie)).json()).toEqual(second.items[0]);
+	expect((await request('GET', '/' + removed.id, cookie)).status).toBe(404);
 	expect(second).toEqual({
 		items: [{ ...newBranch, id: other.id, updatedAt: expect.any(String) }],
 		nextCursor: null
 	});
 	await db.insert(roleAssignments).values({ personId, role: 'superadmin' });
+	expect((await request('GET', '/' + other.id, cookie)).status).toBe(200);
 	const all = await (await request('GET', '', cookie)).json();
 	expect(all.items.map((row: { code: string }) => row.code)).toEqual(['JKT', 'SBY', 'MLG']);
 });
@@ -202,5 +207,9 @@ test('editing a malformed id returns 400, while missing and removed branches ret
 	expect(await invalid.json()).toEqual({ code: 'error_invalid', fields: { id: 'error_invalid' } });
 	expect((await edit(crypto.randomUUID())).status).toBe(404);
 	expect((await edit(removed.id)).status).toBe(404);
+	const read = await request('GET', '/bad-id', cookie);
+	expect(read.status).toBe(400);
+	expect(await read.json()).toEqual({ code: 'error_invalid', fields: { id: 'error_invalid' } });
+	expect((await request('GET', '/' + removed.id, cookie)).status).toBe(404);
 	expect(await db.$count(auditLogs)).toBe(0);
 });

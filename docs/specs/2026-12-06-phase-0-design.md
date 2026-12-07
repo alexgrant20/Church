@@ -221,6 +221,7 @@ messages are message keys. Out-of-scope people and households answer 404.
 | `POST /auth/password`                   | anyone                     | email; sends a password code if an active staff account has it, same reply either way |
 | `POST /auth/password/verify`            | challenge cookie           | code + new password; ends all sessions of that person                                 |
 | `GET /branches`                         | staff                      | branches in scope                                                                     |
+| `GET /branches/:id`                     | staff                      | one branch in scope; 404 outside scope or removed                                     |
 | `POST /branches`, `PATCH /branches/:id` | superadmin                 | create, edit (code is fixed after create)                                             |
 | `GET /people?q=&branchId=&cursor=`      | staff                      | keyset list in scope, ordered by `(full_name, id)`, search on name and nickname       |
 | `GET /people/:id`                       | staff                      | person and the live people of their household                                         |

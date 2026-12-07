@@ -10,7 +10,8 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { m } from '$lib/paraglide/messages.js';
-	import { personLabels, personValue } from '$lib/person-detail';
+	import { personLabels } from '$lib/person-detail';
+	import { personValue } from '$lib/format';
 
 	let { params }: PageProps = $props();
 	const sections = [

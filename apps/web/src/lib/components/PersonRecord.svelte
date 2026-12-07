@@ -19,11 +19,10 @@
 {:then person}
 	{@render children(person)}
 {:catch error}
-	<BlockError
-		text={error instanceof ApiError && error.status === 404
-			? m.person_not_found()
-			: m.load_person_error()}
-		onretry={() => (request = getPerson(id))}
-	/>
+	{#if error instanceof ApiError && error.status === 404}
+		<BlockError text={m.person_not_found()} />
+	{:else}
+		<BlockError text={m.load_person_error()} onretry={() => (request = getPerson(id))} />
+	{/if}
 	<TextLink href="/people">{m.back_to_people()}</TextLink>
 {/await}

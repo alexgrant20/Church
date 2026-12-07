@@ -5,6 +5,7 @@ export type BranchChoice = { id: string; name: string };
 
 class Session {
 	actor = $state<Me | null>(null);
+	branchRevision = $state(0);
 	private branch = $state<BranchChoice | null>(null);
 	private revision = 0;
 
@@ -14,6 +15,11 @@ class Session {
 
 	get currentBranchName() {
 		return this.branch?.name;
+	}
+
+	branchSaved(branch: BranchChoice) {
+		if (branch.id === this.currentBranchId) this.chooseBranch({ id: branch.id, name: branch.name });
+		this.branchRevision++;
 	}
 
 	chooseBranch(branch: BranchChoice | null) {

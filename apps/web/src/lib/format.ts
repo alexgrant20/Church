@@ -1,18 +1,19 @@
+import { personInput, type PersonInput } from '@grii/shared';
 import { getLocale } from './paraglide/runtime.js';
 import { m } from './paraglide/messages.js';
 
-const birthDate = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeZone: 'UTC' });
+const locale = getLocale();
+const birthDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
 
 export function formatBirthDate(value: string) {
 	return birthDate.format(new Date(value));
 }
 
-const clock = new Intl.DateTimeFormat(getLocale(), {
+const clock = new Intl.DateTimeFormat(locale, {
 	hour: '2-digit',
 	minute: '2-digit',
 	hourCycle: 'h23'
 });
-const locale = getLocale();
 const day = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
 	weekday: 'short',
 	day: 'numeric',
@@ -25,5 +26,15 @@ export function formatHistoryDate(date: Date, today = new Date()) {
 	const yesterday = new Date(today);
 	yesterday.setDate(today.getDate() - 1);
 	if (date.toDateString() === yesterday.toDateString()) return m.history_yesterday({ time });
-	return m.history_dated({ date: day.format(date).replace(',', ''), time });
+	return m.history_dated({ date: day.format(date), time });
+}
+
+export function personValue(field: keyof PersonInput, value: string | null | undefined) {
+	if (!value) return m.missing_value();
+	if (field === 'birthDate') return formatBirthDate(value);
+	if (field === 'sex' || field === 'householdRelation') {
+		const result = personInput.shape[field].safeParse(value);
+		if (result.success) return m[result.data]();
+	}
+	return value;
 }

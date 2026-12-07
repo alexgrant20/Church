@@ -171,6 +171,7 @@ test('a branch admin gets the not-found block for another branch on detail and e
 	for (const suffix of ['', '/edit']) {
 		await page.goto('/people/' + outsideId + suffix);
 		await expect(page.getByRole('alert')).toHaveText('The person could not be found.');
+		await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Back to people' })).toBeVisible();
 		await expect(page.getByText('Test staff', { exact: true })).toHaveCount(0);
 	}

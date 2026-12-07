@@ -77,9 +77,9 @@ test('scrolling loads all 120 people once using the server cursors', async ({ pa
 test('search waits 250 ms after the last edit and matches names and nicknames', async ({
 	page
 }) => {
+	await page.clock.install();
 	await page.goto('/people');
 	await expect(names(page)).toHaveCount(50);
-	await page.clock.install();
 	await page.clock.pauseAt(new Date(Date.now() + 1000));
 	const queries: string[] = [];
 	page.on('request', (req) => {
