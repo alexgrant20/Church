@@ -5,7 +5,9 @@
 </script>
 
 {#if href.startsWith('/') && !href.startsWith('//')}
-	<a href={resolve(href as Parameters<typeof resolve>[0])} {...props}>{@render children?.()}</a>
+	<a href={resolve(...([href] as Extract<Parameters<typeof resolve>, [string]>))} {...props}
+		>{@render children?.()}</a
+	>
 {:else}
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- External URLs and fragment links do not have an app base path. -->
 	<a {href} {...props}>{@render children?.()}</a>

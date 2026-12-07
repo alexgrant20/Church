@@ -14,7 +14,8 @@
 		"@elysiajs/eden": "^1.4.0",
 		"@fontsource/ibm-plex-mono": "^5.3.0",
 		"@fontsource/ibm-plex-sans": "^5.3.0",
-		"@grii/shared": "workspace:*"
+		"@grii/shared": "workspace:*",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@grii/api": "workspace:*",
