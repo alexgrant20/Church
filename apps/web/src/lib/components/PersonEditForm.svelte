@@ -6,13 +6,8 @@
 	import { api, ApiError, call } from '$lib/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getPerson, type PersonDetail } from '$lib/person-detail';
-	import {
-		distributeErrors,
-		focusFirstInvalid,
-		issueFields,
-		type FieldErrors,
-		type PersonDraft
-	} from '$lib/person-form';
+	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/form';
+	import { distributeErrors, type PersonDraft } from '$lib/person-form';
 	import BlockError from './BlockError.svelte';
 	import PersonFields from './PersonFields.svelte';
 	import TextLink from './TextLink.svelte';

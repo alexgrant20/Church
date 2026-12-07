@@ -6,13 +6,8 @@
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import { api, ApiError, call } from '$lib/api';
-	import {
-		blankPerson,
-		distributeErrors,
-		focusFirstInvalid,
-		issueFields,
-		type FieldErrors
-	} from '$lib/person-form';
+	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/form';
+	import { blankPerson, distributeErrors } from '$lib/person-form';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { session, type BranchChoice } from '$lib/session.svelte';

@@ -3,7 +3,8 @@
 	import { today } from '@internationalized/date';
 	import { fieldError } from '$lib/field-error';
 	import { m } from '$lib/paraglide/messages.js';
-	import { personError, type FieldErrors, type PersonDraft } from '$lib/person-form';
+	import type { FieldErrors } from '$lib/form';
+	import { personError, type PersonDraft } from '$lib/person-form';
 	import DateField from './DateField.svelte';
 	import Field from './Field.svelte';
 	import { Input } from './ui/input';

@@ -43,7 +43,7 @@
 	{#if !phone}
 		<Table.Cell>{sex}</Table.Cell>
 		<Table.Cell><time datetime={person.birthDate}>{date}</time></Table.Cell>
-		<Table.Cell><StatusPill tone="neutral" label={relation} /></Table.Cell>
+		<Table.Cell>{relation}</Table.Cell>
 		{#if desktop}<Table.Cell>{person.city}</Table.Cell>{/if}
 	{/if}
 	<Table.Cell class="text-right">

@@ -1,19 +1,10 @@
 import { personInput, type PersonInput } from '@grii/shared';
-import { tick } from 'svelte';
-import type { ZodError } from 'zod';
+import type { FieldErrors } from './form';
 
 export type PersonDraft = Omit<PersonInput, 'sex' | 'householdRelation'> & {
 	sex: PersonInput['sex'] | '';
 	householdRelation: PersonInput['householdRelation'] | '';
 };
-export type FieldErrors = Record<string, string>;
-
-export function issueFields(error: ZodError): FieldErrors {
-	const fields: FieldErrors = {};
-	for (const issue of error.issues) fields[issue.path.join('.')] ??= issue.message;
-	return fields;
-}
-
 export function blankPerson(): PersonDraft {
 	return { fullName: '', sex: '', birthDate: '', addressLine: '', city: '', householdRelation: '' };
 }
@@ -43,11 +34,4 @@ export function distributeErrors(fields: FieldErrors, people: PersonDraft[]) {
 			errors[index][field] = personError(field, code, people[index]);
 	}
 	return errors;
-}
-
-export async function focusFirstInvalid(form: HTMLFormElement) {
-	await tick();
-	const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
-	const control = invalid?.querySelector<HTMLElement>('[role="spinbutton"], [role="radio"]');
-	(control ?? invalid)?.focus();
 }

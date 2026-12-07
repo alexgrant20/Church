@@ -51,7 +51,7 @@
 	}
 </script>
 
-<div class="flex items-center justify-between gap-2">
+<div class="flex flex-wrap items-center justify-between gap-2">
 	<StatusPill tone="neutral" {label} />
 	<Menu.Root>
 		<Menu.Trigger

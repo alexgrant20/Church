@@ -7,7 +7,7 @@
 	import { api, ApiError, call } from '$lib/api';
 	import { getBranch, type Branch } from '$lib/branch';
 	import { m } from '$lib/paraglide/messages.js';
-	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/person-form';
+	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/form';
 	import { session } from '$lib/session.svelte';
 	import BlockError from './BlockError.svelte';
 	import Field from './Field.svelte';

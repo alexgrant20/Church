@@ -13,7 +13,7 @@
 <th
 	bind:this={ref}
 	data-slot="table-head"
-	class={cn('h-8 px-2 first:pl-0 last:pr-0', className)}
+	class={cn('h-8 px-2 wrap-anywhere first:pl-0 last:pr-0', className)}
 	{...restProps}
 >
 	{@render children?.()}

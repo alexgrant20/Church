@@ -178,7 +178,7 @@ for (const { width, theme } of AUDIT_MATRIX) {
 		await expect(dialog.getByLabel('Login email')).toBeVisible();
 		expect(await auditPage(page)).toEqual([]);
 		await page.screenshot({ path: test.info().outputPath('grant.png') });
-		if (width === 375) await dialog.getByRole('button', { name: /Choose a person/ }).click();
+		if (width === 375) await dialog.getByRole('button', { name: 'Person', exact: true }).click();
 		const picker = page.getByRole('combobox', { name: 'Person', exact: true });
 		await picker.fill('Santoso');
 		const option = page.getByRole('option', { name: /Budi Santoso/ });
@@ -187,6 +187,8 @@ for (const { width, theme } of AUDIT_MATRIX) {
 		await option.click();
 		await expect(dialog.getByLabel('Login email')).toBeVisible();
 		if (width === 375)
-			await expect(dialog.getByRole('button', { name: 'Budi Santoso' })).toBeVisible();
+			await expect(dialog.getByRole('button', { name: 'Person', exact: true })).toHaveText(
+				/Budi Santoso/
+			);
 	});
 }

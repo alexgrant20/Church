@@ -81,7 +81,6 @@
 							key={(person) => person.id}
 							resetKey={query}
 							errorText={m.load_people_list_error()}
-							notFoundText={m.person_not_found()}
 						>
 							{#snippet row(person)}
 								<Combobox.Item
@@ -111,11 +110,7 @@
 	>
 		<Field id={id + '-trigger'} label={m.person()} {error}>
 			{#snippet children(props)}
-				<Sheet.Trigger
-					{...props}
-					class="ui-control w-full justify-start"
-					aria-label={selectedName || m.choose_person()}
-				>
+				<Sheet.Trigger {...props} class="ui-control w-full justify-start">
 					{selectedName || m.choose_person()}
 				</Sheet.Trigger>
 			{/snippet}
