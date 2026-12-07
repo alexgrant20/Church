@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import Search from '@lucide/svelte/icons/search';
-	import { api, call } from '$lib/api';
-	import { session } from '$lib/session.svelte';
+	import { api, call } from '$lib/api/api';
+	import { session } from '$lib/api/session.svelte';
 	import DataTable from '$lib/components/DataTable.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import Field from '$lib/components/Field.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
-	import PeopleRow from '$lib/components/PeopleRow.svelte';
+	import PeopleRow from '$lib/features/people/PeopleRow.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';

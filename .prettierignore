@@ -15,6 +15,5 @@ bun.lockb
 /apps/web/project.inlang/*
 !/apps/web/project.inlang/settings.json
 
-/reports/
-/research_notes/
+/docs/research/
 /docs/archive/

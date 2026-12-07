@@ -1,8 +1,8 @@
 <script lang="ts">
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import { m } from '$lib/paraglide/messages.js';
-	import { session, type Me } from '$lib/session.svelte';
-	import BranchSwitcher from './BranchSwitcher.svelte';
+	import { session, type Me } from '$lib/api/session.svelte';
+	import BranchSwitcher from '../features/branches/BranchSwitcher.svelte';
 	import BrandTile from './BrandTile.svelte';
 	import TextLink from './TextLink.svelte';
 	import { Button } from './ui/button';

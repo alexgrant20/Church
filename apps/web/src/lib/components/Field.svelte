@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Label } from './ui/label';
-	import { fieldError } from '$lib/field-error';
+	import { fieldError } from '$lib/utils/field-error';
 
 	type Control = { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true };
 	let {

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { normalizeEmail, type PersonInput } from '@grii/shared';
-import { hashPassword } from '../src/modules/auth/password';
+import { hashPassword } from '../src/modules/auth/password-hash';
 
 if (Bun.env.NODE_ENV === 'production')
 	throw new Error('The development seed is disabled in production.');

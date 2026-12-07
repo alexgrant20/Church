@@ -3,8 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { passwordRequestInput } from '@grii/shared';
 	import type { z } from 'zod';
-	import { api, call } from '$lib/api';
-	import AuthForm from '$lib/components/AuthForm.svelte';
+	import { api, call } from '$lib/api/api';
+	import AuthForm from '$lib/features/auth/AuthForm.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 

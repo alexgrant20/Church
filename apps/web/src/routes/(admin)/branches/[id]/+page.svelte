@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { ApiError } from '$lib/api';
-	import { getBranch } from '$lib/branch';
+	import { ApiError } from '$lib/api/api';
+	import { getBranch } from '$lib/features/branches/branch';
 	import BlockError from '$lib/components/BlockError.svelte';
-	import BranchForm from '$lib/components/BranchForm.svelte';
+	import BranchForm from '$lib/features/branches/BranchForm.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';

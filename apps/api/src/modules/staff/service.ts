@@ -3,7 +3,7 @@ import type { Tx } from '../../db/client';
 import { NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
-import { endAllSessions } from '../auth/session';
+import { endAllSessions } from '../auth/session/session';
 import type { Actor } from '../scope/actor';
 import { requireSuperadmin } from '../scope/scope';
 import { staffPage } from './list-repository';

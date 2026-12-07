@@ -4,9 +4,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { api, ApiError, call } from '$lib/api';
-	import { fieldError } from '$lib/field-error';
-	import { session, type Me } from '$lib/session.svelte';
+	import { api, ApiError, call } from '$lib/api/api';
+	import { fieldError } from '$lib/utils/field-error';
+	import { session, type Me } from '$lib/api/session.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import TopBar from './TopBar.svelte';
 	import { staffSections } from './staff-sections';

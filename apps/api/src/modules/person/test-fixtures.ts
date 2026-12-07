@@ -1,7 +1,7 @@
 import { db } from '../../db/client';
 import { branches, households, people } from '../../db/schema';
 import { withTestApp } from '../../db/test-setup';
-import { createSession } from '../auth/session';
+import { createSession } from '../auth/session/session';
 import { seedStaff } from '../auth/test-fixtures';
 import type { Actor } from '../scope/actor';
 

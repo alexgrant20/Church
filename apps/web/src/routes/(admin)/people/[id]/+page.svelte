@@ -3,15 +3,15 @@
 	import type { PageProps } from './$types';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import HistoryList from '$lib/components/HistoryList.svelte';
-	import PersonHeader from '$lib/components/PersonHeader.svelte';
-	import PersonRecord from '$lib/components/PersonRecord.svelte';
+	import PersonHeader from '$lib/features/people/PersonHeader.svelte';
+	import PersonRecord from '$lib/features/people/PersonRecord.svelte';
 	import StatusPill from '$lib/components/StatusPill.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { m } from '$lib/paraglide/messages.js';
-	import { personLabels } from '$lib/person-detail';
-	import { personValue } from '$lib/format';
+	import { personLabels } from '$lib/features/people/person-detail';
+	import { personValue } from '$lib/utils/format';
 
 	let { params }: PageProps = $props();
 	const sections = [

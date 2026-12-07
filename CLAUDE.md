@@ -20,7 +20,7 @@ Bun workspaces monorepo. The frontend and backend are separate apps.
 | `apps/web`        | SvelteKit 2 + Svelte 5 (runes) as an SPA (`adapter-static`, no SSR), Tailwind 4, shadcn-svelte |
 | `apps/api`        | Elysia on Bun, Drizzle ORM + Postgres 18                                                       |
 | `packages/shared` | zod 4 schemas and types used by both apps                                                      |
-| API client        | Eden Treaty, wrapped once in `apps/web/src/lib/api.ts`                                         |
+| API client        | Eden Treaty, wrapped once in `apps/web/src/lib/api/api.ts`                                     |
 | State             | Svelte 5 runes. No store library.                                                              |
 | Forms             | zod schema from `packages/shared` validates in the browser; API errors map back to fields      |
 | i18n (UI)         | Paraglide JS. Phase 0: `en` only. **(later)** `id`, `zh-Hans`, `zh-Hant`                       |
@@ -59,12 +59,20 @@ apps/api/src/
     repository.ts        ALL Drizzle queries for the domain
     service.ts           business logic
     service.test.ts
+    <part>/              a big domain splits by job (auth/login, auth/otp, person/household)
 apps/web/src/
-  lib/api.ts             Eden Treaty client
+  lib/api/               Eden Treaty client (api.ts) and signed-in session
+  lib/components/        shared building blocks; shadcn primitives in components/ui/
+  lib/features/<feature>/  components and helpers for one feature (auth, people, branches, staff)
+  lib/utils/             form, format, theme and cn helpers
   routes/(admin)/        staff screens
+  routes/(auth)/         sign-in and password screens
   routes/(member)/       member screens (later)
-  routes/login/
+apps/web/e2e/
+  specs/                 Playwright tests
+  support/               test API, sign-in helpers, sample data, style audit
 packages/shared/src/<domain>.ts   zod schemas
+docs/research/           background research, not product truth
 ```
 
 ## Layers (strict)
@@ -123,7 +131,7 @@ Staff see and change only their own branch's data. `getAccessibleBranchIds(actor
 - Every list and table loads pages over keyset pagination with infinite scroll. Never load a full table into the browser. **(later)** Virtualized rows and Select2-like searchable selects.
 - All user-facing text comes from Paraglide messages. No hard-coded strings.
 - Dialogs, confirmations, and toasts use the shared components. Never call browser `alert()` / `confirm()` / `prompt()`.
-- A reusable custom component goes in `apps/web/src/lib/components/`, not inside a route.
+- A reusable custom component goes in `apps/web/src/lib/components/` (shared) or `apps/web/src/lib/features/<feature>/` (one feature), not inside a route.
 - zod error messages are message keys, translated at render time.
 - Member screens are phone-first and must work for older users: large tap targets, readable text sizes, and support for OS text scaling.
 - Primary brand color is `#8C0001`. The logo is `static/brand/grii-logo-source.png`, white, for dark backgrounds only.

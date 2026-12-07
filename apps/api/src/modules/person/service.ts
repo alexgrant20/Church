@@ -4,10 +4,10 @@ import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { listHistory } from '../audit/service';
 import type { Actor } from '../scope/actor';
-import { peoplePage } from './list-repository';
+import { peoplePage } from './list/list-repository';
 import { findPerson, householdMembers, inTransaction, updatePersonFields } from './repository';
 
-export { removePerson } from './removal-service';
+export { removePerson } from './household/removal-service';
 
 export async function listPeople(actor: Actor, query: unknown = {}) {
 	return peoplePage(actor, listQuery.parse(query));

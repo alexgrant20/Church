@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
-	import { theme } from '$lib/theme.svelte';
+	import { theme } from '$lib/utils/theme.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from './ui/button';
 </script>

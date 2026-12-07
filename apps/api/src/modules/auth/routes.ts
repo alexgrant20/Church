@@ -3,9 +3,9 @@ import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
 import { newToken } from './identifier';
-import { login, verifyLogin } from './login-service';
-import { requestPassword, setPassword } from './password-service';
-import { endSession, sessionLifetimeSeconds } from './session';
+import { login, verifyLogin } from './login/login-service';
+import { requestPassword, setPassword } from './password/password-service';
+import { endSession, sessionLifetimeSeconds } from './session/session';
 
 export const authRoutes = new Elysia({ prefix: '/auth' })
 	.use(actorPlugin)

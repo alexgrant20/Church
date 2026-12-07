@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { auditLogs, branches, roleAssignments } from '../../db/schema';
 import { resetDb, withTestApp } from '../../db/test-setup';
-import { createSession } from '../auth/session';
+import { createSession } from '../auth/session/session';
 import { seedStaff } from '../auth/test-fixtures';
 
 beforeEach(resetDb);

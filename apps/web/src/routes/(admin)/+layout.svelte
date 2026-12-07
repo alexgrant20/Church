@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import { ApiError } from '$lib/api';
+	import { ApiError } from '$lib/api/api';
 	import AppShell from '$lib/components/AppShell.svelte';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
-	import { fieldError } from '$lib/field-error';
-	import { session } from '$lib/session.svelte';
+	import { fieldError } from '$lib/utils/field-error';
+	import { session } from '$lib/api/session.svelte';
 
 	let { children }: { children: Snippet } = $props();
 	let error = $state('');

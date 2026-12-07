@@ -3,10 +3,10 @@
 	import { resolve } from '$app/paths';
 	import { loginInput } from '@grii/shared';
 	import type { z } from 'zod';
-	import { api, call } from '$lib/api';
-	import AuthForm from '$lib/components/AuthForm.svelte';
+	import { api, call } from '$lib/api/api';
+	import AuthForm from '$lib/features/auth/AuthForm.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
-	import { getLoginChallenge } from '$lib/login-challenge';
+	import { getLoginChallenge } from '$lib/features/auth/login-challenge';
 	import { m } from '$lib/paraglide/messages.js';
 
 	const challenge = getLoginChallenge();

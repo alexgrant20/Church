@@ -5,7 +5,7 @@
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '$lib/paraglide/messages.js';
-	import { theme } from '$lib/theme.svelte';
+	import { theme } from '$lib/utils/theme.svelte';
 
 	const phone = new MediaQuery('(max-width: 640px)');
 </script>

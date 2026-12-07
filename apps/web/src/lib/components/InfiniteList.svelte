@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { untrack, type Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { ApiError } from '$lib/api';
+	import { ApiError } from '$lib/api/api';
 	import BlockError from './BlockError.svelte';
 	import SkeletonRows from './SkeletonRows.svelte';
 

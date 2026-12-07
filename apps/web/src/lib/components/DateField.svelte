@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { DateField } from 'bits-ui';
 	import { parseDate } from '@internationalized/date';
-	import { fieldError } from '$lib/field-error';
+	import { fieldError } from '$lib/utils/field-error';
 	import { m } from '$lib/paraglide/messages.js';
 
 	const id = $props.id();

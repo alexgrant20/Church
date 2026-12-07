@@ -3,18 +3,18 @@
 	import BlockError from '$lib/components/BlockError.svelte';
 	import DataTable from '$lib/components/DataTable.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
-	import GrantRoleForm from '$lib/components/GrantRoleForm.svelte';
+	import GrantRoleForm from '$lib/features/staff/GrantRoleForm.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
-	import StaffRoleActions from '$lib/components/StaffRoleActions.svelte';
+	import StaffRoleActions from '$lib/features/staff/StaffRoleActions.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { toast } from '$lib/components/ui/sonner';
 	import * as Table from '$lib/components/ui/table';
 	import { m } from '$lib/paraglide/messages.js';
-	import { session } from '$lib/session.svelte';
-	import { loadStaff } from '$lib/staff';
+	import { session } from '$lib/api/session.svelte';
+	import { loadStaff } from '$lib/features/staff/staff';
 
 	const allowed = $derived(session.actor?.roles.some(({ role }) => role === 'superadmin'));
 	const phone = new MediaQuery('max-width: 640px');

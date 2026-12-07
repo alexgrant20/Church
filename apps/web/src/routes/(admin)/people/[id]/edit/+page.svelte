@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import PageTitle from '$lib/components/PageTitle.svelte';
-	import PersonEditForm from '$lib/components/PersonEditForm.svelte';
-	import PersonRecord from '$lib/components/PersonRecord.svelte';
+	import PersonEditForm from '$lib/features/people/PersonEditForm.svelte';
+	import PersonRecord from '$lib/features/people/PersonRecord.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { m } from '$lib/paraglide/messages.js';
 

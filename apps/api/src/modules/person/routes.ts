@@ -8,7 +8,7 @@ import {
 } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
-import { addPerson, createHousehold, removeHousehold } from './household-service';
+import { addPerson, createHousehold, removeHousehold } from './household/household-service';
 import { getPerson, listPeople, personHistory, removePerson, updatePerson } from './service';
 
 export const personRoutes = new Elysia()

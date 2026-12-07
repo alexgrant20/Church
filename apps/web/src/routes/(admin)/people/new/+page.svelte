@@ -1,5 +1,5 @@
 <script lang="ts">
-	import HouseholdForm from '$lib/components/HouseholdForm.svelte';
+	import HouseholdForm from '$lib/features/people/HouseholdForm.svelte';
 </script>
 
 <HouseholdForm />

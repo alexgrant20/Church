@@ -4,7 +4,7 @@ import { db } from '../../db/client';
 import { accounts, auditLogs, roleAssignments, sessions } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import * as audit from '../audit/record';
-import { createSession } from '../auth/session';
+import { createSession } from '../auth/session/session';
 import { otherBranch, request, signIn } from '../person/test-fixtures';
 import { staffSetup } from './test-fixtures';
 

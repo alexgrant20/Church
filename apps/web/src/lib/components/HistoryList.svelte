@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { z } from 'zod';
-	import { api, call } from '$lib/api';
-	import { formatHistoryDate, personValue } from '$lib/format';
+	import { api, call } from '$lib/api/api';
+	import { formatHistoryDate, personValue } from '$lib/utils/format';
 	import { m } from '$lib/paraglide/messages.js';
-	import { personLabels } from '$lib/person-detail';
+	import { personLabels } from '$lib/features/people/person-detail';
 	import EmptyState from './EmptyState.svelte';
 	import InfiniteList from './InfiniteList.svelte';
 

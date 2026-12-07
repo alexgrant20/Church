@@ -4,7 +4,7 @@
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { session } from '$lib/session.svelte';
+	import { session } from '$lib/api/session.svelte';
 
 	let { children }: { children: Snippet } = $props();
 	const allowed = $derived(session.actor?.roles.some(({ role }) => role === 'superadmin'));

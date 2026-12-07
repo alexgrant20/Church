@@ -3,7 +3,7 @@ import { listQuery, personInput } from '@grii/shared';
 import { ZodError } from 'zod';
 import { ForbiddenError, NotFoundError } from '../../errors';
 import type { Actor } from '../scope/actor';
-import { addPerson, createHousehold, removeHousehold } from './household-service';
+import { addPerson, createHousehold, removeHousehold } from './household/household-service';
 import { getPerson, listPeople, personHistory, removePerson, updatePerson } from './service';
 import { fields } from './test-fixtures';
 

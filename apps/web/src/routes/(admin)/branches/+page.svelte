@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
-	import { api, call } from '$lib/api';
+	import { api, call } from '$lib/api/api';
 	import DataTable from '$lib/components/DataTable.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
@@ -9,7 +9,7 @@
 	import { buttonVariants } from '$lib/components/ui/button';
 	import * as Table from '$lib/components/ui/table';
 	import { m } from '$lib/paraglide/messages.js';
-	import { session } from '$lib/session.svelte';
+	import { session } from '$lib/api/session.svelte';
 
 	const phone = new MediaQuery('max-width: 640px');
 	const columns = $derived(

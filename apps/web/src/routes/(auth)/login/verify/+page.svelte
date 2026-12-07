@@ -4,14 +4,14 @@
 	import { resolve } from '$app/paths';
 	import { verifyCodeInput } from '@grii/shared';
 	import type { z } from 'zod';
-	import { api, ApiError, call } from '$lib/api';
-	import AuthForm from '$lib/components/AuthForm.svelte';
+	import { api, ApiError, call } from '$lib/api/api';
+	import AuthForm from '$lib/features/auth/AuthForm.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import TextLink from '$lib/components/TextLink.svelte';
-	import { fieldError } from '$lib/field-error';
-	import { getLoginChallenge } from '$lib/login-challenge';
+	import { fieldError } from '$lib/utils/field-error';
+	import { getLoginChallenge } from '$lib/features/auth/login-challenge';
 	import { m } from '$lib/paraglide/messages.js';
-	import { session } from '$lib/session.svelte';
+	import { session } from '$lib/api/session.svelte';
 
 	const challenge = getLoginChallenge();
 	let ready = $state(false);

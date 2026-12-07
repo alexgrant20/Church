@@ -3,11 +3,11 @@
 	import { resolve } from '$app/paths';
 	import { passwordSetInput } from '@grii/shared';
 	import type { z } from 'zod';
-	import { api, call } from '$lib/api';
-	import AuthForm from '$lib/components/AuthForm.svelte';
+	import { api, call } from '$lib/api/api';
+	import AuthForm from '$lib/features/auth/AuthForm.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { toast } from '$lib/components/ui/sonner';
-	import { session } from '$lib/session.svelte';
+	import { session } from '$lib/api/session.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 
 	async function submit(input: z.output<typeof passwordSetInput>) {

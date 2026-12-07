@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
 import { UnauthorizedError } from '../errors';
-import { sessionActor, sessionLifetimeSeconds } from '../modules/auth/session';
+import { sessionActor, sessionLifetimeSeconds } from '../modules/auth/session/session';
 import { cookieToken, setAuthCookie } from './auth-cookie';
 
 export const actorPlugin = new Elysia({ name: 'actor' }).derive(
