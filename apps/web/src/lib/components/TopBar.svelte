@@ -1,0 +1,44 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import CircleUserRound from '@lucide/svelte/icons/circle-user-round';
+	import { m } from '$lib/paraglide/messages.js';
+	import BrandTile from './BrandTile.svelte';
+	import PhoneMenu from './PhoneMenu.svelte';
+	import ThemeSwitch from './ThemeSwitch.svelte';
+	import * as Menu from './ui/dropdown-menu';
+
+	let {
+		desktop,
+		title,
+		signingOut,
+		logout,
+		children
+	}: {
+		desktop: boolean;
+		title: string;
+		signingOut: boolean;
+		logout: () => void;
+		children: Snippet<[() => void]>;
+	} = $props();
+</script>
+
+<header class="bg-ground flex min-h-12 min-w-0 items-center justify-end gap-2 px-2">
+	{#if !desktop}
+		<BrandTile height={40} /><span class="min-w-0 flex-1 truncate font-semibold" {title}
+			>{title}</span
+		>
+	{/if}
+	<ThemeSwitch />
+	{#if desktop}
+		<Menu.Root>
+			<Menu.Trigger class="ui-icon-button" aria-label={m.account()} title={m.account()}
+				><CircleUserRound aria-hidden="true" /></Menu.Trigger
+			>
+			<Menu.Content align="end"
+				><Menu.Item disabled={signingOut} onSelect={logout}>{m.sign_out()}</Menu.Item></Menu.Content
+			>
+		</Menu.Root>
+	{:else}
+		<PhoneMenu {children} />
+	{/if}
+</header>

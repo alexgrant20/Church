@@ -1,0 +1,95 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { api, ApiError, call } from '$lib/api';
+	import { fieldError } from '$lib/field-error';
+	import { m } from '$lib/paraglide/messages.js';
+	import { session, type BranchChoice, type Me } from '$lib/session.svelte';
+	import BlockError from './BlockError.svelte';
+	import * as Select from './ui/select';
+	import { Skeleton } from './ui/skeleton';
+
+	let { actor, superadmin }: { actor: Me; superadmin: boolean } = $props();
+	let pages = $state<BranchChoice[]>([]);
+	let cursor = $state<string | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	let open = $state(false);
+	const branches = $derived(
+		superadmin
+			? pages
+			: actor.roles.flatMap(({ branchId, branchName }) =>
+					branchId && branchName ? [{ id: branchId, name: branchName }] : []
+				)
+	);
+	const items = $derived([
+		...(superadmin ? [{ value: 'all', label: m.all_branches() }] : []),
+		...branches.map(({ id, name }) => ({ value: id, label: name }))
+	]);
+	const label = $derived(
+		branches.find(({ id }) => id === session.currentBranchId)?.name ??
+			session.currentBranchName ??
+			m.all_branches()
+	);
+
+	async function loadPage() {
+		if (busy) return;
+		busy = true;
+		error = '';
+		try {
+			const page = await call(
+				api.branches.get({ query: { limit: 50, cursor: cursor ?? undefined } })
+			);
+			pages.push(...page.items.map(({ id, name }) => ({ id, name })));
+			cursor = page.nextCursor;
+		} catch (cause) {
+			open = false;
+			error = fieldError(cause instanceof ApiError ? cause.code : 'error_unexpected');
+		} finally {
+			busy = false;
+		}
+	}
+
+	onMount(() => {
+		if (superadmin) void loadPage();
+	});
+
+	function nextPage(node: HTMLElement) {
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry.isIntersecting && cursor) void loadPage();
+		});
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
+
+	function choose(value: string) {
+		session.chooseBranch(branches.find(({ id }) => id === value) ?? null);
+	}
+</script>
+
+{#if error}
+	<BlockError text={error} onretry={loadPage} />
+{:else if busy && !pages.length}
+	<div role="status" aria-label={m.loading()}><Skeleton class="h-10 w-full" /></div>
+{:else if branches.length < 2 && !cursor}
+	<p class="px-3 py-2 font-medium wrap-anywhere">
+		{(session.currentBranchId && branches[0]?.name) || m.all_branches()}
+	</p>
+{:else}
+	<Select.Root
+		type="single"
+		{items}
+		value={session.currentBranchId ?? 'all'}
+		onValueChange={choose}
+		bind:open
+	>
+		<Select.Trigger aria-label={m.branch()} title={label}
+			><span class="truncate">{label}</span></Select.Trigger
+		>
+		<Select.Content class="max-w-[min(24rem,calc(100vw-1rem))]">
+			{#each items as item (item.value)}<Select.Item {...item} />{/each}
+			{#if cursor}
+				{#key cursor}<div class="h-px" aria-hidden="true" use:nextPage></div>{/key}
+			{/if}
+		</Select.Content>
+	</Select.Root>
+{/if}

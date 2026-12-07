@@ -21,12 +21,12 @@ export async function startAuthApi() {
 	}
 	return {
 		close,
-		async code() {
+		async code(recipient = email) {
 			const { value, done } = await lines.next();
 			if (done) throw new Error('The test API stopped before sending mail');
 			const mail = JSON.parse(value);
 			const code = mail.text.match(/\b\d{6}\b/)?.[0];
-			if (mail.to !== email || !code) throw new Error('Expected a code for the test account');
+			if (mail.to !== recipient || !code) throw new Error('Expected a code for the test account');
 			return code as string;
 		}
 	};
