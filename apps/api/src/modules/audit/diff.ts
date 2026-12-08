@@ -22,12 +22,12 @@ export function auditableEntries(fields: object): [string, unknown][] {
 const identityKeys = ['identityType', 'identityNumber'];
 
 // Identity numbers are plain text in phase 1, so audit rows record only that they changed.
-function redactIdentity<T>(diff: Record<string, T>) {
+function redactIdentity<T>(diff: Record<string, T>): Record<string, T | { changed: true }> {
 	if (!identityKeys.some((key) => key in diff)) return diff;
 	const rest = Object.fromEntries(
 		Object.entries(diff).filter(([key]) => !identityKeys.includes(key))
 	);
-	return { ...rest, identityNumber: { changed: true } };
+	return { ...rest, identityNumber: { changed: true as const } };
 }
 
 export function diffChanges(before: Record<string, unknown>, after: Record<string, unknown>) {

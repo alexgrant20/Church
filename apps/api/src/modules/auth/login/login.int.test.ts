@@ -44,7 +44,7 @@ test('unknown email, wrong password and ineligible accounts give the same respon
 	expect(await db.$count(auditLogs)).toBe(0);
 });
 
-test('a removed person or someone with no live role cannot log in', async () => {
+test('a removed person cannot log in, while someone with no live role can', async () => {
 	const { personId } = await seedStaff();
 	await db.update(people).set({ deletedAt: new Date() }).where(eq(people.id, personId));
 	expect((await request('login', { email, password })).status).toBe(401);
@@ -53,8 +53,9 @@ test('a removed person or someone with no live role cannot log in', async () => 
 		.update(roleAssignments)
 		.set({ deletedAt: new Date() })
 		.where(eq(roleAssignments.personId, personId));
-	const result = await request('login', { email, password });
-	expect(await result.json()).toEqual({ code: 'error_invalid_credentials' });
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	expect((await request('login', { email, password })).status).toBe(200);
+	expect(sent).toHaveBeenCalledTimes(1);
 });
 
 test('verify sets an opaque session cookie, records the login, and logout revokes it', async () => {
@@ -92,13 +93,10 @@ test('verify sets an opaque session cookie, records the login, and logout revoke
 	expect((await request('me', undefined, session.cookie)).status).toBe(401);
 });
 
-test('a challenge requires a live staff account at verification too', async () => {
+test('a challenge requires a live account at verification too', async () => {
 	const { personId } = await seedStaff();
 	const { code, cookie } = await beginLogin();
-	await db
-		.update(roleAssignments)
-		.set({ deletedAt: new Date() })
-		.where(eq(roleAssignments.personId, personId));
+	await db.update(people).set({ deletedAt: new Date() }).where(eq(people.id, personId));
 	expect((await request('login/verify', { code }, cookie)).status).toBe(401);
 	expect(await db.$count(sessions)).toBe(0);
 	expect(await db.$count(auditLogs)).toBe(0);

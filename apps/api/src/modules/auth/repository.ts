@@ -21,19 +21,17 @@ const liveRole = and(
 const assignedBranch = eq(branches.id, roleAssignments.branchId);
 const activeStaff = and(eq(accounts.status, 'active'), isNull(branches.deletedAt));
 
-export async function findStaffAccount(tx: Tx, identity: { email: string } | { personId: string }) {
+// Any active account of a live person can sign in; roles only decide what they see.
+export async function findAccount(tx: Tx, identity: { email: string } | { personId: string }) {
 	const match =
 		'email' in identity
-			? eq(accounts.email, identity.email)
+			? eq(people.email, identity.email)
 			: eq(accounts.personId, identity.personId);
 	const [row] = await tx
 		.select({ personId: accounts.personId, passwordHash: accounts.passwordHash })
 		.from(accounts)
 		.innerJoin(people, livePerson)
-		.innerJoin(roleAssignments, liveRole)
-		.leftJoin(branches, assignedBranch)
-		.where(and(match, activeStaff))
-		.limit(1)
+		.where(and(match, eq(accounts.status, 'active')))
 		.for('no key update', { of: accounts });
 	return row;
 }

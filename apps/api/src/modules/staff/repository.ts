@@ -26,7 +26,7 @@ export { inTransaction } from '../../db/client';
 export async function lockGrantTarget(tx: Tx, actor: Actor, personId: string) {
 	// Person removal takes this same lock before checking for live roles.
 	const [person] = await tx
-		.select({ id: people.id })
+		.select({ id: people.id, email: people.email, homeBranchId: people.homeBranchId })
 		.from(people)
 		.where(and(eq(people.id, personId), livePeople(actor)))
 		.for('no key update');
@@ -43,30 +43,13 @@ export async function findGrantBranch(tx: Tx, actor: Actor, id: string) {
 	return branch;
 }
 
-export async function findAccount(tx: Tx, personId: string) {
+export async function findAccountStatus(tx: Tx, personId: string) {
 	const [account] = await tx
-		.select({ email: accounts.email, status: accounts.status })
+		.select({ status: accounts.status })
 		.from(accounts)
 		.where(eq(accounts.personId, personId))
 		.for('no key update');
 	return account;
-}
-
-export async function emailInUse(tx: Tx, email: string) {
-	const [account] = await tx
-		.select({ personId: accounts.personId })
-		.from(accounts)
-		.where(eq(accounts.email, email));
-	return !!account;
-}
-
-export async function insertAccount(tx: Tx, personId: string, email: string) {
-	const [created] = await tx
-		.insert(accounts)
-		.values({ personId, email })
-		.onConflictDoNothing({ target: accounts.email })
-		.returning({ personId: accounts.personId });
-	return created;
 }
 
 export async function setAccountStatus(tx: Tx, personId: string, status: 'active' | 'suspended') {

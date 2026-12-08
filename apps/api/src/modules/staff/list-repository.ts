@@ -14,7 +14,7 @@ export async function staffPage(actor: Actor, cursor: string | undefined, limit:
 		.select({
 			personId: people.id,
 			fullName: people.fullName,
-			email: accounts.email,
+			email: people.email,
 			roles: sql<StaffRole[]>`jsonb_agg(jsonb_build_object(
 			'id', ${roleAssignments.id}, 'role', ${roleAssignments.role},
 			'branchId', ${roleAssignments.branchId}, 'branchCode', ${branches.code}
@@ -32,7 +32,7 @@ export async function staffPage(actor: Actor, cursor: string | undefined, limit:
 				cursor ? gt(people.id, cursor) : undefined
 			)
 		)
-		.groupBy(people.id, accounts.email)
+		.groupBy(people.id)
 		.orderBy(people.id)
 		.limit(limit + 1);
 	const items = rows.slice(0, limit);

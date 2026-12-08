@@ -2,7 +2,7 @@ import { randomInt, timingSafeEqual } from 'node:crypto';
 import type { Tx } from '../../../db/client';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
 import { codeHash, newToken, tokenHash } from '../identifier';
-import { findStaffAccount, inTransaction } from '../repository';
+import { findAccount, inTransaction } from '../repository';
 import {
 	findLiveCode,
 	lockCodeOwner,
@@ -70,7 +70,7 @@ export async function withVerifiedCode<T>(
 			if (error instanceof UnauthorizedError) return error;
 			throw error;
 		}
-		const account = await findStaffAccount(tx, { personId });
+		const account = await findAccount(tx, { personId });
 		if (!account || (purpose === 'login' && !account.passwordHash))
 			return new UnauthorizedError('error_code_invalid');
 		return work(tx, personId);

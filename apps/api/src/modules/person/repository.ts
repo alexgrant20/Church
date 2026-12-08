@@ -1,11 +1,11 @@
 import type { PersonInput } from '@grii/shared';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
-import postgres from 'postgres';
 import { db, type Tx } from '../../db/client';
 import { branches, cities, people, provinces } from '../../db/schema';
-import { ValidationError } from '../../errors';
 import type { Actor } from '../scope/actor';
 import { assertBranchInScope, getAccessibleBranchIds } from '../scope/scope';
+
+export { inTransaction } from '../../db/client';
 
 const personFields = {
 	id: people.id,
@@ -36,29 +36,6 @@ export function livePeople(actor: Actor) {
 		isNull(people.deletedAt),
 		ids === 'all' ? undefined : inArray(people.homeBranchId, ids)
 	);
-}
-
-const uniqueFieldErrors: Record<string, Record<string, string>> = {
-	people_one_head_per_household: { householdRelation: 'error_head_exists' },
-	// The reply never names the person who holds the number.
-	people_identity_live: { identityNumber: 'error_identity_unavailable' },
-	people_email_live: { email: 'error_email_taken' }
-};
-
-export async function inTransaction<T>(work: (tx: Tx) => Promise<T>) {
-	try {
-		return await db.transaction(work);
-	} catch (error) {
-		const cause = error instanceof Error ? error.cause : undefined;
-		if (
-			cause instanceof postgres.PostgresError &&
-			cause.code === '23505' &&
-			cause.constraint_name in uniqueFieldErrors
-		) {
-			throw new ValidationError(uniqueFieldErrors[cause.constraint_name]);
-		}
-		throw error;
-	}
 }
 
 export async function findPerson(actor: Actor, id: string, tx?: Tx) {
@@ -118,4 +95,8 @@ export async function updatePersonFields(
 		.where(and(eq(people.id, id), livePeople(actor), eq(people.updatedAt, version)))
 		.returning(personFields);
 	return row;
+}
+
+export async function setEmail(tx: Tx, id: string, email: string) {
+	await tx.update(people).set({ email }).where(eq(people.id, id));
 }

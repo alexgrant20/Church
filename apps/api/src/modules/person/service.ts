@@ -3,10 +3,18 @@ import { ConflictError, NotFoundError } from '../../errors';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { listHistory } from '../audit/service';
+import { ensureAccount } from '../account/service';
 import { assertCitiesExist } from '../location/service';
 import type { Actor } from '../scope/actor';
 import { peoplePage } from './list/list-repository';
-import { findPerson, householdMembers, inTransaction, updatePersonFields } from './repository';
+import type { Tx } from '../../db/client';
+import {
+	findPerson,
+	householdMembers,
+	inTransaction,
+	setEmail,
+	updatePersonFields
+} from './repository';
 
 export { removePerson } from './household/removal-service';
 
@@ -53,6 +61,26 @@ export async function updatePerson(actor: Actor, id: string, input: unknown) {
 			branchId: person.homeBranchId,
 			diff
 		});
+		if (diff.email) await ensureAccount(tx, actor.personId, person);
 		return { ...person, branchName: before.branchName };
+	});
+}
+
+type EmailTarget = { id: string; homeBranchId: string };
+
+export async function givePersonEmail(
+	tx: Tx,
+	actorPersonId: string,
+	person: EmailTarget,
+	email: string
+) {
+	await setEmail(tx, person.id, email);
+	await recordAudit(tx, {
+		actorPersonId,
+		action: 'person.updated',
+		entityType: 'person',
+		entityId: person.id,
+		branchId: person.homeBranchId,
+		diff: { email: { before: null, after: email } }
 	});
 }

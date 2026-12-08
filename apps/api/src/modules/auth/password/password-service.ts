@@ -4,7 +4,7 @@ import { recordAudit } from '../../audit/record';
 import { sendMail } from '../../mail/send';
 import { issueCode, withVerifiedCode } from '../otp/otp';
 import { hashPassword } from '../password-hash';
-import { findStaffAccount, inTransaction, updatePassword } from '../repository';
+import { findAccount, inTransaction, updatePassword } from '../repository';
 import { endAllSessions } from '../session/session';
 
 export async function requestPassword(
@@ -12,7 +12,7 @@ export async function requestPassword(
 ): Promise<{ challengeToken: string | null }> {
 	const { email } = passwordRequestInput.parse({ email: rawEmail });
 	const challenge = await inTransaction(async (tx) => {
-		const account = await findStaffAccount(tx, { email });
+		const account = await findAccount(tx, { email });
 		if (!account) return null;
 		try {
 			return await issueCode(tx, account.personId, 'password');

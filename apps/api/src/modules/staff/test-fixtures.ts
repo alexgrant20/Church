@@ -1,14 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { accounts, roleAssignments } from '../../db/schema';
+import { accounts, people, roleAssignments } from '../../db/schema';
 import { request, seedHousehold, signIn } from '../person/test-fixtures';
 
 export async function staffSetup() {
 	const { cookie, branchId, personId: adminId } = await signIn();
-	await db
-		.update(accounts)
-		.set({ email: 'admin@example.com' })
-		.where(eq(accounts.personId, adminId));
+	await db.update(people).set({ email: 'admin@example.com' }).where(eq(people.id, adminId));
 	const [adminRole] = await db
 		.insert(roleAssignments)
 		.values({ personId: adminId, role: 'superadmin' })

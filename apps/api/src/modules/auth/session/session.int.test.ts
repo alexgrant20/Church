@@ -5,7 +5,7 @@ import { db } from '../../../db/client';
 import { accounts, branches, roleAssignments, sessions } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import { createSession, endAllSessions, readSession } from './session';
-import { email, password, request, responseCookie, seedStaff } from '../test-fixtures';
+import { request, responseCookie, seedStaff } from '../test-fixtures';
 
 beforeEach(resetDb);
 
@@ -64,8 +64,6 @@ test('me reads current roles and excludes removed branches on every request', as
 		.set({ deletedAt: new Date() })
 		.where(eq(roleAssignments.role, 'superadmin'));
 	expect((await me()).status).toBe(401);
-	const login = await request('login', { email, password });
-	expect(await login.json()).toEqual({ code: 'error_invalid_credentials' });
 });
 
 test('an existing session stops authenticating a suspended account', async () => {

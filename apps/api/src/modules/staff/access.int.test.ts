@@ -13,7 +13,9 @@ beforeEach(resetDb);
 test('a mixed-case grant with spaces allows password setup and two-step login by the normalized email', async () => {
 	const { grant, account, person } = await staffSetup();
 	expect((await grant()).ok).toBe(true);
-	expect(await account()).toMatchObject({ email, passwordSetAt: null, passwordHash: null });
+	expect(await account()).toMatchObject({ passwordSetAt: null, passwordHash: null });
+	const [stored] = await db.select().from(people).where(eq(people.id, person.id));
+	expect(stored.email).toBe(email);
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
 	for (const path of ['password', 'login']) {
 		const start = await request(

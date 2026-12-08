@@ -1,6 +1,6 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { db } from '../../../db/client';
-import { accounts, auditLogs, otpCodes, roleAssignments, sessions } from '../../../db/schema';
+import { accounts, auditLogs, otpCodes, sessions } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import * as audit from '../../audit/record';
 import * as mail from '../../mail/send';
@@ -41,14 +41,11 @@ test('a second request within two minutes sends no mail and still sets a challen
 	expect(await db.$count(otpCodes)).toBe(1);
 });
 
-test('unknown, suspended and roleless accounts receive the same reply without mail', async () => {
+test('unknown and suspended accounts receive the same reply without mail', async () => {
 	await seedStaff();
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
 	await accepted(await request('password', { email: 'missing@mail.com' }));
 	await db.update(accounts).set({ status: 'suspended' });
-	await accepted(await request('password', { email }));
-	await db.update(accounts).set({ status: 'active' });
-	await db.update(roleAssignments).set({ deletedAt: new Date() });
 	await accepted(await request('password', { email }));
 	expect(sent).not.toHaveBeenCalled();
 	expect(await db.$count(otpCodes)).toBe(0);

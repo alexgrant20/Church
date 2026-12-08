@@ -2,17 +2,17 @@ import { grantRoleInput, staffListQuery, staffRoleParams, type GrantRoleInput } 
 import type { Tx } from '../../db/client';
 import { NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
+import { ensureAccount } from '../account/service';
 import { recordAudit } from '../audit/record';
 import { endAllSessions } from '../auth/session/session';
 import type { Actor } from '../scope/actor';
 import { requireSuperadmin } from '../scope/scope';
 import { staffPage } from './list-repository';
+import { givePersonEmail } from '../person/service';
 import {
-	emailInUse,
-	findAccount,
+	findAccountStatus,
 	findGrantBranch,
 	inTransaction,
-	insertAccount,
 	insertRole,
 	isLastSuperadmin,
 	lockGrantTarget,
@@ -28,19 +28,20 @@ export async function listStaff(actor: Actor, cursor: string | null = null, limi
 	return staffPage(actor, page.cursor, Math.min(page.limit, 100));
 }
 
-async function activateAccount(tx: Tx, personId: string, email: string) {
-	const account = await findAccount(tx, personId);
+type GrantTarget = { id: string; email: string | null; homeBranchId: string };
+
+// The login is the person's email: a grant either confirms it or gives the person one.
+async function activateAccount(tx: Tx, actor: Actor, person: GrantTarget, email: string) {
+	if (person.email && person.email !== email)
+		throw new ValidationError({ email: 'error_email_mismatch' });
+	if (!person.email) await givePersonEmail(tx, actor.personId, person, email);
+	const account = await findAccountStatus(tx, person.id);
 	if (!account) {
-		if (!(await insertAccount(tx, personId, email)))
-			throw new ValidationError({ email: 'error_email_taken' });
-		return createdDiff({ email, status: 'active' });
-	}
-	if (account.email !== email) {
-		const taken = await emailInUse(tx, email);
-		throw new ValidationError({ email: taken ? 'error_email_taken' : 'error_email_mismatch' });
+		await ensureAccount(tx, actor.personId, { ...person, email });
+		return undefined;
 	}
 	if (account.status === 'suspended') {
-		await setAccountStatus(tx, personId, 'active');
+		await setAccountStatus(tx, person.id, 'active');
 		return diffChanges(account, { status: 'active' });
 	}
 }
@@ -67,9 +68,10 @@ export async function grantRole(actor: Actor, input: unknown) {
 	const { email, ...assignment } = grantRoleInput.parse(input);
 	const { personId, branchId } = assignment;
 	return inTransaction(async (tx) => {
-		if (!(await lockGrantTarget(tx, actor, personId))) throw new NotFoundError();
+		const person = await lockGrantTarget(tx, actor, personId);
+		if (!person) throw new NotFoundError();
 		if (branchId && !(await findGrantBranch(tx, actor, branchId))) throw new NotFoundError();
-		const accountDiff = await activateAccount(tx, personId, email);
+		const accountDiff = await activateAccount(tx, actor, person, email);
 		const role = await insertRole(tx, assignment);
 		if (!role) throw new ValidationError({ role: 'error_role_exists' });
 		await auditRoleChange(
