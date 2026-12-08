@@ -19,7 +19,6 @@ const liveRole = and(
 	isNull(roleAssignments.deletedAt)
 );
 const assignedBranch = eq(branches.id, roleAssignments.branchId);
-const activeStaff = and(eq(accounts.status, 'active'), isNull(branches.deletedAt));
 
 // Any active account of a live person can sign in; roles only decide what they see.
 export async function findAccount(tx: Tx, identity: { email: string } | { personId: string }) {
@@ -36,7 +35,8 @@ export async function findAccount(tx: Tx, identity: { email: string } | { person
 	return row;
 }
 
-export function findStaffRoles(personId: string, tx?: Tx) {
+// One row per live role (or one row with null role fields for a member without roles).
+export function findActorRows(personId: string, tx?: Tx) {
 	return (tx ?? db)
 		.select({
 			fullName: people.fullName,
@@ -46,9 +46,15 @@ export function findStaffRoles(personId: string, tx?: Tx) {
 		})
 		.from(accounts)
 		.innerJoin(people, livePerson)
-		.innerJoin(roleAssignments, liveRole)
-		.leftJoin(branches, assignedBranch)
-		.where(and(eq(accounts.personId, personId), activeStaff, isNotNull(accounts.passwordHash)));
+		.leftJoin(roleAssignments, liveRole)
+		.leftJoin(branches, and(assignedBranch, isNull(branches.deletedAt)))
+		.where(
+			and(
+				eq(accounts.personId, personId),
+				eq(accounts.status, 'active'),
+				isNotNull(accounts.passwordHash)
+			)
+		);
 }
 
 export async function markLoggedIn(tx: Tx, personId: string) {

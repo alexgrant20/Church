@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { accounts, people } from '../../db/schema';
 
@@ -17,4 +17,12 @@ export async function findEmailOwner(email: string) {
 		.from(people)
 		.where(and(eq(people.email, email), isNull(people.deletedAt)));
 	return owner;
+}
+
+export function suspendActive(tx: Tx, personIds: string[]) {
+	return tx
+		.update(accounts)
+		.set({ status: 'suspended' })
+		.where(and(inArray(accounts.personId, personIds), eq(accounts.status, 'active')))
+		.returning({ personId: accounts.personId });
 }

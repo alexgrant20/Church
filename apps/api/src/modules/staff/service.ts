@@ -4,22 +4,18 @@ import { NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
 import { ensureAccount } from '../account/service';
 import { recordAudit } from '../audit/record';
-import { endAllSessions } from '../auth/session/session';
 import type { Actor } from '../scope/actor';
 import { requireSuperadmin } from '../scope/scope';
 import { staffPage } from './list-repository';
 import { givePersonEmail } from '../person/service';
 import {
-	findAccountStatus,
 	findGrantBranch,
 	inTransaction,
 	insertRole,
 	isLastSuperadmin,
 	lockGrantTarget,
 	lockRoleHolder,
-	markRoleRemoved,
-	personHasLiveRole,
-	setAccountStatus
+	markRoleRemoved
 } from './repository';
 
 export async function listStaff(actor: Actor, cursor: string | null = null, limit?: number) {
@@ -35,15 +31,7 @@ async function activateAccount(tx: Tx, actor: Actor, person: GrantTarget, email:
 	if (person.email && person.email !== email)
 		throw new ValidationError({ email: 'error_email_mismatch' });
 	if (!person.email) await givePersonEmail(tx, actor.personId, person, email);
-	const account = await findAccountStatus(tx, person.id);
-	if (!account) {
-		await ensureAccount(tx, actor.personId, { ...person, email });
-		return undefined;
-	}
-	if (account.status === 'suspended') {
-		await setAccountStatus(tx, person.id, 'active');
-		return diffChanges(account, { status: 'active' });
-	}
+	await ensureAccount(tx, actor.personId, { ...person, email });
 }
 
 type Assignment = Omit<GrantRoleInput, 'email'> & { id: string };
@@ -53,14 +41,16 @@ function auditRoleChange(
 	actor: Actor,
 	role: Assignment,
 	action: 'staff.role_granted' | 'staff.role_removed',
-	roleDiff: object,
-	accountDiff?: object
+	diff: object
 ) {
-	const common = { actorPersonId: actor.personId, action, branchId: role.branchId };
-	const entries = [{ ...common, entityType: 'role_assignment', entityId: role.id, diff: roleDiff }];
-	if (accountDiff)
-		entries.push({ ...common, entityType: 'account', entityId: role.personId, diff: accountDiff });
-	return recordAudit(tx, entries);
+	return recordAudit(tx, {
+		actorPersonId: actor.personId,
+		action,
+		branchId: role.branchId,
+		entityType: 'role_assignment',
+		entityId: role.id,
+		diff
+	});
 }
 
 export async function grantRole(actor: Actor, input: unknown) {
@@ -71,17 +61,10 @@ export async function grantRole(actor: Actor, input: unknown) {
 		const person = await lockGrantTarget(tx, actor, personId);
 		if (!person) throw new NotFoundError();
 		if (branchId && !(await findGrantBranch(tx, actor, branchId))) throw new NotFoundError();
-		const accountDiff = await activateAccount(tx, actor, person, email);
+		await activateAccount(tx, actor, person, email);
 		const role = await insertRole(tx, assignment);
 		if (!role) throw new ValidationError({ role: 'error_role_exists' });
-		await auditRoleChange(
-			tx,
-			actor,
-			role,
-			'staff.role_granted',
-			createdDiff(assignment),
-			accountDiff
-		);
+		await auditRoleChange(tx, actor, role, 'staff.role_granted', createdDiff(assignment));
 		return role;
 	});
 }
@@ -96,19 +79,13 @@ export async function removeRole(actor: Actor, roleId: string) {
 			throw new ValidationError({ role: 'error_last_superadmin' });
 		const deletedAt = new Date();
 		if (!(await markRoleRemoved(tx, actor, roleId, deletedAt))) throw new NotFoundError();
-		let accountDiff;
-		if (!(await personHasLiveRole(tx, actor, role.personId))) {
-			if (await setAccountStatus(tx, role.personId, 'suspended'))
-				accountDiff = diffChanges({ status: 'active' }, { status: 'suspended' });
-			await endAllSessions(tx, role.personId);
-		}
+		// The account outlives the role: the person keeps a member login.
 		await auditRoleChange(
 			tx,
 			actor,
 			role,
 			'staff.role_removed',
-			diffChanges({ deletedAt: null }, { deletedAt }),
-			accountDiff
+			diffChanges({ deletedAt: null }, { deletedAt })
 		);
 		return {};
 	});

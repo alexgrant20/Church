@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { UnauthorizedError } from '../errors';
+import { ForbiddenError, UnauthorizedError } from '../errors';
 import { sessionActor, sessionLifetimeSeconds } from '../modules/auth/session/session';
 import { cookieToken, setAuthCookie } from './auth-cookie';
 
@@ -17,5 +17,11 @@ type SessionIdentity = NonNullable<Awaited<ReturnType<typeof sessionActor>>>;
 
 export function requireActor({ actor }: { actor: SessionIdentity['actor'] | null }) {
 	if (!actor) throw new UnauthorizedError('error_signed_out');
+	return { actor };
+}
+
+// Members sign in too; staff routes resolve this after requireActor.
+export function requireStaff({ actor }: { actor: SessionIdentity['actor'] }) {
+	if (!actor.roles.length) throw new ForbiddenError();
 	return { actor };
 }

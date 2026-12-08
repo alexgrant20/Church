@@ -7,13 +7,14 @@ import {
 	personUpdateInput
 } from '@grii/shared';
 import { Elysia } from 'elysia';
-import { actorPlugin, requireActor } from '../../http/actor-plugin';
+import { actorPlugin, requireActor, requireStaff } from '../../http/actor-plugin';
 import { addPerson, createHousehold, removeHousehold } from './household/household-service';
 import { getPerson, listPeople, personHistory, removePerson, updatePerson } from './service';
 
 export const personRoutes = new Elysia()
 	.use(actorPlugin)
 	.resolve(requireActor)
+	.resolve(requireStaff)
 	.get('/people', ({ actor, query }) => listPeople(actor, query), { query: peopleListParams })
 	.get('/people/:id', ({ actor, params }) => getPerson(actor, params.id), { params: personParams })
 	.get(

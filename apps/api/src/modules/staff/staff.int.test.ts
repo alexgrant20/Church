@@ -27,7 +27,7 @@ test('staff endpoints require a signed-in superadmin including for an in-branch 
 	expect(await db.$count(auditLogs)).toBe(0);
 });
 
-test('only the last removal suspends the account and revokes its sessions, and a new grant reactivates it', async () => {
+test('removing every role keeps the account and its sessions as a member login', async () => {
 	const { grant, remove, account, person, branchId, adminId } = await staffSetup();
 	const first = await (await grant()).json();
 	const second = await (await grant({ branchId: await otherBranch() })).json();
@@ -42,10 +42,9 @@ test('only the last removal suspends the account and revokes its sessions, and a
 	expect(await db.$count(sessions, eq(sessions.personId, person.id))).toBe(2);
 	expect((await request('GET', 'auth/me', cookie)).status).toBe(200);
 	expect((await remove(first.id)).ok).toBe(true);
-	expect((await account()).status).toBe('suspended');
-	expect((await request('GET', 'auth/me', cookie)).status).toBe(401);
-	expect(await db.$count(sessions, eq(sessions.personId, person.id))).toBe(0);
-	expect(await db.$count(sessions, eq(sessions.personId, adminId))).toBe(1);
+	expect((await account()).status).toBe('active');
+	expect(await (await request('GET', 'auth/me', cookie)).json()).toMatchObject({ roles: [] });
+	expect(await db.$count(sessions, eq(sessions.personId, person.id))).toBe(2);
 	const [stored] = await db.select().from(roleAssignments).where(eq(roleAssignments.id, first.id));
 	expect(stored.deletedAt).toBeInstanceOf(Date);
 	const logs = await db
@@ -73,8 +72,6 @@ test('only the last removal suspends the account and revokes its sessions, and a
 	]);
 	expect((await remove(first.id)).status).toBe(404);
 	expect((await grant()).ok).toBe(true);
-	expect((await account()).status).toBe('active');
-	expect(await db.$count(sessions, eq(sessions.personId, person.id))).toBe(0);
 });
 
 test('email and live role collisions return a field error without a partial grant', async () => {
@@ -106,7 +103,7 @@ test('granting another role requires the existing login email', async () => {
 	expect(await db.$count(roleAssignments, eq(roleAssignments.personId, person.id))).toBe(1);
 });
 
-test('account audits include only the fields created or changed by role grants and removals', async () => {
+test('the account is created once, by the first grant', async () => {
 	const { grant, remove, person, adminId, branchId } = await staffSetup();
 	const first = await (await grant()).json();
 	const second = await (await grant({ branchId: await otherBranch() })).json();
@@ -119,28 +116,19 @@ test('account audits include only the fields created or changed by role grants a
 		.where(eq(auditLogs.entityId, person.id))
 		.orderBy(auditLogs.id);
 	const accountRows = rows.filter((row) => row.entityType === 'account');
-	expect(accountRows.map((row) => row.diff)).toEqual([
-		{},
-		{ status: { before: 'active', after: 'suspended' } },
-		{ status: { before: 'suspended', after: 'active' } }
-	]);
-	expect(accountRows.map((row) => row.action)).toEqual([
-		'account.created',
-		'staff.role_removed',
-		'staff.role_granted'
-	]);
+	expect(accountRows.map((row) => [row.action, row.diff])).toEqual([['account.created', {}]]);
 	for (const row of accountRows) expect(row).toMatchObject({ actorPersonId: adminId, branchId });
 });
 
-test('concurrent removals of the final two roles suspend the account', async () => {
+test('concurrent removals of the final two roles leave the account active', async () => {
 	const { grant, remove, account, person } = await staffSetup();
 	const first = await (await grant()).json();
 	const second = await (await grant({ branchId: await otherBranch() })).json();
 	await db.transaction((tx) => createSession(tx, person.id));
 	const responses = await Promise.all([remove(first.id), remove(second.id)]);
 	expect(responses.every((r) => r.ok)).toBe(true);
-	expect((await account()).status).toBe('suspended');
-	expect(await db.$count(sessions, eq(sessions.personId, person.id))).toBe(0);
+	expect((await account()).status).toBe('active');
+	expect(await db.$count(sessions, eq(sessions.personId, person.id))).toBe(1);
 });
 
 test('the sole superadmin cannot remove their own superadmin role even with a branch role', async () => {

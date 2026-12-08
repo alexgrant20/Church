@@ -63,7 +63,7 @@ test('me reads current roles and excludes removed branches on every request', as
 		.update(roleAssignments)
 		.set({ deletedAt: new Date() })
 		.where(eq(roleAssignments.role, 'superadmin'));
-	expect((await me()).status).toBe(401);
+	expect((await (await me()).json()).roles).toEqual([]);
 });
 
 test('an existing session stops authenticating a suspended account', async () => {

@@ -1,6 +1,7 @@
 import { personParams } from '@grii/shared';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../errors';
 import { diffChanges } from '../../audit/diff';
+import { suspendAccounts } from '../../account/service';
 import { recordAudit } from '../../audit/record';
 import type { Actor } from '../../scope/actor';
 import { isBranchAdminOrSuper } from '../../scope/scope';
@@ -50,6 +51,7 @@ async function remove(actor: Actor, id: string, entityType: 'person' | 'househol
 		}
 		await markPeopleRemoved(tx, actor, ids, deletedAt);
 		await recordAudit(tx, entries);
+		await suspendAccounts(tx, actor.personId, household.branchId, ids);
 		return {};
 	});
 }

@@ -1,4 +1,4 @@
-import { and, eq, gt, lte } from 'drizzle-orm';
+import { and, eq, gt, inArray, lte } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import { sessions } from '../../../db/schema';
 
@@ -27,6 +27,6 @@ export async function deleteSession(tx: Tx, id: string) {
 	await tx.delete(sessions).where(eq(sessions.id, id));
 }
 
-export async function deletePersonSessions(tx: Tx, personId: string) {
-	await tx.delete(sessions).where(eq(sessions.personId, personId));
+export async function deletePersonSessions(tx: Tx, personIds: string[]) {
+	await tx.delete(sessions).where(inArray(sessions.personId, personIds));
 }

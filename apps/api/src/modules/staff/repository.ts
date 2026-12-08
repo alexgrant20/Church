@@ -1,7 +1,7 @@
 import type { GrantRoleInput } from '@grii/shared';
-import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Tx } from '../../db/client';
-import { accounts, branches, people, roleAssignments } from '../../db/schema';
+import { branches, people, roleAssignments } from '../../db/schema';
 import { livePeople } from '../person/repository';
 import type { Actor } from '../scope/actor';
 import { assertBranchInScope, getAccessibleBranchIds } from '../scope/scope';
@@ -43,24 +43,6 @@ export async function findGrantBranch(tx: Tx, actor: Actor, id: string) {
 	return branch;
 }
 
-export async function findAccountStatus(tx: Tx, personId: string) {
-	const [account] = await tx
-		.select({ status: accounts.status })
-		.from(accounts)
-		.where(eq(accounts.personId, personId))
-		.for('no key update');
-	return account;
-}
-
-export async function setAccountStatus(tx: Tx, personId: string, status: 'active' | 'suspended') {
-	const [changed] = await tx
-		.update(accounts)
-		.set({ status })
-		.where(and(eq(accounts.personId, personId), ne(accounts.status, status)))
-		.returning({ personId: accounts.personId });
-	return !!changed;
-}
-
 export async function insertRole(tx: Tx, input: Omit<GrantRoleInput, 'email'>) {
 	const [role] = await tx
 		.insert(roleAssignments)
@@ -99,13 +81,4 @@ export async function markRoleRemoved(tx: Tx, actor: Actor, id: string, deletedA
 		.where(and(eq(roleAssignments.id, id), liveRoles(actor)))
 		.returning({ id: roleAssignments.id });
 	return row;
-}
-
-export async function personHasLiveRole(tx: Tx, actor: Actor, personId: string) {
-	const [role] = await tx
-		.select({ id: roleAssignments.id })
-		.from(roleAssignments)
-		.where(and(eq(roleAssignments.personId, personId), liveRoles(actor)))
-		.limit(1);
-	return !!role;
 }

@@ -1,6 +1,6 @@
 import type { Tx } from '../../../db/client';
 import { newToken, tokenHash } from '../identifier';
-import { findStaffRoles, inTransaction } from '../repository';
+import { findActorRows, inTransaction } from '../repository';
 import {
 	deletePersonSessions,
 	deleteSession,
@@ -41,13 +41,15 @@ export async function readSession(token: string) {
 export async function sessionActor(token: string) {
 	const session = await readSession(token);
 	if (!session) return null;
-	const rows = await findStaffRoles(session.personId);
+	const rows = await findActorRows(session.personId);
 	if (!rows.length) return null;
 	return {
 		actor: {
 			personId: session.personId,
 			fullName: rows[0].fullName,
-			roles: rows.map(({ role, branchId, branchName }) => ({ role, branchId, branchName }))
+			roles: rows.flatMap(({ role, branchId, branchName }) =>
+				role && (!branchId || branchName) ? [{ role, branchId, branchName }] : []
+			)
 		},
 		renewed: session.renewed
 	};
@@ -57,6 +59,6 @@ export function endSession(token: string) {
 	return inTransaction((tx) => deleteSession(tx, tokenHash(token)));
 }
 
-export function endAllSessions(tx: Tx, personId: string) {
-	return deletePersonSessions(tx, personId);
+export function endAllSessions(tx: Tx, personIds: string | string[]) {
+	return deletePersonSessions(tx, [personIds].flat());
 }
