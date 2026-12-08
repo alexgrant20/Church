@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MediaQuery, SvelteSet } from 'svelte/reactivity';
-	import { goto } from '$app/navigation';
+	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { session } from '$lib/api/session.svelte';
 	import DataTable from '$lib/components/DataTable.svelte';
@@ -15,9 +15,6 @@
 	import { m } from '$lib/paraglide/messages.js';
 
 	const phone = new MediaQuery('max-width: 640px');
-	const tab = $derived(
-		page.url.searchParams.get('tab') === 'login-requests' ? 'login-requests' : 'registrations'
-	);
 	const branchId = $derived(session.currentBranchId);
 	const done = new SvelteSet<string>();
 	const queueColumns = $derived([
@@ -30,11 +27,18 @@
 		{ label: m.actions(), hiddenLabel: true }
 	]);
 
+	// The tab lives in ?tab= so a reload or a shared link opens the same list.
+	let tab = $state(
+		page.url.searchParams.get('tab') === 'login-requests' ? 'login-requests' : 'registrations'
+	);
 	function choose(next: string) {
+		tab = next;
 		const url = new URL(page.url);
 		if (next === 'login-requests') url.searchParams.set('tab', next);
 		else url.searchParams.delete('tab');
-		void goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+		// Only the query string of this page changes; resolve() cannot add one.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		replaceState(url, page.state);
 	}
 </script>
 
