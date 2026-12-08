@@ -42,7 +42,10 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
 		throw new ApiError(0, 'error_connection');
 	});
 	if (!result.error) return result.data;
-	if (result.status === 401 && !/^\/(login|password)(\/|$)/.test(location.pathname)) {
+	if (
+		result.status === 401 &&
+		!/^\/(login|password|register|login-request)(\/|$)/.test(location.pathname)
+	) {
 		redirecting ??= signedOut().finally(() => {
 			redirecting = undefined;
 		});

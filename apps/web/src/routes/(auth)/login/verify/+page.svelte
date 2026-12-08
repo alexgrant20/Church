@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { verifyCodeInput } from '@grii/shared';
 	import type { z } from 'zod';
 	import { api, ApiError, call } from '$lib/api/api';
@@ -12,6 +11,7 @@
 	import { getLoginChallenge } from '$lib/features/auth/login-challenge';
 	import { m } from '$lib/paraglide/messages.js';
 	import { session } from '$lib/api/session.svelte';
+	import { landingPath } from '$lib/api/sign-out';
 
 	const challenge = getLoginChallenge();
 	let ready = $state(false);
@@ -53,7 +53,7 @@
 			challenge.resend = null;
 		}
 		await session.load();
-		await goto(resolve('/people'));
+		await goto(landingPath(session.actor?.roles ?? []));
 	}
 </script>
 

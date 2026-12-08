@@ -326,5 +326,6 @@
 	"contact_email": "Contact email",
 	"field": "Field",
 	"compare_with": "Submitted and stored details of {name}",
-	"already_decided": "This registration was already decided."
+	"already_decided": "This registration was already decided.",
+	"my_household": "My household"
 }

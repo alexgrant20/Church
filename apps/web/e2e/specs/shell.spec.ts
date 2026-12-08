@@ -26,11 +26,11 @@ async function openShell(page: Page, cookies: Cookies) {
 	await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeVisible();
 }
 
-test('a single-branch admin sees only People and their branch', async ({ page }) => {
+test('a single-branch admin sees only People, Registrations and their branch', async ({ page }) => {
 	await openShell(page, branchCookies);
 	const nav = page.getByRole('navigation');
 	await expect(nav.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
-	await expect(nav.getByRole('link')).toHaveCount(1);
+	await expect(nav.getByRole('link')).toHaveText(['People', 'Registrations']);
 	await expect(page.getByRole('combobox')).toHaveCount(0);
 	const sidebar = page.getByRole('complementary');
 	await expect(sidebar.getByText('Second branch', { exact: true })).toBeVisible();

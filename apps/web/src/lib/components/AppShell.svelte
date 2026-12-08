@@ -1,16 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { api, ApiError, call } from '$lib/api/api';
-	import { fieldError } from '$lib/utils/field-error';
-	import { session, type Me } from '$lib/api/session.svelte';
+	import type { Me } from '$lib/api/session.svelte';
+	import { signOut } from '$lib/api/sign-out';
 	import Sidebar from './Sidebar.svelte';
 	import TopBar from './TopBar.svelte';
 	import { staffSections } from './staff-sections';
-	import { toast } from './ui/sonner';
 
 	let { actor, children }: { actor: Me; children: Snippet } = $props();
 	const desktop = new MediaQuery('min-width: 1100px');
@@ -26,16 +22,8 @@
 	async function logout() {
 		if (signingOut) return;
 		signingOut = true;
-		try {
-			await call(api.auth.logout.post());
-			session.clear();
-			await goto(resolve('/login'));
-		} catch (error) {
-			if (!(error instanceof ApiError && error.status === 401))
-				toast.error(fieldError(error instanceof ApiError ? error.code : 'error_unexpected'));
-		} finally {
-			signingOut = false;
-		}
+		await signOut();
+		signingOut = false;
 	}
 </script>
 
