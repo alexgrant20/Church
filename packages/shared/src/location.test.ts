@@ -34,7 +34,8 @@ test('a foreign address uses names, not codes', () => {
 	expect(
 		issues({ countryCode: 'SG', provinceCode: '31', cityCode: '31.71', cityName: 'X' })
 	).toEqual({
-		provinceCode: 'error_invalid'
+		provinceCode: 'error_invalid',
+		cityCode: 'error_invalid'
 	});
 	expect(issues({ countryCode: 'SG' })).toEqual({ cityName: 'error_required' });
 	expect(schema.parse({ countryCode: 'sg', cityName: ' Singapore ' })).toMatchObject({
