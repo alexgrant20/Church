@@ -228,12 +228,17 @@ test('a decision made in another tab asks to reload', async ({ page, context }) 
 	]);
 	await page.goto('/registrations');
 	await page.getByRole('link', { name: 'Two Tab Family' }).click();
+	await expect(page.getByRole('heading', { name: 'Two Tab Family', level: 1 })).toBeVisible();
 	const id = page.url().split('/').pop()!;
-	await staff.post(`/api/registrations/${id}/decline`, { data: { reason: 'Duplicate.' } });
+	const declined = await staff.post(`/api/registrations/${id}/decline`, {
+		data: { reason: 'Duplicate.' }
+	});
+	expect(declined.ok()).toBe(true);
 	await page.getByRole('button', { name: 'Approve', exact: true }).click();
 	await expect(
 		page.getByText('Someone else changed this. Reload to see the latest.')
 	).toBeVisible();
+	await expect(page.getByText('This registration was already decided.')).toBeVisible();
 });
 
 test('declining asks for a reason', async ({ page, context }) => {
@@ -265,6 +270,8 @@ for (const { width, theme } of AUDIT_MATRIX) {
 		await page.goto('/registrations');
 		await expect(page.getByRole('link', { name: 'Audit Family' }).first()).toBeVisible();
 		expect(await auditPage(page)).toEqual([]);
+		// The audit focuses every tab, and focus selects a tab.
+		await page.getByRole('tab', { name: 'Registrations' }).click();
 		await page.getByRole('link', { name: 'Audit Family' }).first().click();
 		await expect(page.getByRole('heading', { name: 'Audit Family', level: 1 })).toBeVisible();
 		expect(await auditPage(page)).toEqual([]);

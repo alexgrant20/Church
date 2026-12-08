@@ -323,5 +323,8 @@
 	"back_to_registrations": "Back to registrations",
 	"registrant_badge": "Registrant",
 	"registration_people": "People in this registration",
-	"contact_email": "Contact email"
+	"contact_email": "Contact email",
+	"field": "Field",
+	"compare_with": "Submitted and stored details of {name}",
+	"already_decided": "This registration was already decided."
 }

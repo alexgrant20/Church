@@ -6,7 +6,9 @@ import { email, password } from './auth-account';
 
 export async function startAuthApi() {
 	const child = spawn('bun', ['--env-file=../../.env.test', 'e2e/support/auth-api.ts'], {
-		env: { ...process.env, NODE_ENV: 'test', MAIL_TRANSPORT: 'log' },
+		// TRUST_PROXY lets each public flow name its own client address, so per-IP limits
+		// count one family at a time instead of the whole suite.
+		env: { ...process.env, NODE_ENV: 'test', MAIL_TRANSPORT: 'log', TRUST_PROXY: 'true' },
 		stdio: ['ignore', 'pipe', 'inherit'],
 		windowsHide: true
 	});

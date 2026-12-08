@@ -35,14 +35,20 @@ export async function submitFamily(
 	people: object[]
 ) {
 	const email = `family${Date.now()}${++emails}@example.test`;
+	const headers = { 'x-forwarded-for': `10.0.${emails >> 8}.${emails & 255}` };
 	expect(
-		(await publicRequest.post(`/api/register/${token}/code`, { data: { email } })).status()
+		(await publicRequest.post(`/api/register/${token}/code`, { data: { email }, headers })).status()
 	).toBe(202);
 	const code = await mail.code(email);
 	expect(
-		(await publicRequest.post(`/api/register/${token}/code/verify`, { data: { code } })).ok()
+		(
+			await publicRequest.post(`/api/register/${token}/code/verify`, { data: { code }, headers })
+		).ok()
 	).toBe(true);
-	const submitted = await publicRequest.post(`/api/register/${token}`, { data: { people } });
+	const submitted = await publicRequest.post(`/api/register/${token}`, {
+		data: { people },
+		headers
+	});
 	expect(submitted.status()).toBe(201);
 	return email;
 }
