@@ -1,17 +1,30 @@
 import { purgeAuthData } from './modules/auth/repository';
+import { purgeSentMail } from './modules/outbox/repository';
+import { deliverDue } from './modules/outbox/service';
 
-const day = 24 * 60 * 60 * 1000;
+const minute = 60 * 1000;
+const day = 24 * 60 * minute;
 
 async function purge() {
 	const now = new Date();
 	try {
 		await purgeAuthData(now, new Date(now.getTime() - day));
+		await purgeSentMail(new Date(now.getTime() - 30 * day));
 	} catch (error) {
-		console.error('Daily auth data purge failed', error);
+		console.error('Daily data purge failed', error);
+	}
+}
+
+async function deliver() {
+	try {
+		await deliverDue(new Date());
+	} catch (error) {
+		console.error('Email outbox run failed', error);
 	}
 }
 
 export async function startJobs() {
 	await purge();
+	setInterval(deliver, minute).unref();
 	return setInterval(purge, day).unref();
 }

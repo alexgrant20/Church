@@ -1,0 +1,35 @@
+import { beforeEach, expect, spyOn, test } from 'bun:test';
+import { db } from '../../db/client';
+import { emailOutbox } from '../../db/schema';
+import { resetDb } from '../../db/test-setup';
+import * as mail from '../mail/send';
+import { deliverDue, enqueueMail } from './service';
+
+beforeEach(resetDb);
+
+const later = (minutes: number) => new Date(Date.now() + minutes * 60_000);
+
+test('a failed send stays pending and is sent on a later run', async () => {
+	await db.transaction((tx) => enqueueMail(tx, 'a@x.id', 'Hello', 'Body'));
+	{
+		using _log = spyOn(console, 'error').mockImplementation(() => {});
+		using _sent = spyOn(mail, 'sendMail').mockRejectedValue(new Error('SMTP said secret'));
+		expect(await deliverDue(new Date())).toEqual({ sent: 0, failed: 1 });
+	}
+	const [row] = await db.select().from(emailOutbox);
+	expect(row).toMatchObject({ status: 'pending', attempts: 1, lastError: 'delivery failed' });
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	expect(await deliverDue(new Date())).toEqual({ sent: 0, failed: 0 });
+	expect(await deliverDue(later(2))).toEqual({ sent: 1, failed: 0 });
+	expect(sent).toHaveBeenCalledWith('a@x.id', 'Hello', 'Body');
+	const [done] = await db.select().from(emailOutbox);
+	expect(done.status).toBe('sent');
+	expect(done.sentAt).toBeInstanceOf(Date);
+});
+
+test('two runs at once send a row once', async () => {
+	await db.transaction((tx) => enqueueMail(tx, 'a@x.id', 'Hello', 'Body'));
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	await Promise.all([deliverDue(new Date()), deliverDue(new Date())]);
+	expect(sent).toHaveBeenCalledTimes(1);
+});

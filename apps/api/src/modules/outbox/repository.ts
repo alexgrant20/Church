@@ -1,0 +1,46 @@
+import { and, eq, inArray, lt, lte, sql } from 'drizzle-orm';
+import { db, type Tx } from '../../db/client';
+import { emailOutbox } from '../../db/schema';
+
+export async function insertMail(tx: Tx, toEmail: string, subject: string, body: string) {
+	await tx.insert(emailOutbox).values({ toEmail, subject, body });
+}
+
+export function claimDue(tx: Tx, now: Date, limit: number) {
+	// Concurrent runs skip rows another run is sending.
+	return tx
+		.select()
+		.from(emailOutbox)
+		.where(and(eq(emailOutbox.status, 'pending'), lte(emailOutbox.nextAttemptAt, now)))
+		.orderBy(emailOutbox.nextAttemptAt)
+		.limit(limit)
+		.for('update', { skipLocked: true });
+}
+
+export async function markSent(tx: Tx, ids: string[], sentAt: Date) {
+	if (!ids.length) return;
+	await tx
+		.update(emailOutbox)
+		.set({ status: 'sent', sentAt, attempts: sql`${emailOutbox.attempts} + 1` })
+		.where(inArray(emailOutbox.id, ids));
+}
+
+export async function markFailed(tx: Tx, failures: { id: string; next: Date | null }[]) {
+	if (!failures.length) return;
+	const rows = JSON.stringify(failures);
+	await tx.execute(sql`
+		update email_outbox set
+			attempts = attempts + 1,
+			last_error = 'delivery failed',
+			status = case when v.next is null then 'failed'::outbox_status else 'pending'::outbox_status end,
+			next_attempt_at = coalesce(v.next, next_attempt_at)
+		from jsonb_to_recordset(${rows}::jsonb) as v(id uuid, next timestamptz)
+		where email_outbox.id = v.id
+	`);
+}
+
+export async function purgeSentMail(cutoff: Date) {
+	await db
+		.delete(emailOutbox)
+		.where(and(eq(emailOutbox.status, 'sent'), lt(emailOutbox.sentAt, cutoff)));
+}
