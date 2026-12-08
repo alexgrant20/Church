@@ -1,0 +1,87 @@
+import { randomInt, timingSafeEqual } from 'node:crypto';
+import { normalizeEmail } from '@grii/shared';
+import { inTransaction, type Tx } from '../../../db/client';
+import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
+import { codeHash, identifierHash, ipHash, newToken, tokenHash } from '../../auth/identifier';
+import { sendMail } from '../../mail/send';
+import {
+	consumeCode,
+	countIpHit,
+	findOpenCode,
+	insertCode,
+	recentCodeCount,
+	updateCode,
+	type CodePurpose
+} from './repository';
+
+const minute = 60_000;
+const ipLimits = { code: 10, submit: 5 };
+
+export async function hitIpLimit(tx: Tx, ip: string, action: 'code' | 'submit') {
+	if ((await countIpHit(tx, ipHash(ip), action)) > ipLimits[action])
+		throw new TooManyRequestsError();
+}
+
+async function storeCode(purpose: CodePurpose, email: string, ip: string, personId: string | null) {
+	return inTransaction(async (tx) => {
+		await hitIpLimit(tx, ip, 'code');
+		const emailHash = identifierHash(email);
+		const since = new Date(Date.now() - 15 * minute);
+		const challengeToken = newToken();
+		// Over the per-email limit the reply looks the same, but the token matches no code.
+		if ((await recentCodeCount(tx, emailHash, purpose, since)) >= 3) return { challengeToken };
+		const code = String(randomInt(1_000_000)).padStart(6, '0');
+		await insertCode(tx, {
+			purpose,
+			email,
+			emailHash,
+			personId,
+			challengeHash: tokenHash(challengeToken),
+			codeHash: codeHash(challengeToken, code),
+			expiresAt: new Date(Date.now() + 5 * minute)
+		});
+		return { challengeToken, code };
+	});
+}
+
+// deliver decides whether the code is mailed: a taken address gets the same reply and no mail.
+export async function requestEmailCode(
+	purpose: CodePurpose,
+	rawEmail: string,
+	ip: string,
+	deliver: (email: string) => Promise<boolean>,
+	{ personId = null }: { personId?: string | null } = {}
+) {
+	const email = normalizeEmail(rawEmail);
+	const { challengeToken, code } = await storeCode(purpose, email, ip, personId);
+	if (code && (await deliver(email))) {
+		await sendMail(email, 'GRII email code', `Your code is ${code}. It expires in 5 minutes.`);
+	}
+	return { challengeToken };
+}
+
+export async function verifyEmailCode(challengeToken: string, code: string, purpose: CodePurpose) {
+	const result = await inTransaction(async (tx) => {
+		const row = await findOpenCode(tx, tokenHash(challengeToken), purpose);
+		if (!row) return new UnauthorizedError('error_code_invalid');
+		const expected = Buffer.from(row.codeHash, 'hex');
+		if (!timingSafeEqual(expected, Buffer.from(codeHash(challengeToken, code), 'hex'))) {
+			await updateCode(tx, row.id, { attempts: row.attempts + 1 });
+			// Returned, not thrown, so the counted attempt commits.
+			return new UnauthorizedError('error_code_invalid');
+		}
+		await updateCode(tx, row.id, { verifiedAt: new Date() });
+	});
+	if (result) throw result;
+}
+
+export async function consumeVerifiedEmail(
+	tx: Tx,
+	challengeToken: string,
+	purpose: CodePurpose,
+	personId: string | null = null
+) {
+	const row = await consumeCode(tx, tokenHash(challengeToken), purpose);
+	if (!row || row.personId !== personId) throw new UnauthorizedError('error_code_invalid');
+	return row.email;
+}

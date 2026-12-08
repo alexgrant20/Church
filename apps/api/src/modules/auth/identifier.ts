@@ -24,3 +24,9 @@ export function newToken() {
 export function tokenHash(token: string) {
 	return createHash('sha256').update(token).digest('hex');
 }
+
+export function ipHash(ip: string) {
+	return createHmac('sha256', key)
+		.update('ip:' + ip)
+		.digest('hex');
+}

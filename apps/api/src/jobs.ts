@@ -1,6 +1,7 @@
 import { purgeAuthData } from './modules/auth/repository';
 import { purgeSentMail } from './modules/outbox/repository';
 import { deliverDue } from './modules/outbox/service';
+import { purgeCodes } from './modules/registration/code/repository';
 
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
@@ -9,6 +10,7 @@ async function purge() {
 	const now = new Date();
 	try {
 		await purgeAuthData(now, new Date(now.getTime() - day));
+		await purgeCodes(new Date(now.getTime() - day));
 		await purgeSentMail(new Date(now.getTime() - 30 * day));
 	} catch (error) {
 		console.error('Daily data purge failed', error);

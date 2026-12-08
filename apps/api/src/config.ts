@@ -11,7 +11,9 @@ const settings = z.object({
 	HMAC_KEY: z.base64().refine((key) => Buffer.from(key, 'base64').length >= 32, {
 		message: 'HMAC_KEY must decode to at least 32 bytes'
 	}),
-	LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().positive().default(5)
+	LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().positive().default(5),
+	// Behind Caddy the client address is the last X-Forwarded-For entry.
+	TRUST_PROXY: z.stringbool().default(false)
 });
 
 const mail = z.discriminatedUnion('MAIL_TRANSPORT', [
