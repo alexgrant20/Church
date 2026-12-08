@@ -4,8 +4,8 @@ import { claimDue, insertMail, markFailed, markSent } from './repository';
 import { nextAttemptAt } from './schedule';
 
 // Notices are written in the caller's transaction, so a failed send never undoes a decision.
-export function enqueueMail(tx: Tx, to: string, subject: string, text: string) {
-	return insertMail(tx, to, subject, text);
+export function enqueueMail(tx: Tx, to: string | string[], subject: string, text: string) {
+	return insertMail(tx, Array.isArray(to) ? to : [to], subject, text);
 }
 
 export function deliverDue(now: Date) {

@@ -2,13 +2,12 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { accounts, people } from '../../db/schema';
 
-export async function insertAccount(tx: Tx, personId: string) {
-	const [created] = await tx
+export function insertAccount(tx: Tx, personIds: string[]) {
+	return tx
 		.insert(accounts)
-		.values({ personId })
+		.values(personIds.map((personId) => ({ personId })))
 		.onConflictDoNothing({ target: accounts.personId })
 		.returning({ personId: accounts.personId });
-	return created;
 }
 
 export async function findEmailOwner(email: string) {

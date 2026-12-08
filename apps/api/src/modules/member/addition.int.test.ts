@@ -75,3 +75,11 @@ test('only adults with an email are offered to add a person', async () => {
 	expect((await getMyHousehold(as('Spouse'))).canAdd).toBe(false);
 	expect((await getMyHousehold(as('Teen'))).canAdd).toBe(false);
 });
+
+test('an addition never carries an email nobody proved', async () => {
+	const { branchId } = await signIn();
+	const { as } = await familyWithEmail(branchId);
+	await requestAddition(as('Parent'), { ...newborn, email: 'someone@mail.id' });
+	const [row] = await db.select().from(registrations);
+	expect((row.payload as { people: { email: unknown }[] }).people[0].email ?? null).toBeNull();
+});

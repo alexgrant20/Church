@@ -4,7 +4,9 @@ import { db } from '../../../db/client';
 import { accounts, auditLogs, emailOutbox, people, registrations } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import { ConflictError } from '../../../errors';
+import * as accountRepo from '../../account/repository';
 import * as audit from '../../audit/record';
+import * as outboxRepo from '../../outbox/repository';
 import { daysAgo, seedHousehold, signIn } from '../../person/test-fixtures';
 import { member, registrant, submitFamily } from '../test-fixtures';
 import { approveRegistration, declineRegistration } from './decide-service';
@@ -126,4 +128,21 @@ test('declining needs a reason and mails it', async () => {
 	await expect(declineRegistration(actor, id, { reason: 'again' })).rejects.toBeInstanceOf(
 		ConflictError
 	);
+});
+
+test('approval writes accounts and invites for the whole family at once', async () => {
+	const { actor, branchId } = await signIn();
+	const { id } = await submitFamily(actor, branchId, [
+		registrant(),
+		member({ email: 'one@mail.id' }),
+		member({ email: 'two@mail.id' })
+	]);
+	using accountInserts = spyOn(accountRepo, 'insertAccount');
+	using mailInserts = spyOn(outboxRepo, 'insertMail');
+	await approveRegistration(actor, id, { householdId: null });
+	expect(accountInserts).toHaveBeenCalledTimes(1);
+	// One approval notice to the contact, one batch of invitations.
+	expect(mailInserts).toHaveBeenCalledTimes(2);
+	expect(await db.$count(accounts)).toBe(4);
+	expect(await db.$count(emailOutbox)).toBe(4);
 });

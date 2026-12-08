@@ -55,7 +55,10 @@ export async function requestEmailCode(
 	const email = normalizeEmail(rawEmail);
 	const { challengeToken, code } = await storeCode(purpose, email, ip, personId);
 	if (code && (await deliver(email))) {
-		await sendMail(email, 'GRII email code', `Your code is ${code}. It expires in 5 minutes.`);
+		// Not awaited: waiting for SMTP, or failing on it, would tell a caller the address is free.
+		void sendMail(email, 'GRII email code', `Your code is ${code}. It expires in 5 minutes.`).catch(
+			(error: unknown) => console.error('Email code not sent', error)
+		);
 	}
 	return { challengeToken };
 }

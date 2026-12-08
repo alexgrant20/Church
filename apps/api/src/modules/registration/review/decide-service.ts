@@ -58,7 +58,7 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 				email: emailTaken ? null : submitted.email
 			}));
 		const added = await addMembers(tx, actor, householdId, branchId, members);
-		for (const person of added) await ensureAccount(tx, actor.personId, person);
+		await ensureAccount(tx, actor.personId, added);
 		await markDecided(tx, id, {
 			status: 'approved',
 			decidedByPersonId: actor.personId,
@@ -80,7 +80,10 @@ async function notifyApproved(tx: Tx, contactEmail: string, added: { email: stri
 		'Your registration was approved',
 		'Your branch approved your registration. Welcome to the church register.'
 	);
-	for (const { email } of added) if (email) await inviteToSetPassword(tx, email);
+	await inviteToSetPassword(
+		tx,
+		added.flatMap(({ email }) => (email ? [email] : []))
+	);
 }
 
 export async function declineRegistration(actor: Actor, id: string, input: unknown) {

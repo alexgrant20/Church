@@ -2,8 +2,9 @@ import { and, eq, inArray, lt, lte, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { emailOutbox } from '../../db/schema';
 
-export async function insertMail(tx: Tx, toEmail: string, subject: string, body: string) {
-	await tx.insert(emailOutbox).values({ toEmail, subject, body });
+export async function insertMail(tx: Tx, toEmails: string[], subject: string, body: string) {
+	if (!toEmails.length) return;
+	await tx.insert(emailOutbox).values(toEmails.map((toEmail) => ({ toEmail, subject, body })));
 }
 
 export function claimDue(tx: Tx, now: Date, limit: number) {

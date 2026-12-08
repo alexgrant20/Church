@@ -88,3 +88,13 @@ test('a challenge for another purpose cannot be used', async () => {
 		db.transaction((tx) => consumeVerifiedEmail(tx, challengeToken, 'login_request'))
 	).rejects.toBeInstanceOf(UnauthorizedError);
 });
+
+test('a free address gets the same reply as a taken one even when mail fails', async () => {
+	using sent = spyOn(mail, 'sendMail').mockRejectedValue(new Error('Email delivery failed'));
+	using logged = spyOn(console, 'error').mockImplementation(() => {});
+	const reply = await requestEmailCode('registration', 'free@mail.id', '1.1.1.1', async () => true);
+	expect(reply.challengeToken).toBeString();
+	expect(sent).toHaveBeenCalledTimes(1);
+	await Bun.sleep(0);
+	expect(logged).toHaveBeenCalled();
+});

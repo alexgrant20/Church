@@ -8,23 +8,38 @@ import { findEmailOwner, insertAccount, suspendActive } from './repository';
 type AccountHolder = { id: string; email: string | null; homeBranchId: string };
 
 // Every person with an email can log in; the account starts without a password.
-export async function ensureAccount(tx: Tx, actorPersonId: string | null, person: AccountHolder) {
-	if (!person.email) return;
-	if (!(await insertAccount(tx, person.id))) return;
-	await recordAudit(tx, {
-		actorPersonId,
-		action: 'account.created',
-		entityType: 'account',
-		entityId: person.id,
-		branchId: person.homeBranchId,
-		diff: {}
-	});
+export async function ensureAccount(
+	tx: Tx,
+	actorPersonId: string | null,
+	holders: AccountHolder | AccountHolder[]
+) {
+	const withEmail = (Array.isArray(holders) ? holders : [holders]).filter((p) => p.email);
+	if (!withEmail.length) return;
+	const created = new Set(
+		(
+			await insertAccount(
+				tx,
+				withEmail.map((p) => p.id)
+			)
+		).map((row) => row.personId)
+	);
+	const entries = withEmail
+		.filter((person) => created.has(person.id))
+		.map((person) => ({
+			actorPersonId,
+			action: 'account.created',
+			entityType: 'account',
+			entityId: person.id,
+			branchId: person.homeBranchId,
+			diff: {}
+		}));
+	if (entries.length) await recordAudit(tx, entries);
 }
 
-export function inviteToSetPassword(tx: Tx, email: string) {
+export function inviteToSetPassword(tx: Tx, emails: string | string[]) {
 	return enqueueMail(
 		tx,
-		email,
+		emails,
 		'Set your password',
 		'An account was made for this email. Open the sign-in page, choose "Set or reset password" and enter this email to set your password.'
 	);
