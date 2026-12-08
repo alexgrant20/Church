@@ -4,6 +4,8 @@ import { authRoutes } from './modules/auth/routes';
 import { branchRoutes } from './modules/branch/routes';
 import { locationRoutes } from './modules/location/routes';
 import { personRoutes } from './modules/person/routes';
+import { registerRoutes } from './modules/registration/public-routes';
+import { registrationRoutes } from './modules/registration/routes';
 import { staffRoutes } from './modules/staff/routes';
 
 export function createApp() {
@@ -14,5 +16,7 @@ export function createApp() {
 		.use(branchRoutes)
 		.use(locationRoutes)
 		.use(personRoutes)
+		.use(registerRoutes)
+		.use(registrationRoutes)
 		.use(staffRoutes);
 }
