@@ -40,7 +40,7 @@ export const errorPlugin = new Elysia({ name: 'errors' }).onError(
 			return status(400, { code: 'error_invalid', fields: fieldMessages(error.issues) });
 		if (code === 'VALIDATION' && error.type !== 'response')
 			return status(400, { code: 'error_invalid', fields: fieldMessages(error.all) });
-		if (error instanceof ConflictError) return status(409, { code: 'error_conflict' });
+		if (error instanceof ConflictError) return status(409, { code: error.code });
 		if (error instanceof UnauthorizedError) return status(401, { code: error.code });
 		if (error instanceof TooManyRequestsError)
 			return status(429, { code: 'error_try_again_later' });

@@ -48,6 +48,20 @@ export async function findRegistration(actor: Actor, id: string, tx?: Tx) {
 	return row;
 }
 
+type Decision = {
+	status: 'approved' | 'declined';
+	decidedByPersonId: string;
+	householdId?: string;
+	declineReason?: string;
+};
+
+export function markDecided(tx: Tx, id: string, decision: Decision) {
+	return tx
+		.update(registrations)
+		.set({ ...decision, decidedAt: new Date() })
+		.where(eq(registrations.id, id));
+}
+
 type Pair = { identityType: 'nik' | 'passport'; identityNumber: string };
 
 export function findByIdentity(pairs: Pair[], tx?: Tx) {

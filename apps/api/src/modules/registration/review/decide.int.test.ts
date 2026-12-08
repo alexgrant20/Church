@@ -1,0 +1,129 @@
+import { beforeEach, expect, spyOn, test } from 'bun:test';
+import { and, eq } from 'drizzle-orm';
+import { db } from '../../../db/client';
+import { accounts, auditLogs, emailOutbox, people, registrations } from '../../../db/schema';
+import { resetDb } from '../../../db/test-setup';
+import { ConflictError } from '../../../errors';
+import * as audit from '../../audit/record';
+import { daysAgo, seedHousehold, signIn } from '../../person/test-fixtures';
+import { member, registrant, submitFamily } from '../test-fixtures';
+import { approveRegistration, declineRegistration } from './decide-service';
+
+beforeEach(resetDb);
+
+test('approving a new family creates the household, people, accounts and notices', async () => {
+	const { actor, branchId } = await signIn();
+	const head = registrant();
+	const { id } = await submitFamily(actor, branchId, [head, member({ email: 'spouse@mail.id' })]);
+	const { householdId } = await approveRegistration(actor, id, { householdId: null });
+	const added = await db.select().from(people).where(eq(people.householdId, householdId));
+	expect(added).toHaveLength(2);
+	expect(added.every((p) => /^GRII-\d{6,}$/.test(p.memberId))).toBe(true);
+	expect(await db.$count(accounts)).toBe(3);
+	const [row] = await db.select().from(registrations).where(eq(registrations.id, id));
+	expect(row).toMatchObject({ status: 'approved', householdId, decidedByPersonId: actor.personId });
+	const outbox = await db.select().from(emailOutbox);
+	expect(outbox.map((m) => m.toEmail).sort()).toEqual(
+		[row.contactEmail, row.contactEmail, 'spouse@mail.id'].sort()
+	);
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'registration.approved'))).toBe(1);
+});
+
+test('a failure after the people are written leaves nothing behind', async () => {
+	const { actor, branchId } = await signIn();
+	const { id } = await submitFamily(actor, branchId, [registrant()]);
+	const before = await db.$count(people);
+	const real = audit.recordAudit;
+	using spy = spyOn(audit, 'recordAudit').mockImplementation(async (tx, entries) => {
+		if (!Array.isArray(entries) && entries.action === 'registration.approved')
+			throw new Error('boom');
+		return real(tx, entries);
+	});
+	await expect(approveRegistration(actor, id, { householdId: null })).rejects.toThrow('boom');
+	expect(spy).toHaveBeenCalled();
+	expect(await db.$count(people)).toBe(before);
+	expect(await db.$count(emailOutbox)).toBe(0);
+	const [row] = await db.select().from(registrations).where(eq(registrations.id, id));
+	expect(row.status).toBe('pending');
+});
+
+test('two approvals at once: one wins, one conflicts', async () => {
+	const { actor, branchId } = await signIn();
+	const { id } = await submitFamily(actor, branchId, [registrant()]);
+	const results = await Promise.allSettled([
+		approveRegistration(actor, id, { householdId: null }),
+		approveRegistration(actor, id, { householdId: null })
+	]);
+	expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'household.created'))).toBe(1);
+});
+
+test('same family adds only the new people and leaves matched records untouched', async () => {
+	const { actor, branchId } = await signIn();
+	const head = registrant({ fullName: 'Changed Name' });
+	const stored = await seedHousehold(branchId, [
+		{ householdRelation: 'head', identityType: 'nik', identityNumber: head.identityNumber }
+	]);
+	const baby = member({
+		birthDate: daysAgo(30),
+		householdRelation: 'child',
+		identityType: null,
+		identityNumber: null
+	});
+	const { id } = await submitFamily(actor, branchId, [head, baby]);
+	await approveRegistration(actor, id, { householdId: stored.id });
+	const rows = await db.select().from(people).where(eq(people.householdId, stored.id));
+	expect(rows).toHaveLength(2);
+	const kept = rows.find((p) => p.id === stored.people[0].id)!;
+	expect(kept.updatedAt).toEqual(stored.people[0].updatedAt);
+	expect(kept.fullName).toBe(stored.people[0].fullName);
+});
+
+test('a number that went live after the detail was read stops the approval', async () => {
+	const { actor, branchId } = await signIn();
+	const head = registrant();
+	const { id } = await submitFamily(actor, branchId, [head]);
+	await seedHousehold(branchId, [{ identityType: 'nik', identityNumber: head.identityNumber }]);
+	await expect(approveRegistration(actor, id, { householdId: null })).rejects.toMatchObject({
+		code: 'error_registration_changed'
+	});
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'household.created'))).toBe(0);
+});
+
+test('a taken email is dropped on approval', async () => {
+	const { actor, branchId } = await signIn();
+	await seedHousehold(branchId, [{ email: 'taken@mail.id' }]);
+	const { id } = await submitFamily(actor, branchId, [
+		registrant(),
+		member({ email: 'taken@mail.id' })
+	]);
+	const { householdId } = await approveRegistration(actor, id, { householdId: null });
+	const added = await db.select().from(people).where(eq(people.householdId, householdId));
+	expect(added.filter((p) => p.email === 'taken@mail.id')).toHaveLength(0);
+});
+
+test('declining needs a reason and mails it', async () => {
+	const { actor, branchId } = await signIn();
+	const { id } = await submitFamily(actor, branchId, [registrant()]);
+	await expect(declineRegistration(actor, id, { reason: '  ' })).rejects.toMatchObject({
+		issues: [expect.objectContaining({ message: 'error_required' })]
+	});
+	await declineRegistration(actor, id, { reason: 'Please register at your home branch.' });
+	const [mail] = await db.select().from(emailOutbox);
+	expect(mail.body).toContain('Please register at your home branch.');
+	const [row] = await db.select().from(registrations).where(eq(registrations.id, id));
+	expect(row).toMatchObject({
+		status: 'declined',
+		declineReason: 'Please register at your home branch.'
+	});
+	const logs = await db
+		.select()
+		.from(auditLogs)
+		.where(and(eq(auditLogs.action, 'registration.declined'), eq(auditLogs.entityId, id)));
+	expect(logs[0].diff).toMatchObject({
+		declineReason: { after: 'Please register at your home branch.' }
+	});
+	await expect(declineRegistration(actor, id, { reason: 'again' })).rejects.toBeInstanceOf(
+		ConflictError
+	);
+});

@@ -11,7 +11,7 @@ import { insertPeople, inTransaction } from '../repository';
 
 export { removeHousehold } from './removal-service';
 
-async function addMembers(
+export async function addMembers(
 	tx: Tx,
 	actor: Actor,
 	householdId: string,
@@ -34,20 +34,25 @@ async function addMembers(
 	return people;
 }
 
+export async function startHousehold(tx: Tx, actor: Actor, branchId: string) {
+	const household = await insertHousehold(tx, actor, branchId);
+	if (!household) throw new NotFoundError();
+	await recordAudit(tx, {
+		actorPersonId: actor.personId,
+		action: 'household.created',
+		entityType: 'household',
+		entityId: household.id,
+		branchId,
+		diff: {}
+	});
+	return household;
+}
+
 export async function createHousehold(actor: Actor, input: unknown) {
 	const { branchId, people } = householdInput.parse(input);
 	assertBranchInScope(actor, branchId);
 	return inTransaction(async (tx) => {
-		const household = await insertHousehold(tx, actor, branchId);
-		if (!household) throw new NotFoundError();
-		await recordAudit(tx, {
-			actorPersonId: actor.personId,
-			action: 'household.created',
-			entityType: 'household',
-			entityId: household.id,
-			branchId,
-			diff: {}
-		});
+		const household = await startHousehold(tx, actor, branchId);
 		return {
 			id: household.id,
 			people: await addMembers(tx, actor, household.id, branchId, people)
