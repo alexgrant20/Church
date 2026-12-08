@@ -25,16 +25,20 @@ _Avoid_: Non-member, visitor
 The permanent, printable code on a **Member**'s card, never reused or changed.
 _Avoid_: Member code, membership number
 
+**Identity Number**:
+A **Person**'s NIK or passport number, one per **Person**, used to recognise someone who is already in the register.
+_Avoid_: ID (alone), KTP number
+
 **Home Branch**:
 The one **Branch** a **Person** belongs to.
 
 **Adult**:
-A **Person** aged 17 or over.
+A **Person** aged 17 or over, who may edit the records of the members of their **Household** under 17.
 
 ## Families
 
 **Household**:
-The **Persons** who live together as one family unit; any **Adult** in it can act for the others.
+The **Persons** who live together as one family unit.
 _Avoid_: Family (when the unit of living together is meant), KK
 
 **Household Relation**:
@@ -48,17 +52,18 @@ _Avoid_: Family (when blood or marriage links are meant)
 ## Joining
 
 **Registration**:
-A **Household**'s submitted application to join, which becomes real **Persons** only when approved.
+A **Household**'s application to join, or to add a new **Person** to it, which becomes real **Persons** only when approved, or is declined with a reason.
 
 **Registrant**:
-The **Person** who fills in a **Registration** for their whole **Household**.
+The person who fills in a **Registration** for their whole **Household**; they become a **Person** only when it is approved.
 
 **Registration Link**:
 The one permanent link (and its QR code) per **Branch** through which **Registrations** are submitted.
 _Avoid_: Invitation, invite link
 
-**Consent**:
-An existing **Member**'s agreement to be linked when a **Registration** lists them again.
+**Login Request**:
+A **Member**'s request for a login when they have no email on record, approved by the branch admin.
+_Avoid_: Registration (for this)
 
 **Activation**:
 A **Person** proving their email or phone with a one-time code and setting a password, after approval.

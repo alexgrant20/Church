@@ -43,7 +43,7 @@ Built for one Reformed Evangelical church and its own branch structure, roles, a
 
 ## Phases
 
-Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs/` before it is built, and the next phase is decided only after the previous one is in use.
+Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs/` before it is built. Nothing is deployed until the whole application is finished (user, 2026-12-08), so phases follow each other without waiting for use.
 
 **Phase 0: staff record their branch's families.**
 
@@ -53,6 +53,14 @@ Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs
 - Staff list and search their branch's people, and open a person with their household and a history of changes from the audit log.
 - A `branch_admin` can remove a person or household (soft delete, audited).
 - Branch scoping, the audit log, and soft delete apply from the start.
+
+**Phase 1: families register themselves and log in.** Spec: `docs/specs/2026-12-08-phase-1-design.md`.
+
+- Each branch has one permanent Registration Link (QR code). A family registers itself; the registrant's email is verified with a code.
+- The branch admin approves or declines (with a reason, sent by email). Existing people are found by identity number (NIK or passport, required except for babies) and flagged, never merged automatically.
+- Approved people get a Member ID. Anyone with a login email activates a member login and signs in like staff.
+- Members see their household and edit their own record; adults also edit household members under 17. Adding a person goes through approval.
+- Addresses get country, province, and city (Indonesian dropdowns; free text abroad).
 
 **Not in phase 0:** self-registration and approval, Member IDs, member login and activation, the family tree and its view, export, life changes, the member directory, branch transfer, the `pastor` and `group_admin` roles, a global audit screen, WhatsApp, NIK, photos, the location tables, and UI languages other than English.
 
@@ -70,9 +78,10 @@ Confirmed by the user on 2026-10-26 and updated on 2026-12-06. Items marked _ope
    - Audit log stores only the fields that changed, with their before and after values. Unchanged fields are not logged.
    - Errors are logged too. A scheduled job deletes error logs older than one month.
 2. **Membership**
-   - People register themselves, one household at a time, through their branch's one permanent registration link (printed as a QR code). The branch admin approves each registration, sends it back with a reason to fix, or closes it as spam. Nobody can register without the link.
-   - The registrant adds their spouse and children. Each member has their own record and a permanent Member ID for their member card, given at approval. NIK is optional. Relatives who do not want to be members are kept only for the family tree.
-   - Family members activate their own login later with their email or phone and an OTP. Any adult (17 or over) in a household can act for anyone in it.
+   - People register themselves, one household at a time, through their branch's one permanent registration link (printed as a QR code). The branch admin approves each registration or declines it with a reason. Nobody can register without the link.
+   - Every person has an identity number (NIK or passport), required except for babies. It is how the admin recognises someone already in the register; matches are flagged, never merged automatically.
+   - Each member has their own record and a permanent Member ID for their member card, given at approval. Relatives who do not want to be members are kept only for the family tree (later).
+   - Members with an email activate their own login with a one-time code. A member without an email on record asks for a login through a Login Request. Every member edits their own record; adults (17 or over) also edit the records of household members under 17.
    - Branch transfers go through a request approved by the branch admins of both branches. A person moved by staff must acknowledge it.
    - The earlier design is in `docs/archive/specs/2026-10-27-membership-design.md`, for reference only.
    - Baptism, confirmation (sidi), and marriage are not part of Membership. _Open:_ they probably belong to the Events registration module.
