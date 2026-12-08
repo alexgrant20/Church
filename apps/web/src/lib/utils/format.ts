@@ -38,3 +38,18 @@ export function personValue(field: keyof PersonInput, value: string | null | und
 	}
 	return value;
 }
+
+const regions = new Intl.DisplayNames([locale], { type: 'region' });
+
+type Place = {
+	addressLine: string;
+	countryCode: string;
+	cityLabel?: string | null;
+	provinceLabel?: string | null;
+};
+
+export function formatAddress({ addressLine, countryCode, cityLabel, provinceLabel }: Place) {
+	return [addressLine, cityLabel, provinceLabel, regions.of(countryCode)]
+		.filter(Boolean)
+		.join(', ');
+}

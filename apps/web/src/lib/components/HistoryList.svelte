@@ -8,12 +8,13 @@
 	import InfiniteList from './InfiniteList.svelte';
 
 	let { id }: { id: string } = $props();
+	// Identity numbers are never stored in history, only that they changed.
 	const changes = z.record(
 		z.string(),
-		z.object({
-			before: z.string().nullable(),
-			after: z.string().nullable()
-		})
+		z.union([
+			z.object({ before: z.string().nullable(), after: z.string().nullable() }),
+			z.object({ changed: z.literal(true) })
+		])
 	);
 
 	function changeLines(actor: string, diff: unknown) {
@@ -21,6 +22,7 @@
 		return Object.entries(personLabels).flatMap(([key, label]) => {
 			const change = fields[key];
 			if (!change) return [];
+			if ('changed' in change) return [m.identity_changed({ actor })];
 			const field = key as keyof typeof personLabels;
 			return [
 				m.history_changed({

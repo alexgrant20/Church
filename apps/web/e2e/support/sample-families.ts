@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext } from '@playwright/test';
+import { jakarta, nik } from './identity';
 
-const address = { addressLine: 'Jl. Kemang Raya No. 12', city: 'Jakarta Selatan' };
+const address = { addressLine: 'Jl. Kemang Raya No. 12', ...jakarta };
 
 const families = [
 	[
@@ -41,7 +42,15 @@ export async function createSampleFamilies(request: APIRequestContext, branchId:
 	const created: { id: string; people: { id: string }[] }[] = [];
 	for (const people of families) {
 		const response = await request.post('/api/households', {
-			data: { branchId, people: people.map((person) => ({ ...address, ...person })) }
+			data: {
+				branchId,
+				people: people.map((person) => ({
+					...address,
+					...person,
+					identityType: 'nik',
+					identityNumber: nik()
+				}))
+			}
 		});
 		expect(response.ok()).toBe(true);
 		created.push(await response.json());

@@ -27,6 +27,8 @@
 	const actor = $derived(session.actor);
 	let personId = $state('');
 	let email = $state('');
+	// The login is the person's email, so one already on record cannot be changed here.
+	let emailOnRecord = $state(false);
 	let role = $state<GrantRoleInput['role']>('branch_admin');
 	let branch = $state<BranchChoice | null>(null);
 	let errors = $state<FieldErrors>({});
@@ -78,8 +80,16 @@
 	<fieldset disabled={busy} class="grid min-w-0 gap-4">
 		<PersonPicker
 			error={errors.personId}
-			onchange={(id) => {
+			onchange={async (id) => {
 				personId = id;
+				emailOnRecord = false;
+				if (id) {
+					const person = await call(api.people({ id }).get()).catch(() => null);
+					if (person?.email && personId === id) {
+						email = person.email;
+						emailOnRecord = true;
+					}
+				}
 				changed('personId');
 				delete errors.role;
 				if (errors.email === 'error_email_mismatch') delete errors.email;
@@ -92,6 +102,7 @@
 					type="email"
 					required
 					autocomplete="off"
+					readonly={emailOnRecord}
 					bind:value={email}
 					oninput={() => changed('email')}
 				/>

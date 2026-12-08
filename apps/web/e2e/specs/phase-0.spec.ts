@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { branchEmail, email, password } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
+import { fillJakarta } from '../support/identity';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
 let branchCookies: Awaited<ReturnType<typeof signIn>>;
@@ -24,8 +25,7 @@ async function fillPerson(page: Page, block: Locator, name: string, relation: st
 		await segments.nth(i).focus();
 		await segments.nth(i).pressSequentially(digits);
 	}
-	await block.getByLabel('Address', { exact: true }).fill('Jl. Darmo No. 5');
-	await block.getByLabel('City', { exact: true }).fill('Surabaya');
+	await fillJakarta(page, block);
 	await block.getByRole('combobox', { name: 'Household relation' }).click();
 	await page.getByRole('option', { name: relation, exact: true }).click();
 }
@@ -70,11 +70,13 @@ test.describe('as a branch admin', () => {
 		await expect(page.getByRole('heading', { name: 'Sari Kusuma', exact: true })).toBeVisible();
 
 		await page.getByRole('link', { name: 'Edit', exact: true }).click();
-		await page.getByLabel('City').fill('Sidoarjo');
+		await page.getByLabel('Address', { exact: true }).fill('Jl. Darmo No. 5');
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
-		await expect(page.getByRole('tabpanel').getByText('Sidoarjo')).toBeVisible();
+		await expect(page.getByRole('tabpanel').getByText(/Jl\. Darmo No\. 5/)).toBeVisible();
 		await page.getByRole('tab', { name: 'History' }).click();
-		await expect(page.getByText('Branch staff changed City: Surabaya → Sidoarjo')).toBeVisible();
+		await expect(
+			page.getByText('Branch staff changed Address: 1 Test Street → Jl. Darmo No. 5')
+		).toBeVisible();
 	});
 
 	test("gets not-found for another branch's person", async ({ page }) => {

@@ -2,6 +2,15 @@ import { countryCodes } from '@grii/shared';
 import { api, call } from '$lib/api/api';
 import type { SelectItem } from './search-select';
 
+export type Address = {
+	addressLine: string;
+	countryCode: string;
+	provinceCode?: string | null;
+	cityCode?: string | null;
+	provinceName?: string | null;
+	cityName?: string | null;
+};
+
 const asItems = (rows: { code: string; name: string }[]): SelectItem[] =>
 	rows.map(({ code, name }) => ({ value: code, label: name }));
 

@@ -15,18 +15,27 @@ await resetDb();
 const { db } = await import('../../../api/src/db/client');
 const { insertBranchFamilies, insertSeedStaff } =
 	await import('../../../api/scripts/seed-repository');
+const nikOf = (n: number) => ({
+	identityType: 'nik' as const,
+	identityNumber: '3171' + String(n).padStart(12, '0')
+});
 const passwordHash = await Bun.password.hash(password, 'argon2id');
 await db.transaction(async (tx) => {
-	const address = { addressLine: '1 Test Street', city: 'Jakarta' };
-	const branch = { ...address, timezone: 'Asia/Jakarta' };
-	const head = { ...address, birthDate: '1980-01-01', householdRelation: 'head' as const };
+	const branch = { addressLine: '1 Test Street', city: 'Jakarta', timezone: 'Asia/Jakarta' };
+	const head = {
+		addressLine: '1 Test Street',
+		provinceCode: '31',
+		cityCode: '31.71',
+		birthDate: '1980-01-01',
+		householdRelation: 'head' as const
+	};
 	const [person] = await insertBranchFamilies(tx, { ...branch, code: 'JKT', name: 'Test branch' }, [
-		[{ ...head, fullName: 'Test staff', sex: 'female' }]
+		[{ ...head, fullName: 'Test staff', sex: 'female', email, ...nikOf(1) }]
 	]);
 	const [admin] = await insertBranchFamilies(
 		tx,
 		{ ...branch, code: 'SBY', name: 'Second branch' },
-		[[{ ...head, fullName: 'Branch staff', sex: 'male' }]]
+		[[{ ...head, fullName: 'Branch staff', sex: 'male', email: branchEmail, ...nikOf(2) }]]
 	);
 	await insertSeedStaff(tx, [
 		{ personId: person.id, email, passwordHash, role: 'superadmin', branchId: null },

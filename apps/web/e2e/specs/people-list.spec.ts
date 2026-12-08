@@ -163,7 +163,7 @@ for (const { width, theme } of AUDIT_MATRIX) {
 		const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: longName }) });
 		const actions = row.getByRole('button', { name: 'Actions for ' + longName });
 		await expect(actions).toBeInViewport({ ratio: 1 });
-		await expect(row).toContainText('Serpong');
+		await expect(row).toContainText(width === 1280 ? 'Jakarta Pusat' : 'GRII-');
 		expect(await auditPage(page)).toEqual([]);
 		await page.screenshot({ path: test.info().outputPath('people.png') });
 		await actions.click();

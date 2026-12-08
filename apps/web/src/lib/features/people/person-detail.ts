@@ -18,6 +18,12 @@ export const personLabels = {
 	phone: m.phone,
 	email: m.email,
 	addressLine: m.address,
-	city: m.city,
+	identityType: m.identity_type,
+	identityNumber: m.identity_number,
+	countryCode: m.country,
+	provinceCode: m.province,
+	cityCode: m.city,
+	provinceName: m.province,
+	cityName: m.city,
 	householdRelation: m.household_relation
 } satisfies Record<keyof PersonInput, () => string>;

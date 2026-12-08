@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { branchEmail } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
+import { jakarta, nik } from '../support/identity';
 import { longName } from '../support/people-list-fixture';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
@@ -35,14 +36,26 @@ async function family(name: string) {
 		nickname: '2000-01-02',
 		birthDate: '1985-02-03',
 		addressLine: '12 Test Street',
-		city: 'Bogor'
+		...jakarta
 	};
 	const response = await admin.post('/api/households', {
 		data: {
 			branchId,
 			people: [
-				{ ...fields, fullName: name, householdRelation: 'head' },
-				{ ...fields, fullName: name + ' Jr', householdRelation: 'child' }
+				{
+					...fields,
+					fullName: name,
+					householdRelation: 'head',
+					identityType: 'nik',
+					identityNumber: nik()
+				},
+				{
+					...fields,
+					fullName: name + ' Jr',
+					householdRelation: 'child',
+					identityType: 'nik',
+					identityNumber: nik()
+				}
 			]
 		}
 	});
@@ -55,7 +68,7 @@ async function menu(page: Page, name: string, action: string) {
 	await page.getByRole('menuitem', { name: action, exact: true }).click();
 }
 
-test('editing the city records the actor, field and values in history', async ({ page }) => {
+test('editing the address records the actor, field and values in history', async ({ page }) => {
 	const name = 'History person';
 	const { people, id } = await family(name);
 	const url = '/people/' + people[0].id;
@@ -73,14 +86,16 @@ test('editing the city records the actor, field and values in history', async ({
 	);
 	await page.getByRole('link', { name: 'Back to person' }).click();
 	await page.getByRole('link', { name: 'Edit', exact: true }).click();
-	await expect(page.getByLabel('City')).toHaveValue('Bogor');
+	await expect(page.getByLabel('Address', { exact: true })).toHaveValue('12 Test Street');
 	await expect(page.getByLabel('Nickname (optional)')).toHaveValue('2000-01-02');
-	await page.getByLabel('City').fill('Bandung');
+	await page.getByLabel('Address', { exact: true }).fill('9 Bandung Road');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(url + '$'));
-	await expect(page.getByRole('tabpanel').getByText('Bandung')).toBeVisible();
+	await expect(page.getByRole('tabpanel').getByText(/9 Bandung Road/)).toBeVisible();
 	await page.getByRole('tab', { name: 'History' }).click();
-	await expect(page.getByText('Branch staff changed City: Bogor → Bandung')).toBeVisible();
+	await expect(
+		page.getByText('Branch staff changed Address: 12 Test Street → 9 Bandung Road')
+	).toBeVisible();
 	await expect(page.getByRole('tabpanel').locator('time').first()).toContainText(
 		/Today \d{2}:\d{2}/
 	);
@@ -91,17 +106,17 @@ test('a conflicting save preserves the draft until Reload is chosen', async ({ p
 	const url = '/people/' + people[0].id + '/edit';
 	const second = await context.newPage();
 	await Promise.all([page.goto(url), second.goto(url)]);
-	await page.getByLabel('City').fill('Depok');
-	await second.getByLabel('City').fill('Semarang');
+	await page.getByLabel('Address', { exact: true }).fill('Depok Street');
+	await second.getByLabel('Address', { exact: true }).fill('Semarang Street');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('tabpanel').getByText('Depok')).toBeVisible();
+	await expect(page.getByRole('tabpanel').getByText(/Depok Street/)).toBeVisible();
 	await second.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(second.getByRole('alert')).toHaveText(
 		'This person was changed by someone else. Reload to see the latest.'
 	);
-	await expect(second.getByLabel('City')).toHaveValue('Semarang');
+	await expect(second.getByLabel('Address', { exact: true })).toHaveValue('Semarang Street');
 	await second.getByRole('button', { name: 'Reload' }).click();
-	await expect(second.getByLabel('City')).toHaveValue('Depok');
+	await expect(second.getByLabel('Address', { exact: true })).toHaveValue('Depok Street');
 	await expect(second.getByRole('alert')).toHaveCount(0);
 });
 
@@ -110,7 +125,9 @@ test('history retries in its tab and loads older changes by cursor', async ({ pa
 	const url = '/people/' + people[0].id;
 	let { updatedAt } = await (await admin.get('/api' + url)).json();
 	for (let n = 0; n < 50; n++) {
-		const response = await admin.patch('/api' + url, { data: { city: 'City ' + n, updatedAt } });
+		const response = await admin.patch('/api' + url, {
+			data: { addressLine: 'Street ' + n, updatedAt }
+		});
 		expect(response.ok()).toBe(true);
 		updatedAt = (await response.json()).updatedAt;
 	}

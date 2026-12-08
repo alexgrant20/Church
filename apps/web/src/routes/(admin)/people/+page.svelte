@@ -21,6 +21,7 @@
 		...(phone.current
 			? []
 			: [
+					{ label: m.member_id() },
 					{ label: m.sex() },
 					{ label: m.birth_date() },
 					{ label: m.relation() },

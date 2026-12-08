@@ -5,7 +5,10 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import type { FieldErrors } from '$lib/utils/form';
 	import { personError, type PersonDraft } from '$lib/features/people/person-form';
+	import AddressFields from '../../components/AddressFields.svelte';
+	import type { Address } from '../../components/locations';
 	import DateField from '../../components/DateField.svelte';
+	import IdentityFields from '../../components/IdentityFields.svelte';
 	import Field from '../../components/Field.svelte';
 	import { Input } from '../../components/ui/input';
 	import { Label } from '../../components/ui/label';
@@ -26,9 +29,7 @@
 		fullName: { label: m.full_name, type: 'text', optional: false },
 		nickname: { label: m.nickname_optional, type: 'text', optional: true },
 		phone: { label: m.phone_optional, type: 'tel', optional: true },
-		email: { label: m.email_optional, type: 'email', optional: true },
-		addressLine: { label: m.address, type: 'text', optional: false },
-		city: { label: m.city, type: 'text', optional: false }
+		email: { label: m.email_optional, type: 'email', optional: true }
 	} as const;
 	const sexes = personInput.shape.sex.options;
 	const relations = personInput.shape.householdRelation.options.map((relation) => ({
@@ -41,6 +42,12 @@
 		const remaining = { ...errors };
 		delete remaining[field];
 		onchange({ ...value, [field]: next }, remaining);
+	}
+
+	function changeAddress(next: Address, cleared: (keyof Address)[]) {
+		const remaining = { ...errors };
+		for (const key of cleared) delete remaining[key];
+		onchange({ ...value, ...next }, remaining);
 	}
 
 	function validate(field: keyof PersonDraft) {
@@ -112,8 +119,16 @@
 	</div>
 	{@render textField('phone')}
 	{@render textField('email')}
-	{@render textField('addressLine')}
-	{@render textField('city')}
+	<IdentityFields
+		bind:type={() => value.identityType ?? null, (next) => change('identityType', next)}
+		bind:number={() => value.identityNumber ?? '', (next) => change('identityNumber', next)}
+		{errors}
+	/>
+	<AddressFields
+		value={{ ...value, countryCode: value.countryCode ?? 'ID' }}
+		{errors}
+		onchange={changeAddress}
+	/>
 	<Field label={m.household_relation()} id={id + '-relation'} error={errors.householdRelation}>
 		{#snippet children(props)}
 			<Select.Root

@@ -252,5 +252,18 @@
 	"load_locations_error": "Provinces and cities could not be loaded.",
 	"form_pieces": "Form pieces",
 	"staff_density": "Staff density",
-	"member_density": "Member density"
+	"member_density": "Member density",
+	"error_identity_unavailable": "This identity number cannot be used. Contact the church office.",
+	"error_email_unavailable": "This email cannot be used. Use another email or contact the church office.",
+	"error_duplicate_in_form": "This value is already used by another person in this form.",
+	"error_locked": "Ask your church office to change this.",
+	"error_one_head": "A household has exactly one head.",
+	"error_one_registrant": "Mark exactly one person as you.",
+	"error_registration_changed": "This registration changed. Reload to see the latest.",
+	"error_forbidden": "You cannot change this.",
+	"error_not_found": "This was not found.",
+	"error_conflict": "Someone else changed this. Reload to see the latest.",
+	"identity_changed": "{actor} changed the identity number",
+	"member_id": "Member ID",
+	"address_full": "{street}, {places}"
 }

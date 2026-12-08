@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import type { PersonInput } from '@grii/shared';
+import { jakarta, nik } from './identity';
 
 export const branchName = 'Gereja Reformed Injili Indonesia Serpong';
 export const longName = 'Adriana Margaretha Widjajakusuma Puspaningrum Soerjaningrati';
@@ -25,7 +26,9 @@ export async function seedPeople(request: APIRequestContext) {
 				nickname: i === 0 ? 'Budi' : null,
 				sex: i === 0 ? 'female' : 'male',
 				birthDate: '1990-01-02',
-				city: 'Serpong',
+				...jakarta,
+				identityType: 'nik',
+				identityNumber: nik(),
 				addressLine: '1 Test Street',
 				householdRelation: offset === 0 ? 'head' : 'other'
 			};

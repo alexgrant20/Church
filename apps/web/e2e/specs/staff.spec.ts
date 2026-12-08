@@ -26,7 +26,7 @@ async function openGrant(page: Page) {
 	return page.getByRole('dialog', { name: 'Grant role' });
 }
 
-test('a keyboard-picked person gains branch access and loses it with their last role', async ({
+test('a keyboard-picked person gains branch access and keeps only a member login without roles', async ({
 	page,
 	request
 }) => {
@@ -63,10 +63,10 @@ test('a keyboard-picked person gains branch access and loses it with their last 
 	await confirm.getByRole('button', { name: 'Remove role' }).click();
 	await expect(row).toHaveCount(0);
 	await expect(page.getByRole('row').filter({ hasText: branchEmail })).toBeVisible();
-	expect((await request.get('/api/auth/me')).status()).toBe(401);
-	const denied = await request.post('/api/auth/login', { data: { email, password } });
-	expect(denied.status()).toBe(401);
-	expect(await denied.json()).toMatchObject({ code: 'error_invalid_credentials' });
+	// The login stays as a member login; staff screens are closed to it.
+	const me = await request.get('/api/auth/me');
+	expect(await me.json()).toMatchObject({ roles: [] });
+	expect((await request.get('/api/people')).status()).toBe(403);
 });
 
 test('picker searches after 250ms and pages matching people on scroll', async ({ page }) => {
@@ -108,7 +108,7 @@ test('branch administrators see the not-found block without requesting staff', a
 	expect(loads).toBe(0);
 });
 
-test('grant validates the selected person, login email and existing role', async ({ page }) => {
+test('grant validates the selected person and existing role', async ({ page }) => {
 	const dialog = await openGrant(page);
 	const submit = dialog.getByRole('button', { name: 'Grant role' });
 	await submit.click();
@@ -117,14 +117,9 @@ test('grant validates the selected person, login email and existing role', async
 	await expect(picker).toHaveAccessibleDescription('Choose a person from the register.');
 	await picker.fill('Branch staff');
 	await page.getByRole('option', { name: /Branch staff/ }).click();
-	await dialog.getByLabel('Login email').fill('new-email@example.test');
+	await expect(dialog.getByLabel('Login email')).toHaveValue(branchEmail);
 	await dialog.getByRole('combobox', { name: 'Branch', exact: true }).click();
 	await page.getByRole('option', { name: 'Second branch' }).click();
-	await submit.click();
-	await expect(dialog.getByLabel('Login email')).toHaveAccessibleDescription(
-		'Use this person’s existing login email.'
-	);
-	await dialog.getByLabel('Login email').fill(branchEmail);
 	await submit.click();
 	await expect(dialog.getByRole('radiogroup')).toHaveAccessibleDescription(
 		'This person already holds this role.'
@@ -192,3 +187,13 @@ for (const { width, theme } of AUDIT_MATRIX) {
 			);
 	});
 }
+
+test('a person with an email on record grants with that email, read-only', async ({ page }) => {
+	const dialog = await openGrant(page);
+	await expect(dialog.getByRole('combobox', { name: 'Person', exact: true })).toBeFocused();
+	await page.keyboard.type('Branch staff');
+	await page.getByRole('option', { name: /Branch staff/ }).click();
+	const login = dialog.getByLabel('Login email');
+	await expect(login).toHaveValue(branchEmail);
+	await expect(login).toHaveAttribute('readonly', '');
+});

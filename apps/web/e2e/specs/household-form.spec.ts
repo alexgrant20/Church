@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { branchEmail } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
+import { fillJakarta, nik, pick } from '../support/identity';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
 type Cookies = Awaited<ReturnType<APIRequestContext['storageState']>>['cookies'];
@@ -28,7 +29,7 @@ test.beforeEach(async ({ context }) => {
 	await context.addCookies(branchCookies);
 });
 
-async function fillPerson(block: Locator, fullName: string, year = '1988') {
+async function fillPerson(block: Locator, fullName: string, year = '1988', number = nik()) {
 	await block.getByLabel('Full name', { exact: true }).fill(fullName);
 	await block.getByRole('radio', { name: 'Female', exact: true }).check();
 	const segments = block.getByRole('spinbutton');
@@ -36,8 +37,7 @@ async function fillPerson(block: Locator, fullName: string, year = '1988') {
 		await segments.nth(i).focus();
 		await segments.nth(i).pressSequentially(digits);
 	}
-	await block.getByLabel('Address', { exact: true }).fill('1 Test Street');
-	await block.getByLabel('City', { exact: true }).fill('Jakarta');
+	await fillJakarta(block.page(), block, number);
 }
 
 async function relation(page: Page, block: Locator, name: string) {
@@ -103,15 +103,19 @@ test('two people save together after correcting a second head and an indexed API
 		(route) =>
 			route.fulfill({
 				status: 422,
-				json: { code: 'error_invalid', fields: { 'people.1.city': 'error_required' } }
+				json: { code: 'error_invalid', fields: { 'people.1.cityCode': 'error_required' } }
 			}),
 		{ times: 1 }
 	);
 	await save.click();
-	await expect(second.getByLabel('City')).toBeFocused();
-	await expect(second.getByLabel('City')).toHaveAccessibleDescription('This field is required.');
-	await expect(first.getByLabel('City')).not.toHaveAttribute('aria-invalid', 'true');
-	await second.getByLabel('City').fill('Bogor');
+	const secondCity = second.getByRole('combobox', { name: 'City', exact: true });
+	await expect(secondCity).toBeFocused();
+	await expect(secondCity).toHaveAccessibleDescription('This field is required.');
+	await expect(first.getByRole('combobox', { name: 'City', exact: true })).not.toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
+	await pick(page, second, 'City', 'jakarta barat', 'Kota Administrasi Jakarta Barat');
 	const created = page.waitForResponse((r) => r.url().endsWith('/api/households') && r.ok());
 	await save.click();
 	const { people } = await (await created).json();
@@ -144,7 +148,9 @@ test('add person keeps the return link, maps a head conflict and saves the corre
 	await relation(page, main, 'Head');
 	const add = main.getByRole('button', { name: 'Add to household' });
 	await add.click();
-	await expect(main.getByRole('combobox')).toHaveAccessibleDescription(/already has a head/i);
+	await expect(
+		main.getByRole('combobox', { name: 'Household relation' })
+	).toHaveAccessibleDescription(/already has a head/i);
 	await relation(page, main, 'Child');
 	const created = page.waitForResponse(
 		(r) => r.url().endsWith('/people') && r.request().method() === 'POST' && r.ok()
@@ -193,3 +199,46 @@ for (const { width, theme } of AUDIT_MATRIX) {
 		}
 	});
 }
+
+test('a household with a NIK shows the Member ID and a masked number', async ({ page }) => {
+	await page.goto('/people/new');
+	const main = page.getByRole('main');
+	const number = nik();
+	await fillPerson(main, 'Nik Holder', '1988', number);
+	await relation(page, main, 'Head');
+	await main.getByRole('button', { name: 'Save household' }).click();
+	await expect(page.getByRole('heading', { name: 'Nik Holder' })).toBeVisible();
+	await expect(page.getByRole('main').getByText(/^GRII-\d{6}$/)).toBeVisible();
+	const masked = number.slice(0, 4) + '•'.repeat(8) + number.slice(-4);
+	await expect(page.getByText(masked)).toBeVisible();
+	await expect(page.getByText('1 Test Street, Kota Administrasi Jakarta Pusat')).toBeVisible();
+});
+
+test('an address moved to Singapore saves as a foreign address', async ({ page }) => {
+	await page.goto('/people/new');
+	const main = page.getByRole('main');
+	await fillPerson(main, 'Moving Abroad');
+	await relation(page, main, 'Head');
+	await pick(page, main, 'Country', 'singap', 'Singapore');
+	await expect(main.getByRole('combobox', { name: 'Province', exact: true })).toHaveCount(0);
+	await main.getByLabel('City', { exact: true }).fill('Singapore');
+	await main.getByRole('button', { name: 'Save household' }).click();
+	await expect(page.getByText('1 Test Street, Singapore, Singapore')).toBeVisible();
+});
+
+test('a NIK already in the register is explained under the field', async ({ page }) => {
+	const taken = nik();
+	await page.goto('/people/new');
+	const main = page.getByRole('main');
+	await fillPerson(main, 'First Owner', '1988', taken);
+	await relation(page, main, 'Head');
+	await main.getByRole('button', { name: 'Save household' }).click();
+	await expect(page).toHaveURL(/\/people\/[\w-]+$/);
+	await page.goto('/people/new');
+	await fillPerson(main, 'Second Owner', '1988', taken);
+	await relation(page, main, 'Head');
+	await main.getByRole('button', { name: 'Save household' }).click();
+	await expect(main.getByLabel('Identity number', { exact: true })).toHaveAccessibleDescription(
+		'This identity number cannot be used. Contact the church office.'
+	);
+});

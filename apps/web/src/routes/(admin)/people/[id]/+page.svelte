@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PersonInput } from '@grii/shared';
+	import { maskIdentity } from '@grii/shared';
 	import type { PageProps } from './$types';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import HistoryList from '$lib/components/HistoryList.svelte';
@@ -10,17 +10,44 @@
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { m } from '$lib/paraglide/messages.js';
-	import { personLabels } from '$lib/features/people/person-detail';
-	import { personValue } from '$lib/utils/format';
+	import type { PersonDetail } from '$lib/features/people/person-detail';
+	import { formatAddress, personValue } from '$lib/utils/format';
 
 	let { params }: PageProps = $props();
-	const sections = [
-		{
-			label: m.personal_details,
-			fields: ['fullName', 'nickname', 'sex', 'birthDate', 'householdRelation']
-		},
-		{ label: m.contact_details, fields: ['phone', 'email', 'addressLine', 'city'] }
-	] satisfies { label: () => string; fields: (keyof PersonInput)[] }[];
+	type Row = { label: () => string; value: string | null; mono?: boolean; numeric?: boolean };
+	function sections(person: PersonDetail): { label: () => string; rows: Row[] }[] {
+		const { identityType, identityNumber } = person;
+		return [
+			{
+				label: m.personal_details,
+				rows: [
+					{ label: m.full_name, value: person.fullName },
+					{ label: m.nickname, value: person.nickname },
+					{ label: m.sex, value: personValue('sex', person.sex) },
+					{ label: m.birth_date, value: personValue('birthDate', person.birthDate), numeric: true },
+					{
+						label: m.household_relation,
+						value: personValue('householdRelation', person.householdRelation)
+					},
+					{
+						label: m.identity_number,
+						value:
+							identityType && identityNumber ? maskIdentity(identityType, identityNumber) : null,
+						mono: true
+					}
+				]
+			},
+			{
+				label: m.contact_details,
+				rows: [
+					{ label: m.phone, value: person.phone },
+					{ label: m.email, value: person.email },
+					{ label: m.address, value: formatAddress(person) }
+				]
+			}
+		];
+	}
+	const skeleton = [6, 3];
 </script>
 
 <PersonRecord id={params.id}>
@@ -31,10 +58,10 @@
 			</div>
 			<Skeleton class="h-8 w-48 max-w-full" />
 			<div class="grid items-start gap-4 sm:grid-cols-2">
-				{#each sections as section (section.label)}
+				{#each skeleton as count, i (i)}
 					<div class="border-border grid gap-3 rounded-xl border p-4">
 						<Skeleton class="h-6 w-28" />
-						{#each section.fields as field (field)}
+						{#each { length: count }, j (j)}
 							<div class="grid gap-1">
 								<Skeleton class="h-3.5 w-16" /><Skeleton class="h-5 w-1/2" />
 							</div>
@@ -54,18 +81,19 @@
 			</Tabs.List>
 			<Tabs.Content value="profile">
 				<div class="grid grid-cols-6 items-start gap-4">
-					{#each sections as section (section.label)}
+					{#each sections(person) as section (section.label)}
 						<section class="border-border col-span-6 min-w-0 rounded-xl border p-4 sm:col-span-3">
 							<h2 class="text-base">{section.label()}</h2>
 							<dl class="mt-3 grid gap-3">
-								{#each section.fields as field (field)}
+								{#each section.rows as row (row.label)}
 									<div class="wrap-anywhere">
-										<dt class="text-muted text-xs">{personLabels[field]()}</dt>
+										<dt class="text-muted text-xs">{row.label()}</dt>
 										<dd
-											class:text-muted={!person[field]}
-											class:tabular-nums={field === 'birthDate'}
+											class:text-muted={!row.value}
+											class:tabular-nums={row.numeric || row.mono}
+											class:font-mono={row.mono && row.value}
 										>
-											{personValue(field, person[field])}
+											{row.value ?? m.missing_value()}
 										</dd>
 									</div>
 								{/each}

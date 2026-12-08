@@ -6,7 +6,18 @@ export type PersonDraft = Omit<PersonInput, 'sex' | 'householdRelation'> & {
 	householdRelation: PersonInput['householdRelation'] | '';
 };
 export function blankPerson(): PersonDraft {
-	return { fullName: '', sex: '', birthDate: '', addressLine: '', city: '', householdRelation: '' };
+	return {
+		fullName: '',
+		sex: '',
+		birthDate: '',
+		addressLine: '',
+		countryCode: 'ID',
+		provinceCode: null,
+		cityCode: null,
+		identityType: 'nik',
+		identityNumber: '',
+		householdRelation: ''
+	};
 }
 
 export function personError(field: string, code: string, value: PersonDraft) {

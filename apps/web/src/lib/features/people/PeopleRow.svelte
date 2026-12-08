@@ -25,6 +25,7 @@
 			{#if phone}<StatusPill tone="neutral" label={relation} />{/if}
 		</div>
 		{#if phone}
+			<small class="block font-mono tabular-nums">{person.memberId}</small>
 			<small
 				>{person.nickname
 					? m.person_summary_nickname({ nickname: person.nickname, sex, date, city: person.city })
@@ -41,6 +42,7 @@
 		{/if}
 	</Table.Cell>
 	{#if !phone}
+		<Table.Cell class="font-mono tabular-nums">{person.memberId}</Table.Cell>
 		<Table.Cell>{sex}</Table.Cell>
 		<Table.Cell><time datetime={person.birthDate}>{date}</time></Table.Cell>
 		<Table.Cell>{relation}</Table.Cell>

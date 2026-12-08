@@ -4,17 +4,9 @@
 	import Field from './Field.svelte';
 	import SearchSelect from './SearchSelect.svelte';
 	import { Input } from './ui/input';
-	import { countryItems, loadCities, loadProvinces } from './locations';
+	import { countryItems, loadCities, loadProvinces, type Address } from './locations';
 	import type { SelectItem } from './search-select';
 
-	export type Address = {
-		addressLine: string;
-		countryCode: string;
-		provinceCode?: string | null;
-		cityCode?: string | null;
-		provinceName?: string | null;
-		cityName?: string | null;
-	};
 	type Errors = Partial<Record<keyof Address, string>>;
 
 	const id = $props.id();

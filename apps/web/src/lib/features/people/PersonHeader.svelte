@@ -4,7 +4,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { api, ApiError, call } from '$lib/api/api';
+	import { isBaby } from '@grii/shared';
 	import { formatBirthDate } from '$lib/utils/format';
+	import StatusPill from '../../components/StatusPill.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import type { PersonDetail } from '$lib/features/people/person-detail';
@@ -59,6 +61,12 @@
 <header class="border-border flex items-start justify-between gap-3 rounded-xl border p-4">
 	<div class="min-w-0 wrap-anywhere">
 		<h1 class="text-lg font-semibold">{person.fullName}</h1>
+		<p class="flex flex-wrap items-center gap-2">
+			<span class="font-mono tabular-nums">{person.memberId}</span>
+			{#if !person.identityNumber && !isBaby(person.birthDate)}
+				<StatusPill label={m.no_identity_number()} tone="warning" />
+			{/if}
+		</p>
 		<p class="text-muted mt-1 tabular-nums">
 			{m.person_meta({
 				relation: m[person.householdRelation](),

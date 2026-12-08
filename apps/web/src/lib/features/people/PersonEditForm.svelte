@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { personInput } from '@grii/shared';
+	import { personUpdateInput } from '@grii/shared';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -53,11 +53,11 @@
 		event.preventDefault();
 		if (busy || conflict) return;
 		message = '';
-		const parsed = personInput.safeParse(draft);
+		const parsed = personUpdateInput.safeParse({ ...draft, updatedAt: version });
 		if (!parsed.success) return showErrors(issueFields(parsed.error));
 		busy = true;
 		try {
-			await call(api.people({ id: person.id }).patch({ ...parsed.data, updatedAt: version }));
+			await call(api.people({ id: person.id }).patch(parsed.data));
 		} catch (cause) {
 			busy = false;
 			if (cause instanceof ApiError && cause.status === 409) conflict = true;
