@@ -1,22 +1,29 @@
 import type { PersonInput } from '@grii/shared';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { db, type Tx } from '../../db/client';
-import { branches, people } from '../../db/schema';
+import { branches, cities, people, provinces } from '../../db/schema';
 import { ValidationError } from '../../errors';
 import type { Actor } from '../scope/actor';
 import { assertBranchInScope, getAccessibleBranchIds } from '../scope/scope';
 
 const personFields = {
 	id: people.id,
+	memberId: people.memberId,
 	fullName: people.fullName,
 	nickname: people.nickname,
 	sex: people.sex,
 	birthDate: people.birthDate,
 	phone: people.phone,
 	email: people.email,
+	identityType: people.identityType,
+	identityNumber: people.identityNumber,
 	addressLine: people.addressLine,
-	city: people.city,
+	countryCode: people.countryCode,
+	provinceCode: people.provinceCode,
+	cityCode: people.cityCode,
+	provinceName: people.provinceName,
+	cityName: people.cityName,
 	householdRelation: people.householdRelation,
 	householdId: people.householdId,
 	homeBranchId: people.homeBranchId,
@@ -31,6 +38,13 @@ export function livePeople(actor: Actor) {
 	);
 }
 
+const uniqueFieldErrors: Record<string, Record<string, string>> = {
+	people_one_head_per_household: { householdRelation: 'error_head_exists' },
+	// The reply never names the person who holds the number.
+	people_identity_live: { identityNumber: 'error_identity_unavailable' },
+	people_email_live: { email: 'error_email_taken' }
+};
+
 export async function inTransaction<T>(work: (tx: Tx) => Promise<T>) {
 	try {
 		return await db.transaction(work);
@@ -39,9 +53,9 @@ export async function inTransaction<T>(work: (tx: Tx) => Promise<T>) {
 		if (
 			cause instanceof postgres.PostgresError &&
 			cause.code === '23505' &&
-			cause.constraint_name === 'people_one_head_per_household'
+			cause.constraint_name in uniqueFieldErrors
 		) {
-			throw new ValidationError({ householdRelation: 'error_head_exists' });
+			throw new ValidationError(uniqueFieldErrors[cause.constraint_name]);
 		}
 		throw error;
 	}
@@ -49,9 +63,16 @@ export async function inTransaction<T>(work: (tx: Tx) => Promise<T>) {
 
 export async function findPerson(actor: Actor, id: string, tx?: Tx) {
 	const query = (tx ?? db)
-		.select({ ...personFields, branchName: branches.name })
+		.select({
+			...personFields,
+			branchName: branches.name,
+			cityLabel: sql<string>`coalesce(${cities.name}, ${people.cityName})`,
+			provinceLabel: sql<string | null>`coalesce(${provinces.name}, ${people.provinceName})`
+		})
 		.from(people)
 		.innerJoin(branches, eq(branches.id, people.homeBranchId))
+		.leftJoin(cities, eq(cities.code, people.cityCode))
+		.leftJoin(provinces, eq(provinces.code, people.provinceCode))
 		.where(and(eq(people.id, id), livePeople(actor)));
 	const [row] = await (tx ? query.for('no key update', { of: people }) : query);
 	return row;

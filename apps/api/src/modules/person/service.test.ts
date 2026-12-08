@@ -5,7 +5,7 @@ import { ForbiddenError, NotFoundError } from '../../errors';
 import type { Actor } from '../scope/actor';
 import { addPerson, createHousehold, removeHousehold } from './household/household-service';
 import { getPerson, listPeople, personHistory, removePerson, updatePerson } from './service';
-import { fields } from './test-fixtures';
+import { fields, newPerson } from './test-fixtures';
 
 const id = crypto.randomUUID();
 const actor: Actor = { personId: id, roles: [{ role: 'branch_admin', branchId: id }] };
@@ -39,7 +39,7 @@ test('the shared list schema rejects cursors with an invalid encoding or orderin
 test('person input normalizes contact fields and accepts the earliest allowed birth date', () => {
 	expect(
 		personInput.parse({
-			...fields,
+			...newPerson(),
 			phone: '081234567890',
 			email: ' Alex@Example.COM ',
 			birthDate: '1900-01-01'
@@ -60,7 +60,8 @@ test('editing validates the version and all supplied person fields', async () =>
 		{ fullName: 'a'.repeat(256) },
 		{ nickname: 'a'.repeat(101) },
 		{ addressLine: 'a'.repeat(501) },
-		{ city: 'a'.repeat(151) },
+		{ countryCode: 'SG', cityName: 'a'.repeat(151) },
+		{ identityType: 'nik', identityNumber: '123' },
 		{ sex: '' },
 		{ householdRelation: 'parent' }
 	]) {
@@ -75,7 +76,7 @@ test('household creation needs one to twenty people and a branch in scope', asyn
 		await expect(createHousehold(actor, { branchId: id, people })).rejects.toBeInstanceOf(ZodError);
 	}
 	await expect(
-		createHousehold(actor, { branchId: crypto.randomUUID(), people: [fields] })
+		createHousehold(actor, { branchId: crypto.randomUUID(), people: [newPerson()] })
 	).rejects.toBeInstanceOf(NotFoundError);
 });
 
@@ -86,7 +87,7 @@ test('services reject malformed identifiers and history cursors before querying'
 		() => personHistory(actor, id, 'abc'),
 		() => updatePerson(actor, 'abc', { updatedAt: new Date().toISOString() }),
 		() => removePerson(actor, 'abc'),
-		() => addPerson(actor, 'abc', fields),
+		() => addPerson(actor, 'abc', newPerson()),
 		() => removeHousehold(actor, 'abc'),
 		() => listPeople(actor, { branchId: 'abc' }),
 		() => listPeople(actor, { limit: 0 })

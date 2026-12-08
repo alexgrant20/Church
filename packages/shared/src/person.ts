@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { loginInput } from './auth';
 import { branchParams, branchUpdateInput } from './branch';
-
-const jakartaDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' });
+import { identityFields, jakartaToday, refineIdentity } from './identity';
+import { locationFields, refineLocation } from './location';
 
 const text = (max: number) =>
 	z
@@ -12,17 +12,14 @@ const text = (max: number) =>
 		.max(max, 'error_invalid')
 		.regex(/^[^\0]*$/, 'error_invalid');
 
-export const personInput = z.object(
+const personFields = z.object(
 	{
 		fullName: text(255),
 		nickname: text(100).nullish(),
 		sex: z.enum(['male', 'female'], 'error_invalid'),
 		birthDate: z.iso
 			.date('error_invalid')
-			.refine(
-				(date) => date >= '1900-01-01' && date <= jakartaDate.format(new Date()),
-				'error_invalid'
-			),
+			.refine((date) => date >= '1900-01-01' && date <= jakartaToday(), 'error_invalid'),
 		phone: z
 			.string('error_invalid')
 			.trim()
@@ -31,16 +28,47 @@ export const personInput = z.object(
 			.nullish(),
 		email: loginInput.shape.email.nullish(),
 		addressLine: text(500),
-		city: text(150),
+		...identityFields,
+		...locationFields,
 		householdRelation: z.enum(['head', 'spouse', 'child', 'other'], 'error_invalid')
 	},
 	'error_invalid'
 );
 
-export type PersonInput = z.output<typeof personInput>;
-export const personUpdateInput = personInput.partial().extend({
-	updatedAt: branchUpdateInput.shape.updatedAt
+export const personInput = personFields.superRefine((value, ctx) => {
+	refineIdentity(value, ctx, { required: true });
+	refineLocation(value, ctx);
 });
+
+export type PersonInput = z.output<typeof personInput>;
+
+const locationKeys = [
+	'countryCode',
+	'provinceCode',
+	'cityCode',
+	'provinceName',
+	'cityName'
+] as const;
+
+// A partial edit that touches the address sends all of it, so the shape rule sees the whole address.
+export const personUpdateInput = personFields
+	.extend({ countryCode: locationFields.countryCode.unwrap() })
+	.partial()
+	.extend({ updatedAt: branchUpdateInput.shape.updatedAt })
+	.superRefine((value, ctx) => {
+		refineIdentity(value, ctx, { required: false });
+		if (!locationKeys.some((key) => value[key] !== undefined)) return;
+		if (!value.countryCode) {
+			ctx.addIssue({ code: 'custom', path: ['countryCode'], message: 'error_required' });
+			return;
+		}
+		refineLocation(value, ctx);
+	})
+	.transform((value) => {
+		if (!value.countryCode) return value;
+		const { provinceCode = null, cityCode = null, provinceName = null, cityName = null } = value;
+		return { ...value, provinceCode, cityCode, provinceName, cityName };
+	});
 export const householdInput = z.object(
 	{
 		branchId: z.uuid('error_invalid'),

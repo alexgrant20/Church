@@ -3,6 +3,7 @@ import type { Tx } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
 import { createdDiff } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
+import { assertCitiesExist } from '../../location/service';
 import type { Actor } from '../../scope/actor';
 import { assertBranchInScope } from '../../scope/scope';
 import { insertHousehold, lockHousehold } from './household-repository';
@@ -17,6 +18,7 @@ async function addMembers(
 	branchId: string,
 	members: PersonInput[]
 ) {
+	await assertCitiesExist(tx, members);
 	const people = await insertPeople(tx, actor, branchId, householdId, members);
 	await recordAudit(
 		tx,

@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { cities, provinces } from '../../db/schema';
 
@@ -29,4 +29,11 @@ export async function findCity(tx: Tx, provinceCode: string, cityCode: string) {
 		.from(cities)
 		.where(and(eq(cities.code, cityCode), eq(cities.provinceCode, provinceCode)));
 	return row;
+}
+
+export function findCities(tx: Tx, codes: string[]) {
+	return tx
+		.select({ code: cities.code, provinceCode: cities.provinceCode })
+		.from(cities)
+		.where(inArray(cities.code, codes));
 }

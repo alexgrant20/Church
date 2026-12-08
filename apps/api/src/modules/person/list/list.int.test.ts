@@ -56,6 +56,7 @@ test('120 people page 50/50/20 with stable ordering across duplicate and Unicode
 			'fullName',
 			'householdRelation',
 			'id',
+			'memberId',
 			'nickname',
 			'sex'
 		]);

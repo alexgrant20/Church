@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '../../errors';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { listHistory } from '../audit/service';
+import { assertCitiesExist } from '../location/service';
 import type { Actor } from '../scope/actor';
 import { peoplePage } from './list/list-repository';
 import { findPerson, householdMembers, inTransaction, updatePersonFields } from './repository';
@@ -41,6 +42,7 @@ export async function updatePerson(actor: Actor, id: string, input: unknown) {
 		if (before.updatedAt.getTime() !== version.getTime()) throw new ConflictError();
 		const diff = diffChanges(before, fields);
 		if (!Object.keys(diff).length) return before;
+		await assertCitiesExist(tx, [fields]);
 		const person = await updatePersonFields(tx, actor, id, version, fields);
 		if (!person) throw new ConflictError();
 		await recordAudit(tx, {

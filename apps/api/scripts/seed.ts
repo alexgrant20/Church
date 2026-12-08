@@ -17,27 +17,47 @@ const { db } = await import('../src/db/client');
 const { inTransaction } = await import('../src/modules/branch/repository');
 const { insertBranchFamilies, insertSeedStaff } = await import('./seed-repository');
 
+let nikCount = 0;
 function person(
 	fullName: string,
 	sex: PersonInput['sex'],
 	birthDate: string,
-	householdRelation: PersonInput['householdRelation'] = 'head'
+	householdRelation: PersonInput['householdRelation'] = 'head',
+	email: string | null = null
 ) {
-	return { fullName, sex, birthDate, householdRelation };
+	nikCount += 1;
+	const identityNumber = '3174' + String(nikCount).padStart(12, '0');
+	return {
+		fullName,
+		sex,
+		birthDate,
+		householdRelation,
+		email,
+		identityType: 'nik' as const,
+		identityNumber
+	};
 }
 
-function family(city: string, addressLine: string, ...members: ReturnType<typeof person>[]) {
-	return members.map((member) => ({ ...member, city, addressLine }));
+const placeCodes = { jakarta: ['31', '31.71'], surabaya: ['35', '35.78'] } as const;
+
+function family(
+	city: keyof typeof placeCodes,
+	addressLine: string,
+	...members: ReturnType<typeof person>[]
+) {
+	const [provinceCode, cityCode] = placeCodes[city];
+	return members.map((member) => ({ ...member, provinceCode, cityCode, addressLine }));
 }
 
-const superadmin = person('Lydia Tan', 'female', '1981-04-12');
-const jakartaAdmin = person('Daniel Lim', 'male', '1987-09-24');
-const surabayaAdmin = person('Grace Santoso', 'female', '1983-06-17');
 const staff = [
-	{ member: superadmin, email: 'superadmin@example.test', role: 'superadmin' },
-	{ member: jakartaAdmin, email: 'jkt.admin@example.test', role: 'branch_admin' },
-	{ member: surabayaAdmin, email: 'sby.admin@example.test', role: 'branch_admin' }
+	{ email: 'superadmin@example.test', role: 'superadmin' },
+	{ email: 'jkt.admin@example.test', role: 'branch_admin' },
+	{ email: 'sby.admin@example.test', role: 'branch_admin' }
 ] as const;
+const superadmin = person('Lydia Tan', 'female', '1981-04-12', 'head', staff[0].email);
+const jakartaAdmin = person('Daniel Lim', 'male', '1987-09-24', 'head', staff[1].email);
+const surabayaAdmin = person('Grace Santoso', 'female', '1983-06-17', 'head', staff[2].email);
+const members = [superadmin, jakartaAdmin, surabayaAdmin];
 
 const jakarta = {
 	branch: {
@@ -49,13 +69,13 @@ const jakarta = {
 	},
 	families: [
 		family(
-			'Jakarta',
+			'jakarta',
 			'12 Park Road',
 			superadmin,
 			person('Clara Tan', 'female', '2013-07-06', 'child')
 		),
-		family('Jakarta', '18 Garden Lane', jakartaAdmin),
-		family('Jakarta', '9 Lake Road', person('Peter Wijaya', 'male', '1978-02-16'))
+		family('jakarta', '18 Garden Lane', jakartaAdmin),
+		family('jakarta', '9 Lake Road', person('Peter Wijaya', 'male', '1978-02-16'))
 	]
 };
 const surabaya = {
@@ -68,19 +88,20 @@ const surabaya = {
 	},
 	families: [
 		family(
-			'Surabaya',
+			'surabaya',
 			'11 Orchard Road',
 			surabayaAdmin,
 			person('James Santoso', 'male', '1982-10-08', 'spouse')
 		),
-		family('Surabaya', '7 River Lane', person('Ruth Chen', 'female', '1991-03-19')),
-		family('Surabaya', '20 Hill Road', person('David Halim', 'male', '1976-11-21'))
+		family('surabaya', '7 River Lane', person('Ruth Chen', 'female', '1991-03-19')),
+		family('surabaya', '20 Hill Road', person('David Halim', 'male', '1976-11-21'))
 	]
 };
 
 async function seed() {
 	const logins = await Promise.all(
-		staff.map(async ({ member, email, role }) => {
+		staff.map(async ({ email, role }, i) => {
+			const member = members[i];
 			const password = randomBytes(24).toString('base64url');
 			return {
 				fullName: member.fullName,

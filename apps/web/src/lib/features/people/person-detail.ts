@@ -1,11 +1,11 @@
-import { personParams, personUpdateInput, type PersonInput } from '@grii/shared';
+import { branchUpdateInput, personParams, type PersonInput } from '@grii/shared';
 import { api, ApiError, call } from '../../api/api';
 import { m } from '$lib/paraglide/messages.js';
 
 export async function getPerson(id: string) {
 	if (!personParams.safeParse({ id }).success) throw new ApiError(404, 'error_not_found');
 	const person = await call(api.people({ id }).get());
-	return { ...person, updatedAt: personUpdateInput.shape.updatedAt.parse(person.updatedAt) };
+	return { ...person, updatedAt: branchUpdateInput.shape.updatedAt.parse(person.updatedAt) };
 }
 
 export type PersonDetail = Awaited<ReturnType<typeof getPerson>>;

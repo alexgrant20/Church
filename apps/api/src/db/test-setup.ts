@@ -39,6 +39,7 @@ export async function resetDb() {
 			if targets is not null then
 				execute 'truncate table ' || targets || ' restart identity';
 			end if;
+			alter sequence member_id_seq restart;
 		end $$;
 	`);
 }

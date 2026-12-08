@@ -54,9 +54,8 @@ export async function insertSeedStaff(
 	const grants = staff.map((member) => grantRoleInput.parse(member));
 	const passwordSetAt = new Date();
 	await tx.insert(accounts).values(
-		grants.map(({ personId, email }, i) => ({
+		grants.map(({ personId }, i) => ({
 			personId,
-			email,
 			passwordHash: staff[i].passwordHash,
 			passwordSetAt
 		}))
@@ -69,8 +68,8 @@ export async function insertSeedStaff(
 		...roles.map(({ id, personId, role, branchId }) =>
 			seedAudit('staff.role_granted', 'role_assignment', id, branchId, { personId, role, branchId })
 		),
-		...grants.flatMap(({ personId, email, branchId }) => [
-			seedAudit('staff.role_granted', 'account', personId, branchId, { email, status: 'active' }),
+		...grants.flatMap(({ personId, branchId }) => [
+			seedAudit('account.created', 'account', personId, branchId, { status: 'active' }),
 			seedAudit('account.password_set', 'account', personId, null)
 		])
 	]);

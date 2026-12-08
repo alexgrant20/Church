@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import { auditLogs, households, people, roleAssignments } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
-import { fields, otherBranch, request, seedHousehold, signIn } from '../test-fixtures';
+import { fields, newPerson, otherBranch, request, seedHousehold, signIn } from '../test-fixtures';
 
 beforeEach(resetDb);
 
@@ -12,8 +12,8 @@ test('creating and extending a household inherits its branch and audits every cr
 	const created = await request('POST', 'households', cookie, {
 		branchId,
 		people: [
-			{ ...fields, phone: '08123456789', householdRelation: 'head' },
-			{ ...fields, fullName: 'Taylor' }
+			{ ...newPerson(), phone: '08123456789', householdRelation: 'head' },
+			{ ...newPerson(), fullName: 'Taylor' }
 		]
 	});
 	expect(created.ok).toBe(true);
@@ -26,7 +26,7 @@ test('creating and extending a household inherits its branch and audits every cr
 		homeBranchId: branchId
 	});
 	const added = await request('POST', 'households/' + household.id + '/people', cookie, {
-		...fields,
+		...newPerson(),
 		fullName: 'Sam',
 		homeBranchId: await otherBranch()
 	});
@@ -58,10 +58,10 @@ test('a second head on create, add or edit returns a field error and rolls back'
 		id,
 		people: [, other]
 	} = await seedHousehold(branchId, [{ householdRelation: 'head' }, {}]);
-	const head = { ...fields, householdRelation: 'head' };
+	const head = () => ({ ...newPerson(), householdRelation: 'head' });
 	for (const response of [
-		await request('POST', 'households', cookie, { branchId, people: [head, head] }),
-		await request('POST', 'households/' + id + '/people', cookie, head),
+		await request('POST', 'households', cookie, { branchId, people: [head(), head()] }),
+		await request('POST', 'households/' + id + '/people', cookie, head()),
 		await request('PATCH', 'people/' + other.id, cookie, {
 			householdRelation: 'head',
 			updatedAt: other.updatedAt
@@ -83,7 +83,7 @@ test('concurrent head additions create and audit exactly one head', async () => 
 	const { id } = await seedHousehold(branchId);
 	const addHead = (fullName: string) =>
 		request('POST', 'households/' + id + '/people', cookie, {
-			...fields,
+			...newPerson(),
 			fullName,
 			householdRelation: 'head'
 		});
@@ -128,7 +128,7 @@ test('removing a household soft deletes and audits only its live members and the
 	}
 	expect((await request('GET', 'people/' + members[0].id, cookie)).status).toBe(404);
 	expect(
-		(await request('POST', 'households/' + household.id + '/people', cookie, fields)).status
+		(await request('POST', 'households/' + household.id + '/people', cookie, newPerson())).status
 	).toBe(404);
 });
 

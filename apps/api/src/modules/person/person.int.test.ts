@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { auditLogs, people } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
-import { fields, otherBranch, request, seedHousehold, signIn } from './test-fixtures';
+import { fields, newPerson, otherBranch, request, seedHousehold, signIn } from './test-fixtures';
 
 beforeEach(resetDb);
 
@@ -17,8 +17,8 @@ test('every register endpoint requires a staff session', async () => {
 		await request('PATCH', 'people/' + id, '', edits),
 		await request('DELETE', 'people/' + id),
 		await request('DELETE', 'households/' + id),
-		await request('POST', 'households', '', { branchId: id, people: [fields] }),
-		await request('POST', 'households/' + id + '/people', '', fields)
+		await request('POST', 'households', '', { branchId: id, people: [newPerson()] }),
+		await request('POST', 'households/' + id + '/people', '', newPerson())
 	])
 		expect(response.status).toBe(401);
 });
@@ -32,11 +32,14 @@ test('another branch’s person and household are hidden on every endpoint', asy
 	for (const response of [
 		await request('GET', path, cookie),
 		await request('GET', path + '/history', cookie),
-		await request('PATCH', path, cookie, { city: 'Malang', updatedAt: person.updatedAt }),
+		await request('PATCH', path, cookie, {
+			addressLine: 'North Street',
+			updatedAt: person.updatedAt
+		}),
 		await request('DELETE', path, cookie),
 		await request('DELETE', 'households/' + household.id, cookie),
-		await request('POST', 'households/' + household.id + '/people', cookie, fields),
-		await request('POST', 'households', cookie, { branchId, people: [fields] }),
+		await request('POST', 'households/' + household.id + '/people', cookie, newPerson()),
+		await request('POST', 'households', cookie, { branchId, people: [newPerson()] }),
 		await request('GET', 'people/' + crypto.randomUUID() + '/history', cookie)
 	]) {
 		expect(response.status).toBe(404);
@@ -53,7 +56,7 @@ test('malformed UUIDs in paths and history cursors produce field-level 400 respo
 		await request('PATCH', 'people/abc', cookie, { updatedAt: new Date().toISOString() }),
 		await request('DELETE', 'people/abc', cookie),
 		await request('DELETE', 'households/abc', cookie),
-		await request('POST', 'households/abc/people', cookie, fields)
+		await request('POST', 'households/abc/people', cookie, newPerson())
 	]) {
 		expect(response.status).toBe(400);
 		expect(await response.json()).toMatchObject({ fields: { id: 'error_invalid' } });
@@ -98,16 +101,16 @@ test('concurrent edits save once, return 409 for the loser and audit only the ch
 		people: [person]
 	} = await seedHousehold(branchId);
 	const path = 'people/' + person.id;
-	const edit = (city: string) =>
-		request('PATCH', path, cookie, { city, updatedAt: person.updatedAt });
-	const responses = await Promise.all([edit('Bandung'), edit('Malang')]);
+	const edit = (addressLine: string) =>
+		request('PATCH', path, cookie, { addressLine, updatedAt: person.updatedAt });
+	const responses = await Promise.all([edit('North Street'), edit('South Street')]);
 	expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
 	expect(await responses.find((r) => !r.ok)!.json()).toEqual({ code: 'error_conflict' });
 	const saved = await responses.find((r) => r.ok)!.json();
 	const [stored] = await db.select().from(people).where(eq(people.id, person.id));
-	expect(stored.city).toBe(saved.city);
+	expect(stored.addressLine).toBe(saved.addressLine);
 	expect(stored.updatedAt.toISOString()).not.toBe(person.updatedAt.toISOString());
-	const diff = { city: { before: fields.city, after: saved.city } };
+	const diff = { addressLine: { before: fields.addressLine, after: saved.addressLine } };
 	const logs = await db.select().from(auditLogs);
 	expect(logs).toHaveLength(1);
 	expect(logs[0]).toMatchObject({
@@ -134,7 +137,7 @@ test('an empty or unchanged PATCH preserves the version, and a stale no-op confl
 	const edit = (body: unknown) => request('PATCH', 'people/' + person.id, cookie, body);
 	for (const body of [
 		{ updatedAt: person.updatedAt },
-		{ city: person.city, updatedAt: person.updatedAt }
+		{ addressLine: person.addressLine, updatedAt: person.updatedAt }
 	]) {
 		const response = await edit(body);
 		expect(response.status).toBe(200);

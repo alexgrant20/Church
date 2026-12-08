@@ -66,3 +66,20 @@ export async function seedHousehold(
 		.returning();
 	return { id: household.id, people: rows };
 }
+
+let nikCount = 0;
+export function nik() {
+	nikCount += 1;
+	return {
+		identityType: 'nik',
+		identityNumber: '3174' + String(nikCount).padStart(12, '0')
+	} as const;
+}
+
+export function daysAgo(days: number) {
+	return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function newPerson() {
+	return { ...fields, ...nik() };
+}

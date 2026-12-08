@@ -1,6 +1,6 @@
 import { and, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
-import { branches, people } from '../../../db/schema';
+import { branches, cities, people } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
 import { livePeople } from '../repository';
 
@@ -11,16 +11,18 @@ export async function peoplePage(actor: Actor, { q, branchId, cursor, limit }: P
 	const rows = await db
 		.select({
 			id: people.id,
+			memberId: people.memberId,
 			fullName: people.fullName,
 			nickname: people.nickname,
 			sex: people.sex,
 			birthDate: people.birthDate,
-			city: people.city,
+			city: sql<string>`coalesce(${cities.name}, ${people.cityName})`,
 			householdRelation: people.householdRelation,
 			branchName: branches.name
 		})
 		.from(people)
 		.innerJoin(branches, eq(branches.id, people.homeBranchId))
+		.leftJoin(cities, eq(cities.code, people.cityCode))
 		.where(
 			and(
 				livePeople(actor),
