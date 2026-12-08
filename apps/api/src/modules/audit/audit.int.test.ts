@@ -41,7 +41,8 @@ async function createStaff(branchId: string): Promise<Actor> {
 			sex: 'male',
 			birthDate: '1980-01-01',
 			addressLine: 'Main Street',
-			city: 'Jakarta',
+			provinceCode: '31',
+			cityCode: '31.71',
 			homeBranchId: branchId,
 			householdId: household.id,
 			householdRelation: 'head'

@@ -10,7 +10,9 @@ export const fields = {
 	sex: 'male',
 	birthDate: '1980-02-29',
 	addressLine: 'Main Street',
-	city: 'Jakarta',
+	countryCode: 'ID',
+	provinceCode: '31',
+	cityCode: '31.71',
 	householdRelation: 'other'
 } as const;
 

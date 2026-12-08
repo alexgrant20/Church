@@ -1,0 +1,49 @@
+import { z } from 'zod';
+
+const jakartaDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' });
+
+export function jakartaToday(now = new Date()) {
+	return jakartaDate.format(now);
+}
+
+export const identityFields = {
+	identityType: z.enum(['nik', 'passport'], 'error_invalid').nullish(),
+	identityNumber: z
+		.string('error_invalid')
+		.transform((value) => value.replace(/\s+/g, '').toUpperCase() || null)
+		.nullish()
+};
+
+const formats = { nik: /^\d{16}$/, passport: /^[A-Z0-9]{6,20}$/ };
+
+export function isBaby(birthDate: string, today = jakartaToday()) {
+	const yearAgo = String(Number(today.slice(0, 4)) - 1).padStart(4, '0') + today.slice(4);
+	return birthDate > yearAgo;
+}
+
+type IdentityValue = {
+	identityType?: 'nik' | 'passport' | null;
+	identityNumber?: string | null;
+	birthDate?: string;
+};
+
+export function refineIdentity(
+	value: IdentityValue,
+	ctx: z.RefinementCtx,
+	{ required }: { required: boolean }
+) {
+	const fail = (field: 'identityType' | 'identityNumber', message: string) =>
+		ctx.addIssue({ code: 'custom', path: [field], message });
+	const { identityType: type, identityNumber: number } = value;
+	if (number && !type) return fail('identityType', 'error_required');
+	if (type && !number) return fail('identityNumber', 'error_required');
+	if (type && number && !formats[type].test(number)) return fail('identityNumber', 'error_invalid');
+	if (!number && required && value.birthDate && !isBaby(value.birthDate)) {
+		fail('identityNumber', 'error_required');
+	}
+}
+
+export function maskIdentity(type: 'nik' | 'passport', number: string) {
+	const keep = type === 'nik' ? 4 : 2;
+	return number.slice(0, keep) + '•'.repeat(number.length - keep * 2) + number.slice(-keep);
+}

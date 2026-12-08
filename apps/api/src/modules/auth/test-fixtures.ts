@@ -26,7 +26,9 @@ export async function seedStaff() {
 			sex: 'male',
 			birthDate: '1980-01-01',
 			addressLine: 'Main Street',
-			city: 'Jakarta',
+			email,
+			provinceCode: '31',
+			cityCode: '31.71',
 			homeBranchId: branch.id,
 			householdId: household.id,
 			householdRelation: 'head'
@@ -34,7 +36,6 @@ export async function seedStaff() {
 		.returning({ id: people.id });
 	await db.insert(accounts).values({
 		personId: person.id,
-		email,
 		passwordHash: await passwordHash,
 		passwordSetAt: new Date()
 	});

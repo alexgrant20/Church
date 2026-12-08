@@ -45,10 +45,11 @@ test('staff pages contain people with all their live role ids and branch codes',
 	const firstRole = await (await grant()).json();
 	const east = await otherBranch();
 	const secondRole = await (await grant({ branchId: east })).json();
-	const { people: others } = await seedHousehold(branchId, [{}, { deletedAt: new Date() }]);
-	await db
-		.insert(accounts)
-		.values(others.map((p) => ({ personId: p.id, email: p.id + '@mail.com' })));
+	const { people: others } = await seedHousehold(branchId, [
+		{ email: 'one@mail.com' },
+		{ email: 'two@mail.com', deletedAt: new Date() }
+	]);
+	await db.insert(accounts).values(others.map((p) => ({ personId: p.id })));
 	await db.insert(roleAssignments).values(
 		others.map((p) => ({
 			personId: p.id,

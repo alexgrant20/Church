@@ -19,6 +19,17 @@ export function auditableEntries(fields: object): [string, unknown][] {
 	);
 }
 
+const identityKeys = ['identityType', 'identityNumber'];
+
+// Identity numbers are plain text in phase 1, so audit rows record only that they changed.
+function redactIdentity<T>(diff: Record<string, T>) {
+	if (!identityKeys.some((key) => key in diff)) return diff;
+	const rest = Object.fromEntries(
+		Object.entries(diff).filter(([key]) => !identityKeys.includes(key))
+	);
+	return { ...rest, identityNumber: { changed: true } };
+}
+
 export function diffChanges(before: Record<string, unknown>, after: Record<string, unknown>) {
 	const changes: Record<string, { before: unknown; after: unknown }> = {};
 	for (const [field, value] of auditableEntries(after)) {
@@ -26,11 +37,14 @@ export function diffChanges(before: Record<string, unknown>, after: Record<strin
 			changes[field] = { before: before[field], after: value };
 		}
 	}
-	return changes;
+	return redactIdentity(changes);
 }
 
-export function createdDiff(after: Record<string, unknown>): Record<string, { after: unknown }> {
-	return Object.fromEntries(
-		auditableEntries(after).map(([field, value]) => [field, { after: value }])
+export function createdDiff(after: Record<string, unknown>) {
+	const created = Object.fromEntries(
+		auditableEntries(after)
+			.filter(([field, value]) => !identityKeys.includes(field) || value !== null)
+			.map(([field, value]) => [field, { after: value }])
 	);
+	return redactIdentity(created);
 }

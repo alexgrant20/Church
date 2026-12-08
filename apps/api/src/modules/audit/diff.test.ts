@@ -47,3 +47,16 @@ test('create and update diffs omit bookkeeping timestamps and authentication sec
 		code: { after: 'JKT' }
 	});
 });
+
+test('identity number changes are recorded without their values', () => {
+	expect(diffChanges({ identityNumber: '1' }, { identityNumber: '2', phone: '+62811' })).toEqual({
+		identityNumber: { changed: true },
+		phone: { before: undefined, after: '+62811' }
+	});
+	expect(diffChanges({ identityType: 'nik' }, { identityType: 'passport' })).toEqual({
+		identityNumber: { changed: true }
+	});
+	expect(createdDiff({ identityType: 'nik', identityNumber: '3174010101010001' })).toEqual({
+		identityNumber: { changed: true }
+	});
+});
