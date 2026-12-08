@@ -60,3 +60,26 @@ test('the phone dialog saves the sample name and Escape dismisses its confirmati
 	await expect(confirmation).toBeHidden();
 	await expect(remove).toBeFocused();
 });
+
+test('the searchable select filters by any part of a name', async ({ page }) => {
+	const section = page.locator('#form-pieces');
+	await expect(section.getByRole('heading', { name: 'Form pieces' })).toBeVisible();
+	const city = section.getByRole('combobox', { name: 'City' }).first();
+	await city.fill('jakarta pusat');
+	await expect(page.getByRole('option', { name: 'Kota Administrasi Jakarta Pusat' })).toBeVisible();
+	await expect(page.getByRole('option', { name: 'Kota Bogor' })).toHaveCount(0);
+	await page.getByRole('option', { name: 'Kota Administrasi Jakarta Pusat' }).click();
+	await expect(city).toHaveValue('Kota Administrasi Jakarta Pusat');
+	await expect(section.getByRole('radio', { name: 'NIK' }).first()).toBeVisible();
+});
+
+test('form pieces fit a 360px phone at member density', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	const member = page.locator('#form-pieces .density-member');
+	await expect(member.getByRole('combobox', { name: 'City' })).toBeVisible();
+	const height = await member
+		.getByRole('textbox', { name: 'Identity number' })
+		.evaluate((input) => input.getBoundingClientRect().height);
+	expect(height).toBeGreaterThanOrEqual(48);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

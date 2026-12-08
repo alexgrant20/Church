@@ -9,6 +9,7 @@
 	import GuideControls from './GuideControls.svelte';
 	import GuideOverlays from './GuideOverlays.svelte';
 	import GuideData from './GuideData.svelte';
+	import GuideForms from './GuideForms.svelte';
 	import { previewLabels, type Preview } from './preview';
 	import './styleguide.css';
 
@@ -19,6 +20,7 @@
 		fields: m.fields,
 		'date-field': m.date_field,
 		select: m.select,
+		'form-pieces': m.form_pieces,
 		'radio-group': m.radio_group,
 		dialogs: m.dialogs,
 		sheet: m.sheet,
@@ -68,6 +70,7 @@
 		</div>
 		{#key preview}
 			<GuideControls {preview} {reset} />
+			<GuideForms {preview} {reset} />
 			<GuideOverlays {preview} {reset} />
 			<GuideData {preview} {reset} />
 		{/key}

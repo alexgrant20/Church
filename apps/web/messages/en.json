@@ -238,5 +238,19 @@
 	"status_unassigned": "Unassigned",
 	"view_fields": "View fields",
 	"sample_removed": "Sample person removed.",
-	"reset_example": "Reset example"
+	"reset_example": "Reset example",
+	"no_matches": "No matches.",
+	"identity_number": "Identity number",
+	"identity_type": "Identity document",
+	"nik": "NIK",
+	"passport": "Passport",
+	"no_identity_number": "No identity number",
+	"country": "Country",
+	"province": "Province",
+	"province_optional": "Province or state (optional)",
+	"choose_province_first": "Choose a province first.",
+	"load_locations_error": "Provinces and cities could not be loaded.",
+	"form_pieces": "Form pieces",
+	"staff_density": "Staff density",
+	"member_density": "Member density"
 }

@@ -118,3 +118,14 @@
 	outline: 2px solid var(--focus);
 	outline-offset: 2px;
 }
+
+/* Member and public screens: larger text and 48px controls for older users on phones. */
+.density-member {
+	font-size: 1.125rem;
+}
+.density-member small {
+	font-size: 0.9375rem;
+}
+.density-member :is(.ui-control, .ui-button) {
+	min-height: 3rem;
+}
