@@ -1,0 +1,56 @@
+import { isBaby, maskIdentity, personParams } from '@grii/shared';
+import type { Tx } from '../../db/client';
+import { NotFoundError } from '../../errors';
+import type { Actor } from '../scope/actor';
+import { canEditPerson, todayIn } from './access';
+import { findMyHousehold } from './repository';
+
+type Member = Awaited<ReturnType<typeof findMyHousehold>>[number];
+
+// The household as the actor sees it: each person with canEdit and a masked number.
+export async function loadMyHousehold(actor: Actor, tx?: Tx) {
+	const rows = await findMyHousehold(actor.personId, tx);
+	const self = rows.find((row) => row.id === actor.personId);
+	if (!self) throw new NotFoundError();
+	const today = todayIn(self.timezone);
+	const editor = { personId: self.id, birthDate: self.birthDate, householdId: self.householdId };
+	const people = rows.map((row) => ({
+		...row,
+		identityNumber: undefined,
+		timezone: undefined,
+		identityMasked: masked(row),
+		missingIdentity: !row.identityNumber && !isBaby(row.birthDate, today),
+		canEdit: canEditPerson(editor, row, today)
+	}));
+	return { self, today, people, stored: rows };
+}
+
+function masked({ identityType, identityNumber }: Member) {
+	return identityType && identityNumber ? maskIdentity(identityType, identityNumber) : null;
+}
+
+export async function getMyHousehold(actor: Actor) {
+	const { self, people } = await loadMyHousehold(actor);
+	return {
+		householdId: self.householdId,
+		people: people.map((p) => ({
+			id: p.id,
+			memberId: p.memberId,
+			fullName: p.fullName,
+			nickname: p.nickname,
+			birthDate: p.birthDate,
+			householdRelation: p.householdRelation,
+			identityMasked: p.identityMasked,
+			missingIdentity: p.missingIdentity,
+			canEdit: p.canEdit
+		}))
+	};
+}
+
+export async function getMyPerson(actor: Actor, id: string) {
+	personParams.parse({ id });
+	const { people } = await loadMyHousehold(actor);
+	const person = people.find((p) => p.id === id);
+	if (!person) throw new NotFoundError();
+	return person;
+}
