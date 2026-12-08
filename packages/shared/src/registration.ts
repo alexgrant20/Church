@@ -63,3 +63,14 @@ export const registrationInput = z
 	.superRefine(({ people }, ctx) => refineRegistrationPeople(people, ctx));
 
 export type RegistrationInput = z.output<typeof registrationInput>;
+
+export const registrationListQuery = z.object({
+	cursor: z.uuid('error_invalid').optional(),
+	branchId: z.uuid('error_invalid').optional(),
+	limit: z.coerce
+		.number('error_invalid')
+		.int('error_invalid')
+		.min(1, 'error_invalid')
+		.max(100, 'error_invalid')
+		.default(50)
+});

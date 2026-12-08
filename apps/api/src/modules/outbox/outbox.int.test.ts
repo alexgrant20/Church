@@ -12,9 +12,9 @@ const later = (minutes: number) => new Date(Date.now() + minutes * 60_000);
 test('a failed send stays pending and is sent on a later run', async () => {
 	await db.transaction((tx) => enqueueMail(tx, 'a@x.id', 'Hello', 'Body'));
 	{
-		using _log = spyOn(console, 'error').mockImplementation(() => {});
-		using _sent = spyOn(mail, 'sendMail').mockRejectedValue(new Error('SMTP said secret'));
+		using failing = spyOn(mail, 'sendMail').mockRejectedValue(new Error('SMTP said secret'));
 		expect(await deliverDue(new Date())).toEqual({ sent: 0, failed: 1 });
+		expect(failing).toHaveBeenCalledTimes(1);
 	}
 	const [row] = await db.select().from(emailOutbox);
 	expect(row).toMatchObject({ status: 'pending', attempts: 1, lastError: 'delivery failed' });

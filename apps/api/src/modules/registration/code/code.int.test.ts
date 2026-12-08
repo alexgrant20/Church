@@ -39,12 +39,13 @@ test('a taken email gets the same reply and no mail', async () => {
 });
 
 test('the eleventh code from one address within an hour is refused', async () => {
-	using _sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
 	for (let i = 0; i < 10; i++)
 		await requestEmailCode('registration', `p${i}@x.id`, '10.0.0.9', always);
 	await expect(
 		requestEmailCode('registration', 'p10@x.id', '10.0.0.9', always)
 	).rejects.toBeInstanceOf(TooManyRequestsError);
+	expect(sent).toHaveBeenCalledTimes(10);
 });
 
 test('a fourth code for one email in 15 minutes looks sent but never verifies', async () => {

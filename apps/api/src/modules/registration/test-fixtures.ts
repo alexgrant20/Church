@@ -44,3 +44,10 @@ export function member(extra: object = {}) {
 }
 
 export { db };
+
+let emailCount = 0;
+export async function submitFamily(actor: Actor, branchId: string, people: object[]) {
+	const { submitRegistration } = await import('./submit/service');
+	const challenge = await verifiedChallenge(`family${++emailCount}@mail.id`);
+	return submitRegistration(await linkToken(actor, branchId), challenge, { people }, nextIp());
+}
