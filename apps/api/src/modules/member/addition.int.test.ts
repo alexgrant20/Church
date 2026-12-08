@@ -1,0 +1,68 @@
+import { beforeEach, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { db } from '../../db/client';
+import { people, registrations } from '../../db/schema';
+import { resetDb } from '../../db/test-setup';
+import { ConflictError, ForbiddenError } from '../../errors';
+import { daysAgo, signIn } from '../person/test-fixtures';
+import { approveRegistration } from '../registration/review/decide-service';
+import { getRegistration, listRegistrations } from '../registration/review/service';
+import { requestAddition } from './addition-service';
+import { seedFamily } from './test-fixtures';
+
+beforeEach(resetDb);
+
+const newborn = {
+	fullName: 'Newborn',
+	sex: 'female',
+	birthDate: daysAgo(20),
+	addressLine: 'Main Street',
+	provinceCode: '31',
+	cityCode: '31.71',
+	householdRelation: 'child'
+};
+
+async function familyWithEmail(branchId: string) {
+	const family = await seedFamily(branchId);
+	await db
+		.update(people)
+		.set({ email: 'parent@mail.id' })
+		.where(eq(people.id, family.byName.Parent.id));
+	return family;
+}
+
+test('an adult adds a newborn; approval puts the baby in the household', async () => {
+	const { actor, branchId } = await signIn();
+	const { as, householdId } = await familyWithEmail(branchId);
+	await requestAddition(as('Parent'), newborn);
+	const { items } = await listRegistrations(actor, {});
+	expect(items).toMatchObject([{ kind: 'addition', registrantName: null, peopleCount: 1 }]);
+	const [row] = await db.select().from(registrations);
+	expect(row).toMatchObject({ targetHouseholdId: householdId, contactEmail: 'parent@mail.id' });
+	const detail = await getRegistration(actor, row.id);
+	expect(detail.householdId).toBe(householdId);
+	await approveRegistration(actor, row.id, { householdId });
+	const [baby] = await db.select().from(people).where(eq(people.fullName, 'Newborn'));
+	expect(baby).toMatchObject({ householdId, memberId: expect.stringMatching(/^GRII-/) });
+});
+
+test('members under 17 cannot add people', async () => {
+	const { branchId } = await signIn();
+	const { as } = await familyWithEmail(branchId);
+	await expect(requestAddition(as('Teen'), newborn)).rejects.toBeInstanceOf(ForbiddenError);
+});
+
+test('a second head in an addition cannot be approved', async () => {
+	const { actor, branchId } = await signIn();
+	const { as, householdId } = await familyWithEmail(branchId);
+	await requestAddition(as('Parent'), {
+		...newborn,
+		birthDate: daysAgo(20),
+		householdRelation: 'head'
+	});
+	const [row] = await db.select().from(registrations);
+	expect((await getRegistration(actor, row.id)).reason).toBe('head_conflict');
+	await expect(approveRegistration(actor, row.id, { householdId })).rejects.toBeInstanceOf(
+		ConflictError
+	);
+});

@@ -3,6 +3,8 @@ import { errorPlugin } from './http/error-plugin';
 import { authRoutes } from './modules/auth/routes';
 import { branchRoutes } from './modules/branch/routes';
 import { locationRoutes } from './modules/location/routes';
+import { loginRequestRoutes } from './modules/login-request/routes';
+import { memberRoutes } from './modules/member/routes';
 import { personRoutes } from './modules/person/routes';
 import { registerRoutes } from './modules/registration/public-routes';
 import { registrationRoutes } from './modules/registration/routes';
@@ -15,6 +17,8 @@ export function createApp() {
 		.use(authRoutes)
 		.use(branchRoutes)
 		.use(locationRoutes)
+		.use(loginRequestRoutes)
+		.use(memberRoutes)
 		.use(personRoutes)
 		.use(registerRoutes)
 		.use(registrationRoutes)

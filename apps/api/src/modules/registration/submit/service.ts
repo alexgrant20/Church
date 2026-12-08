@@ -39,3 +39,40 @@ export async function submitRegistration(
 		return registration;
 	});
 }
+
+type Addition = {
+	actorPersonId: string;
+	branchId: string;
+	householdId: string;
+	contactEmail: string;
+	person: object;
+};
+
+// A member asks to add one person to their own household; staff decide it in the same queue.
+export function submitAddition({
+	actorPersonId,
+	branchId,
+	householdId,
+	contactEmail,
+	person
+}: Addition) {
+	return inTransaction(async (tx) => {
+		const registration = await insertRegistration(tx, {
+			branchId,
+			kind: 'addition',
+			targetHouseholdId: householdId,
+			payload: { people: [{ ...person, isRegistrant: false }] },
+			contactEmail,
+			submittedByPersonId: actorPersonId
+		});
+		await recordAudit(tx, {
+			actorPersonId,
+			action: 'registration.submitted',
+			entityType: 'registration',
+			entityId: registration.id,
+			branchId,
+			diff: {}
+		});
+		return registration;
+	});
+}
