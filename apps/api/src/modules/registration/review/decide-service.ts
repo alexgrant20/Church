@@ -1,7 +1,7 @@
 import { approveInput, declineInput, personParams } from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
-import { ensureAccount } from '../../account/service';
+import { ensureAccount, inviteToSetPassword } from '../../account/service';
 import { diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
 import { enqueueMail } from '../../outbox/service';
@@ -80,15 +80,7 @@ async function notifyApproved(tx: Tx, contactEmail: string, added: { email: stri
 		'Your registration was approved',
 		'Your branch approved your registration. Welcome to the church register.'
 	);
-	for (const { email } of added) {
-		if (!email) continue;
-		await enqueueMail(
-			tx,
-			email,
-			'Set your password',
-			'An account was made for this email. Open the sign-in page, choose "Set or reset password" and enter this email to set your password.'
-		);
-	}
+	for (const { email } of added) if (email) await inviteToSetPassword(tx, email);
 }
 
 export async function declineRegistration(actor: Actor, id: string, input: unknown) {

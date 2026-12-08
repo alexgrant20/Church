@@ -1,6 +1,7 @@
 import type { Tx } from '../../db/client';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
+import { enqueueMail } from '../outbox/service';
 import { endAllSessions } from '../auth/session/session';
 import { findEmailOwner, insertAccount, suspendActive } from './repository';
 
@@ -18,6 +19,15 @@ export async function ensureAccount(tx: Tx, actorPersonId: string | null, person
 		branchId: person.homeBranchId,
 		diff: {}
 	});
+}
+
+export function inviteToSetPassword(tx: Tx, email: string) {
+	return enqueueMail(
+		tx,
+		email,
+		'Set your password',
+		'An account was made for this email. Open the sign-in page, choose "Set or reset password" and enter this email to set your password.'
+	);
 }
 
 export async function isEmailFree(email: string) {

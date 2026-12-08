@@ -6,3 +6,4 @@ export * from './role';
 export * from './audit';
 export * from './registration';
 export * from './outbox';
+export * from './login-request';

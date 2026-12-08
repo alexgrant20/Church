@@ -70,6 +70,15 @@ export const declineInput = z.object({
 	reason: z.string('error_required').trim().min(1, 'error_required').max(1000, 'error_invalid')
 });
 
+export const loginRequestInput = z.object({
+	memberId: z
+		.string('error_required')
+		.trim()
+		.toUpperCase()
+		.regex(/^GRII-\d{6,}$/, 'error_invalid'),
+	birthDate: z.iso.date('error_invalid')
+});
+
 export const registrationListQuery = z.object({
 	cursor: z.uuid('error_invalid').optional(),
 	branchId: z.uuid('error_invalid').optional(),
