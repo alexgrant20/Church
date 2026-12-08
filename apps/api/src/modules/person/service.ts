@@ -66,7 +66,7 @@ export async function updatePerson(actor: Actor, id: string, input: unknown) {
 	});
 }
 
-type EmailTarget = { id: string; homeBranchId: string };
+type EmailTarget = { id: string; homeBranchId: string; email?: string | null };
 
 export async function givePersonEmail(
 	tx: Tx,
@@ -81,6 +81,6 @@ export async function givePersonEmail(
 		entityType: 'person',
 		entityId: person.id,
 		branchId: person.homeBranchId,
-		diff: { email: { before: null, after: email } }
+		diff: { email: { before: person.email ?? null, after: email } }
 	});
 }

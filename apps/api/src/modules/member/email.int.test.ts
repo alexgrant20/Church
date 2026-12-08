@@ -1,0 +1,80 @@
+import { beforeEach, expect, spyOn, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { db } from '../../db/client';
+import { accounts, people } from '../../db/schema';
+import { resetDb } from '../../db/test-setup';
+import { UnauthorizedError, ValidationError } from '../../errors';
+import * as mail from '../mail/send';
+import { seedHousehold, signIn } from '../person/test-fixtures';
+import { nextIp } from '../registration/test-fixtures';
+import { confirmEmailChange, requestEmailChange } from './email-service';
+import { seedFamily } from './test-fixtures';
+
+beforeEach(resetDb);
+
+async function ask(
+	actor: Parameters<typeof requestEmailChange>[0],
+	personId: string,
+	email: string
+) {
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	const { challengeToken } = await requestEmailChange(actor, personId, email, nextIp());
+	return {
+		challengeToken,
+		sent: sent.mock.calls,
+		code: sent.mock.lastCall?.[2].match(/\b\d{6}\b/)?.[0] ?? ''
+	};
+}
+
+test('a parent sets a child email with a code sent to that address', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	const { challengeToken, sent, code } = await ask(as('Parent'), byName.Child.id, 'Child@Mail.id');
+	expect(sent.map((call) => call[0])).toEqual(['child@mail.id']);
+	await confirmEmailChange(as('Parent'), byName.Child.id, challengeToken, code);
+	const [child] = await db.select().from(people).where(eq(people.id, byName.Child.id));
+	expect(child.email).toBe('child@mail.id');
+	expect(await db.$count(accounts, eq(accounts.personId, child.id))).toBe(1);
+});
+
+test('a taken address is refused at once, with no code', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	await seedHousehold(branchId, [{ email: 'taken@mail.id' }]);
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	await expect(
+		requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', nextIp())
+	).rejects.toMatchObject({
+		fields: { email: 'error_email_unavailable' }
+	});
+	expect(sent).not.toHaveBeenCalled();
+});
+
+test('a code for one person does not set another person', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	const { challengeToken, code } = await ask(as('Parent'), byName.Child.id, 'kid@mail.id');
+	await expect(
+		confirmEmailChange(as('Parent'), byName.Toddler.id, challengeToken, code)
+	).rejects.toBeInstanceOf(UnauthorizedError);
+});
+
+test('an address taken between request and confirm is refused', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	const { challengeToken, code } = await ask(as('Parent'), byName.Child.id, 'race@mail.id');
+	await seedHousehold(branchId, [{ email: 'race@mail.id' }]);
+	const result = confirmEmailChange(as('Parent'), byName.Child.id, challengeToken, code);
+	await expect(result).rejects.toBeInstanceOf(ValidationError);
+	await expect(result).rejects.toMatchObject({ fields: { email: 'error_email_unavailable' } });
+});
+
+test('a child cannot change a parent email', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	await expect(
+		requestEmailChange(as('Child'), byName.Parent.id, 'p@mail.id', nextIp())
+	).rejects.toMatchObject({
+		constructor: { name: 'ForbiddenError' }
+	});
+});
