@@ -99,7 +99,7 @@ Staff see and change only their own branch's data. `getAccessibleBranchIds(actor
 - Uniqueness rules are DB constraints (unique indexes), not check-then-insert code.
 - Postgres uses snake_case and TypeScript uses camelCase. Drizzle maps them; never map by hand.
 - Primary keys are UUID v7 (`uuidv7()`, Postgres 18).
-- **Soft delete only.** Church data is never deleted: set `deleted_at`, filter `deleted_at is null` by default, and make unique indexes partial `where deleted_at is null`. Only `sessions`, `otp_codes`, and `login_throttles` are hard-deleted.
+- **Soft delete only.** Church data is never deleted: set `deleted_at`, filter `deleted_at is null` by default, and make unique indexes partial `where deleted_at is null`. Only `sessions`, `otp_codes`, `login_throttles`, `email_codes`, `ip_throttles`, and sent `email_outbox` rows older than 30 days are hard-deleted.
 
 ## Audit log
 

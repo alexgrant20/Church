@@ -207,3 +207,27 @@ test('Drizzle refreshes updatedAt for each table that tracks edits', async () =>
 	]);
 	for (const [row] of updates) expect(row.updatedAt.getTime()).toBeGreaterThan(previous.getTime());
 });
+
+test('a branch has one live registration link', async () => {
+	const household = await createHousehold();
+	const personId = await insertPersonId(household, 'head');
+	const link = (token: string) => sql`
+		insert into registration_links (branch_id, token, created_by_person_id)
+		values (${household.branchId}, ${token}, ${personId})
+	`;
+	await link('first');
+	await expect(link('second')).rejects.toMatchObject({
+		code: '23505',
+		constraint_name: 'registration_links_live_branch'
+	});
+	await sql`update registration_links set revoked_at = now()`;
+	await link('second');
+});
+
+test('an addition registration names its household', async () => {
+	const { branchId } = await createHousehold();
+	await expect(sql`
+		insert into registrations (branch_id, kind, payload, contact_email)
+		values (${branchId}, 'addition', '{}', 'a@x.id')
+	`).rejects.toMatchObject({ code: '23514', constraint_name: 'registrations_target_for_addition' });
+});
