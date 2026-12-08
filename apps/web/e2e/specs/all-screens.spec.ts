@@ -7,6 +7,7 @@ let mail: Awaited<ReturnType<typeof startAuthApi>>;
 let cookies: Awaited<ReturnType<typeof signIn>>;
 let routes: string[];
 let personPath: string;
+let memberRoutes: string[];
 
 test.beforeAll(async ({ request }) => {
 	mail = await startAuthApi();
@@ -25,6 +26,18 @@ test.beforeAll(async ({ request }) => {
 		'/branches/new',
 		'/branches/' + branchId,
 		'/staff'
+	];
+	// Staff are people too, so their own household opens every member screen.
+	const self = (await (await request.get('/api/auth/me')).json()).personId;
+	const link = await request.get(`/api/branches/${branchId}/registration-link`);
+	memberRoutes = [
+		'/me',
+		'/me/people/' + self,
+		'/me/people/' + self + '/edit',
+		'/me/people/' + self + '/email',
+		'/me/add',
+		'/register/' + (await link.json()).token,
+		'/login-request'
 	];
 });
 test.afterAll(async () => mail?.close());
@@ -91,5 +104,27 @@ test('screenshots of the people screens', async ({ page }) => {
 			await open(page, path);
 			await page.screenshot({ path: `e2e/screens/${name}-${width}-${theme}.png`, fullPage: true });
 		}
+	}
+});
+
+for (const { theme, width } of [...AUDIT_MATRIX, { theme: 'light', width: 390 }] as const) {
+	test(`every member screen passes the style audit at ${width}px in ${theme} mode`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme: theme });
+		await page.setViewportSize({ width, height: 812 });
+		for (const path of memberRoutes) {
+			await open(page, path);
+			expect(await auditPage(page), path).toEqual([]);
+		}
+	});
+}
+
+test('every member screen reflows at 360px with 200% text size', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 812 });
+	for (const path of memberRoutes) {
+		await open(page, path);
+		await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+		expect(await page.evaluate(overflowing), path).toEqual([]);
 	}
 });

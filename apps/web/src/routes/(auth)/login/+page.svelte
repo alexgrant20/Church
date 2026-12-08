@@ -27,5 +27,8 @@
 	action={m.continue_action()}
 	{submit}
 >
-	{#snippet links()}<TextLink href="/password">{m.set_or_reset_password()}</TextLink>{/snippet}
+	{#snippet links()}
+		<TextLink href="/password">{m.set_or_reset_password()}</TextLink>
+		<TextLink href="/login-request">{m.no_email_request_login()}</TextLink>
+	{/snippet}
 </AuthForm>

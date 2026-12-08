@@ -345,5 +345,12 @@
 	"change_email": "Change email",
 	"email_saved": "Email saved. You can now sign in with it.",
 	"send_for_approval": "Send for approval",
-	"addition_sent": "Sent for approval. Your branch will review it."
+	"addition_sent": "Sent for approval. Your branch will review it.",
+	"request_login": "Request a login",
+	"request_login_details": "Your Member ID and birth date",
+	"send_request": "Send request",
+	"request_sent_title": "Request sent",
+	"login_request_sent": "Your request was sent. Your branch will reply by email.",
+	"login_request_forgot_email": "If you already have an email with us but forgot it, contact the church office.",
+	"no_email_request_login": "No email on record? Request a login"
 }
