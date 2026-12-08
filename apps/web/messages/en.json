@@ -341,5 +341,9 @@
 	"send_registration_error": "The registration could not be sent. Try again.",
 	"age_years": "{age} years old",
 	"add_a_person": "Add a person",
-	"load_household_error": "Your household could not be loaded."
+	"load_household_error": "Your household could not be loaded.",
+	"change_email": "Change email",
+	"email_saved": "Email saved. You can now sign in with it.",
+	"send_for_approval": "Send for approval",
+	"addition_sent": "Sent for approval. Your branch will review it."
 }

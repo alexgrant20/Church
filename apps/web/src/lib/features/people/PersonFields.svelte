@@ -20,11 +20,13 @@
 		value,
 		errors,
 		emailReadonly = false,
+		hidden = [],
 		onchange
 	}: {
 		value: PersonDraft;
 		errors: FieldErrors;
 		emailReadonly?: boolean;
+		hidden?: ('birthDate' | 'householdRelation' | 'email' | 'identityNumber')[];
 		onchange: (person: PersonDraft, errors: FieldErrors) => void;
 	} = $props();
 	const textFields = {
@@ -112,46 +114,52 @@
 				>{fieldError(errors.sex)}</small
 			>{/if}
 	</fieldset>
-	<div onfocusout={(event) => leaveGroup(event, 'birthDate')}>
-		<DateField
-			label={m.birth_date()}
-			max={today('Asia/Jakarta').toString()}
-			error={errors.birthDate}
-			bind:value={() => value.birthDate, (next) => change('birthDate', next)}
-		/>
-	</div>
+	{#if !hidden.includes('birthDate')}
+		<div onfocusout={(event) => leaveGroup(event, 'birthDate')}>
+			<DateField
+				label={m.birth_date()}
+				max={today('Asia/Jakarta').toString()}
+				error={errors.birthDate}
+				bind:value={() => value.birthDate, (next) => change('birthDate', next)}
+			/>
+		</div>
+	{/if}
 	{@render textField('phone')}
-	{@render textField('email')}
-	<IdentityFields
-		bind:type={() => value.identityType ?? null, (next) => change('identityType', next)}
-		bind:number={() => value.identityNumber ?? '', (next) => change('identityNumber', next)}
-		{errors}
-	/>
+	{#if !hidden.includes('email')}{@render textField('email')}{/if}
+	{#if !hidden.includes('identityNumber')}
+		<IdentityFields
+			bind:type={() => value.identityType ?? null, (next) => change('identityType', next)}
+			bind:number={() => value.identityNumber ?? '', (next) => change('identityNumber', next)}
+			{errors}
+		/>
+	{/if}
 	<AddressFields
 		value={{ ...value, countryCode: value.countryCode ?? 'ID' }}
 		{errors}
 		onchange={changeAddress}
 	/>
-	<Field label={m.household_relation()} id={id + '-relation'} error={errors.householdRelation}>
-		{#snippet children(props)}
-			<Select.Root
-				type="single"
-				items={relations}
-				value={value.householdRelation}
-				onValueChange={(next) =>
-					change('householdRelation', relations.find((item) => item.value === next)?.value ?? '')}
-			>
-				<Select.Trigger
-					{...props}
-					aria-required="true"
-					onblur={() => validate('householdRelation')}
+	{#if !hidden.includes('householdRelation')}
+		<Field label={m.household_relation()} id={id + '-relation'} error={errors.householdRelation}>
+			{#snippet children(props)}
+				<Select.Root
+					type="single"
+					items={relations}
+					value={value.householdRelation}
+					onValueChange={(next) =>
+						change('householdRelation', relations.find((item) => item.value === next)?.value ?? '')}
 				>
-					<Select.Value placeholder={m.choose_relation()} />
-				</Select.Trigger>
-				<Select.Content
-					>{#each relations as item (item.value)}<Select.Item {...item} />{/each}</Select.Content
-				>
-			</Select.Root>
-		{/snippet}
-	</Field>
+					<Select.Trigger
+						{...props}
+						aria-required="true"
+						onblur={() => validate('householdRelation')}
+					>
+						<Select.Value placeholder={m.choose_relation()} />
+					</Select.Trigger>
+					<Select.Content
+						>{#each relations as item (item.value)}<Select.Item {...item} />{/each}</Select.Content
+					>
+				</Select.Root>
+			{/snippet}
+		</Field>
+	{/if}
 </div>
