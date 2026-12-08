@@ -12,7 +12,7 @@ const text = (max: number) =>
 		.max(max, 'error_invalid')
 		.regex(/^[^\0]*$/, 'error_invalid');
 
-const personFields = z.object(
+export const personFields = z.object(
 	{
 		fullName: text(255),
 		nickname: text(100).nullish(),

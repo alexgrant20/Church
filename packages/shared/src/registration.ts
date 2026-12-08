@@ -1,0 +1,65 @@
+import { z } from 'zod';
+import { refineIdentity } from './identity';
+import { refineLocation } from './location';
+import { personFields } from './person';
+
+export const registrationPerson = personFields
+	.extend({ isRegistrant: z.boolean('error_invalid') })
+	.superRefine((value, ctx) => {
+		refineIdentity(value, ctx, { required: true });
+		refineLocation(value, ctx);
+	});
+
+export type RegistrationPerson = z.output<typeof registrationPerson>;
+
+function issue(ctx: z.RefinementCtx, path: (string | number)[], message: string) {
+	ctx.addIssue({ code: 'custom', path, message });
+}
+
+// Later copies of the same identity number or email are marked; the first stays clean.
+function markRepeats(
+	people: RegistrationPerson[],
+	ctx: z.RefinementCtx,
+	field: 'identityNumber' | 'email',
+	key: (person: RegistrationPerson) => string | null | undefined
+) {
+	const seen = new Set<string>();
+	people.forEach((person, index) => {
+		const value = key(person);
+		if (!value) return;
+		if (seen.has(value)) issue(ctx, ['people', index, field], 'error_duplicate_in_form');
+		seen.add(value);
+	});
+}
+
+export function refineRegistrationPeople(people: RegistrationPerson[], ctx: z.RefinementCtx) {
+	if (people.filter((person) => person.isRegistrant).length !== 1)
+		issue(ctx, ['people'], 'error_one_registrant');
+	const heads = people.flatMap((person, index) =>
+		person.householdRelation === 'head' ? [index] : []
+	);
+	if (!heads.length) issue(ctx, ['people'], 'error_one_head');
+	for (const index of heads.slice(1))
+		issue(ctx, ['people', index, 'householdRelation'], 'error_one_head');
+	markRepeats(
+		people,
+		ctx,
+		'identityNumber',
+		(p) => p.identityNumber && `${p.identityType}:${p.identityNumber}`
+	);
+	markRepeats(people, ctx, 'email', (p) => p.email);
+}
+
+export const registrationInput = z
+	.object(
+		{
+			people: z
+				.array(registrationPerson, 'error_invalid')
+				.min(1, 'error_required')
+				.max(20, 'error_invalid')
+		},
+		'error_invalid'
+	)
+	.superRefine(({ people }, ctx) => refineRegistrationPeople(people, ctx));
+
+export type RegistrationInput = z.output<typeof registrationInput>;
