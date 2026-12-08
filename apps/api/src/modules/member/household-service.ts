@@ -2,7 +2,7 @@ import { isBaby, maskIdentity, personParams } from '@grii/shared';
 import type { Tx } from '../../db/client';
 import { NotFoundError } from '../../errors';
 import type { Actor } from '../scope/actor';
-import { canEditPerson, todayIn } from './access';
+import { ageOn, canEditPerson, todayIn } from './access';
 import { findMyHousehold } from './repository';
 
 type Member = Awaited<ReturnType<typeof findMyHousehold>>[number];
@@ -29,10 +29,15 @@ function masked({ identityType, identityNumber }: Member) {
 	return identityType && identityNumber ? maskIdentity(identityType, identityNumber) : null;
 }
 
+// Adding a person sends the reply to the adult's own email.
+export const canAddPeople = (self: Member, today: string) =>
+	ageOn(self.birthDate, today) >= 17 && !!self.email;
+
 export async function getMyHousehold(actor: Actor) {
-	const { self, people } = await loadMyHousehold(actor);
+	const { self, today, people } = await loadMyHousehold(actor);
 	return {
 		householdId: self.householdId,
+		canAdd: canAddPeople(self, today),
 		people: people.map((p) => ({
 			id: p.id,
 			memberId: p.memberId,

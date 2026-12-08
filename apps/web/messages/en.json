@@ -338,5 +338,8 @@
 	"send_registration": "Send registration",
 	"registration_sent": "Thank you. Your branch will review your registration and reply by email.",
 	"registration_sent_title": "Registration sent",
-	"send_registration_error": "The registration could not be sent. Try again."
+	"send_registration_error": "The registration could not be sent. Try again.",
+	"age_years": "{age} years old",
+	"add_a_person": "Add a person",
+	"load_household_error": "Your household could not be loaded."
 }

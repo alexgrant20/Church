@@ -8,6 +8,7 @@ import { daysAgo, signIn } from '../person/test-fixtures';
 import { approveRegistration } from '../registration/review/decide-service';
 import { getRegistration, listRegistrations } from '../registration/review/service';
 import { requestAddition } from './addition-service';
+import { getMyHousehold } from './household-service';
 import { seedFamily } from './test-fixtures';
 
 beforeEach(resetDb);
@@ -65,4 +66,12 @@ test('a second head in an addition cannot be approved', async () => {
 	await expect(approveRegistration(actor, row.id, { householdId })).rejects.toBeInstanceOf(
 		ConflictError
 	);
+});
+
+test('only adults with an email are offered to add a person', async () => {
+	const { branchId } = await signIn();
+	const { as } = await familyWithEmail(branchId);
+	expect((await getMyHousehold(as('Parent'))).canAdd).toBe(true);
+	expect((await getMyHousehold(as('Spouse'))).canAdd).toBe(false);
+	expect((await getMyHousehold(as('Teen'))).canAdd).toBe(false);
 });
