@@ -1,0 +1,272 @@
+import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
+import { branchEmail } from '../support/auth-account';
+import { signIn, startAuthApi } from '../support/auth-mail';
+import { jakarta, nik } from '../support/identity';
+import { familyMember, linkToken, requestLogin, submitFamily } from '../support/registration';
+import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
+
+type Cookies = Awaited<ReturnType<typeof signIn>>;
+let mail: Awaited<ReturnType<typeof startAuthApi>>;
+let staff: APIRequestContext;
+let visitor: APIRequestContext;
+let superCookies: Cookies;
+let branchCookies: Cookies;
+let jktId: string;
+let sbyId: string;
+
+test.beforeAll(async ({ playwright, baseURL }) => {
+	mail = await startAuthApi();
+	staff = await playwright.request.newContext({ baseURL });
+	visitor = await playwright.request.newContext({ baseURL });
+	branchCookies = await signIn(staff, mail, branchEmail);
+	sbyId = (await (await staff.get('/api/auth/me')).json()).roles[0].branchId;
+	superCookies = await signIn(staff, mail);
+	const branches = await (await staff.get('/api/branches')).json();
+	jktId = branches.items.find((b: { name: string }) => b.name === 'Test branch').id;
+});
+test.afterAll(async () => {
+	await staff?.dispose();
+	await visitor?.dispose();
+	await mail?.close();
+});
+
+async function branchAdminPage(browser: Browser) {
+	const context = await browser.newContext();
+	await context.addCookies(branchCookies);
+	return context.newPage();
+}
+
+async function register(branchId: string, people: object[]) {
+	await submitFamily(visitor, mail, await linkToken(staff, branchId), people);
+}
+
+test('a branch admin sees only their branch queue and opens a family', async ({ browser }) => {
+	await register(sbyId, [
+		familyMember('Surabaya Family', { householdRelation: 'head', isRegistrant: true })
+	]);
+	await register(jktId, [
+		familyMember('Jakarta Family', { householdRelation: 'head', isRegistrant: true })
+	]);
+	const page = await branchAdminPage(browser);
+	await page.goto('/registrations');
+	await expect(page.getByRole('heading', { name: 'Registrations', level: 1 })).toBeVisible();
+	const row = page.getByRole('row').filter({ hasText: 'Surabaya Family' });
+	await expect(row).toContainText('New family');
+	await expect(page.getByText('Jakarta Family')).toHaveCount(0);
+	await row.getByRole('link', { name: 'Surabaya Family' }).click();
+	await expect(page.getByRole('heading', { name: 'Surabaya Family', level: 1 })).toBeVisible();
+	await page.close();
+});
+
+test('rotating the link replaces the URL and the old link stops working', async ({ browser }) => {
+	const page = await branchAdminPage(browser);
+	await page.goto('/registrations');
+	const url = page.getByTestId('registration-url');
+	await expect(url).toContainText('/register/');
+	const before = (await url.textContent())!;
+	await page.getByRole('button', { name: 'Rotate link' }).click();
+	const confirm = page.getByRole('alertdialog', {
+		name: 'Rotate the registration link for Second branch?'
+	});
+	await confirm.getByRole('button', { name: 'Rotate link' }).click();
+	await expect(url).not.toHaveText(before);
+	const oldToken = before.split('/register/')[1];
+	expect((await visitor.get('/api/register/' + oldToken)).status()).toBe(404);
+	await page.emulateMedia({ media: 'print' });
+	await expect(page.getByRole('navigation')).toBeHidden();
+	await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
+	await expect(page.getByRole('tab', { name: 'Login requests' })).toBeHidden();
+	await page.close();
+});
+
+test('approving a login request removes the row', async ({ browser }) => {
+	const created = await staff.post('/api/households', {
+		data: {
+			branchId: sbyId,
+			people: [
+				{
+					fullName: 'Login Seeker',
+					sex: 'male',
+					birthDate: '1970-03-04',
+					addressLine: '1 Street',
+					...jakarta,
+					identityType: 'nik',
+					identityNumber: nik(),
+					householdRelation: 'head'
+				}
+			]
+		}
+	});
+	const personId = (await created.json()).people[0].id;
+	const { memberId } = await (await staff.get('/api/people/' + personId)).json();
+	await requestLogin(visitor, mail, memberId, '1970-03-04');
+	const page = await branchAdminPage(browser);
+	await page.goto('/registrations?tab=login-requests');
+	const row = page.getByRole('row').filter({ hasText: 'Login Seeker' });
+	await expect(row).toContainText(memberId);
+	await row.getByRole('button', { name: 'Approve' }).click();
+	await expect(page.getByText('Login request approved')).toBeVisible();
+	await expect(row).toHaveCount(0);
+	await page.close();
+});
+
+test('approving a new family adds its people to the register', async ({ page, context }) => {
+	await context.addCookies(superCookies);
+	await register(jktId, [
+		familyMember('Approve Head', { householdRelation: 'head', isRegistrant: true }),
+		familyMember('Approve Spouse')
+	]);
+	await page.goto('/registrations');
+	await page.getByRole('link', { name: 'Approve Head' }).click();
+	await page.getByRole('button', { name: 'Approve', exact: true }).click();
+	await expect(page.getByText('Registration approved')).toBeVisible();
+	await expect(page).toHaveURL(/\/registrations$/);
+	await expect(page.getByRole('link', { name: 'Approve Head' })).toHaveCount(0);
+	await page.goto('/people');
+	await page.getByLabel('Search people').fill('Approve Spouse');
+	await expect(page.getByRole('link', { name: 'Approve Spouse' })).toBeVisible();
+});
+
+test('the same family is compared and only the baby is added', async ({ page, context }) => {
+	await context.addCookies(superCookies);
+	const number = nik();
+	const created = await staff.post('/api/households', {
+		data: {
+			branchId: jktId,
+			people: [
+				{
+					fullName: 'Known Parent',
+					sex: 'female',
+					birthDate: '1980-02-02',
+					addressLine: '1 Street',
+					...jakarta,
+					identityType: 'nik',
+					identityNumber: number,
+					householdRelation: 'head'
+				}
+			]
+		}
+	});
+	expect(created.ok()).toBe(true);
+	const baby = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+	await register(jktId, [
+		familyMember('Known Parent Renamed', {
+			householdRelation: 'head',
+			isRegistrant: true,
+			identityNumber: number,
+			birthDate: '1980-02-02'
+		}),
+		familyMember('New Baby', {
+			householdRelation: 'child',
+			birthDate: baby,
+			identityType: null,
+			identityNumber: null
+		})
+	]);
+	await page.goto('/registrations');
+	await page.getByRole('link', { name: 'Known Parent Renamed' }).click();
+	await expect(page.getByText(/Matches Known Parent GRII-/)).toBeVisible();
+	const compare = page.getByRole('table', { name: /Known Parent/ });
+	await expect(compare.getByRole('row').filter({ hasText: 'Full name' })).toContainText(
+		'Known Parent Renamed'
+	);
+	await page.getByRole('button', { name: 'Add to this family' }).click();
+	await expect(page.getByText('Registration approved')).toBeVisible();
+	const search = async (q: string) =>
+		(await (await staff.get(`/api/people?q=${encodeURIComponent(q)}&branchId=${jktId}`)).json())
+			.items as { fullName: string }[];
+	expect(await search('New Baby')).toHaveLength(1);
+	expect(await search('Known Parent Renamed')).toHaveLength(0);
+});
+
+test('people from different households cannot be approved together', async ({ page, context }) => {
+	await context.addCookies(superCookies);
+	const one = nik();
+	const two = nik();
+	for (const [name, number] of [
+		['Split One', one],
+		['Split Two', two]
+	]) {
+		await staff.post('/api/households', {
+			data: {
+				branchId: jktId,
+				people: [
+					{
+						fullName: name,
+						sex: 'male',
+						birthDate: '1975-05-05',
+						addressLine: '1 Street',
+						...jakarta,
+						identityType: 'nik',
+						identityNumber: number,
+						householdRelation: 'head'
+					}
+				]
+			}
+		});
+	}
+	await register(jktId, [
+		familyMember('Split One', {
+			householdRelation: 'head',
+			isRegistrant: true,
+			identityNumber: one
+		}),
+		familyMember('Split Two', { identityNumber: two })
+	]);
+	await page.goto('/registrations');
+	await page.getByRole('link', { name: 'Split One' }).click();
+	await expect(
+		page.getByText('These people belong to different households. Decline with a reason.')
+	).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+});
+
+test('a decision made in another tab asks to reload', async ({ page, context }) => {
+	await context.addCookies(superCookies);
+	await register(jktId, [
+		familyMember('Two Tab Family', { householdRelation: 'head', isRegistrant: true })
+	]);
+	await page.goto('/registrations');
+	await page.getByRole('link', { name: 'Two Tab Family' }).click();
+	const id = page.url().split('/').pop()!;
+	await staff.post(`/api/registrations/${id}/decline`, { data: { reason: 'Duplicate.' } });
+	await page.getByRole('button', { name: 'Approve', exact: true }).click();
+	await expect(
+		page.getByText('Someone else changed this. Reload to see the latest.')
+	).toBeVisible();
+});
+
+test('declining asks for a reason', async ({ page, context }) => {
+	await context.addCookies(superCookies);
+	await register(jktId, [
+		familyMember('Decline Family', { householdRelation: 'head', isRegistrant: true })
+	]);
+	await page.goto('/registrations');
+	await page.getByRole('link', { name: 'Decline Family' }).click();
+	await page.getByRole('button', { name: 'Decline', exact: true }).click();
+	const dialog = page.getByRole('alertdialog', {
+		name: 'Decline the registration from Decline Family?'
+	});
+	await dialog.getByRole('button', { name: 'Decline registration' }).click();
+	await expect(dialog.getByLabel('Reason')).toHaveAccessibleDescription(/required/);
+	await dialog.getByLabel('Reason').fill('Please visit the church office.');
+	await dialog.getByRole('button', { name: 'Decline registration' }).click();
+	await expect(page.getByText('Registration declined')).toBeVisible();
+});
+
+for (const { width, theme } of AUDIT_MATRIX) {
+	test(`registrations screens at ${width}px in ${theme} mode`, async ({ page, context }) => {
+		await context.addCookies(superCookies);
+		await register(jktId, [
+			familyMember('Audit Family', { householdRelation: 'head', isRegistrant: true })
+		]);
+		await page.setViewportSize({ width, height: 812 });
+		await page.emulateMedia({ colorScheme: theme });
+		await page.goto('/registrations');
+		await expect(page.getByRole('link', { name: 'Audit Family' }).first()).toBeVisible();
+		expect(await auditPage(page)).toEqual([]);
+		await page.getByRole('link', { name: 'Audit Family' }).first().click();
+		await expect(page.getByRole('heading', { name: 'Audit Family', level: 1 })).toBeVisible();
+		expect(await auditPage(page)).toEqual([]);
+	});
+}
