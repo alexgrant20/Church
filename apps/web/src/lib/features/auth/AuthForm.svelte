@@ -15,6 +15,7 @@
 		action,
 		submit,
 		links,
+		values,
 		disabled = false
 	}: {
 		title: string;
@@ -24,6 +25,7 @@
 		action: string;
 		submit: (data: T) => Promise<void>;
 		links?: Snippet<[boolean]>;
+		values?: Partial<Record<AuthFieldKind, string>>;
 		disabled?: boolean;
 	} = $props();
 	let busy = $state(false);
@@ -61,7 +63,11 @@
 <PageTitle {title} {subtitle} />
 <form method="post" novalidate {onsubmit} class="mt-6 grid gap-5">
 	{#each fields as kind (kind)}
-		<AuthField {kind} error={errors[kind === 'newPassword' ? 'password' : kind]} />
+		<AuthField
+			{kind}
+			value={values?.[kind]}
+			error={errors[kind === 'newPassword' ? 'password' : kind]}
+		/>
 	{/each}
 	{#if message}<p role="alert" class="text-negative">{fieldError(message)}</p>{/if}
 	<div class="flex flex-wrap items-center gap-x-5 gap-y-3">

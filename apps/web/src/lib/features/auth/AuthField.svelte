@@ -7,7 +7,7 @@
 	import { Input } from '../../components/ui/input';
 	import { m } from '$lib/paraglide/messages.js';
 
-	let { kind, error }: { kind: AuthFieldKind; error?: string } = $props();
+	let { kind, error, value }: { kind: AuthFieldKind; error?: string; value?: string } = $props();
 	const fields = {
 		email: { label: m.email, type: 'email', autocomplete: 'username' },
 		password: { label: m.password, type: 'password', autocomplete: 'current-password' },
@@ -28,6 +28,7 @@
 		<Input
 			{...attrs}
 			{name}
+			{value}
 			type={field.type}
 			autocomplete={field.autocomplete}
 			inputmode={kind === 'code' ? 'numeric' : undefined}

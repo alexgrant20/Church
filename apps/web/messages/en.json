@@ -327,5 +327,10 @@
 	"field": "Field",
 	"compare_with": "Submitted and stored details of {name}",
 	"already_decided": "This registration was already decided.",
-	"my_household": "My household"
+	"my_household": "My household",
+	"step_of": "Step {step} of {total}",
+	"register_with": "Register with {branch}",
+	"no_code_help": "No code? If you are already registered, log in or contact the church office.",
+	"link_invalid": "This link is not valid. Ask your church office for the current QR code.",
+	"your_household": "Your household"
 }
