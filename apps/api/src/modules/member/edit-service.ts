@@ -1,0 +1,41 @@
+import { memberUpdateInput, personParams } from '@grii/shared';
+import { inTransaction } from '../../db/client';
+import { ConflictError, ForbiddenError, NotFoundError } from '../../errors';
+import { diffChanges } from '../audit/diff';
+import { recordAudit } from '../audit/record';
+import { assertCitiesExist } from '../location/service';
+import type { Actor } from '../scope/actor';
+import { loadMyHousehold } from './household-service';
+import { updateMemberFields } from './repository';
+
+export async function updateMyPerson(actor: Actor, id: string, input: unknown) {
+	personParams.parse({ id });
+	const { updatedAt, ...fields } = memberUpdateInput.parse(input);
+	return inTransaction(async (tx) => {
+		const household = await loadMyHousehold(actor, tx);
+		const target = household.people.find((p) => p.id === id);
+		const before = household.stored.find((p) => p.id === id);
+		if (!target || !before) throw new NotFoundError();
+		if (!target.canEdit) throw new ForbiddenError();
+		const touchesIdentity =
+			fields.identityNumber !== undefined || fields.identityType !== undefined;
+		if (before.identityNumber && touchesIdentity)
+			throw new ForbiddenError({ identityNumber: 'error_locked' });
+		const version = new Date(updatedAt);
+		if (before.updatedAt.getTime() !== version.getTime()) throw new ConflictError();
+		const diff = diffChanges(before, fields);
+		if (!Object.keys(diff).length) return target;
+		await assertCitiesExist(tx, [fields]);
+		if (!(await updateMemberFields(tx, before, version, fields))) throw new ConflictError();
+		await recordAudit(tx, {
+			actorPersonId: actor.personId,
+			action: 'person.updated',
+			entityType: 'person',
+			entityId: id,
+			branchId: before.homeBranchId,
+			diff
+		});
+		const after = await loadMyHousehold(actor, tx);
+		return after.people.find((p) => p.id === id)!;
+	});
+}

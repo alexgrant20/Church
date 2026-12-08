@@ -1,9 +1,31 @@
+import type { PersonInput } from '@grii/shared';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db, type Tx } from '../../db/client';
 import { branches, cities, households, people, provinces } from '../../db/schema';
 
 const me = alias(people, 'me');
+
+export async function updateMemberFields(
+	tx: Tx,
+	target: { id: string; householdId: string },
+	version: Date,
+	fields: Partial<PersonInput>
+) {
+	const [row] = await tx
+		.update(people)
+		.set(fields)
+		.where(
+			and(
+				eq(people.id, target.id),
+				eq(people.householdId, target.householdId),
+				isNull(people.deletedAt),
+				eq(people.updatedAt, version)
+			)
+		)
+		.returning({ id: people.id });
+	return row;
+}
 
 // One query: the actor's live household, every live member, and the branch time zone.
 export function findMyHousehold(personId: string, tx?: Tx) {

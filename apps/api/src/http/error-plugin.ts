@@ -32,7 +32,11 @@ export const errorPlugin = new Elysia({ name: 'errors' }).onError(
 	({ code, error, status }) => {
 		if (error instanceof NotFoundError || code === 'NOT_FOUND')
 			return status(404, { code: 'error_not_found' });
-		if (error instanceof ForbiddenError) return status(403, { code: 'error_forbidden' });
+		if (error instanceof ForbiddenError)
+			return status(403, {
+				code: 'error_forbidden',
+				...(error.fields && { fields: error.fields })
+			});
 		if (code === 'PARSE') return status(400, { code: 'error_invalid' });
 		if (error instanceof ValidationError)
 			return status(400, { code: 'error_invalid', fields: error.fields });

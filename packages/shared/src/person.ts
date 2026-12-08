@@ -51,24 +51,36 @@ const locationKeys = [
 ] as const;
 
 // A partial edit that touches the address sends all of it, so the shape rule sees the whole address.
-export const personUpdateInput = personFields
+const updateFields = personFields
 	.extend({ countryCode: locationFields.countryCode.unwrap() })
 	.partial()
-	.extend({ updatedAt: branchUpdateInput.shape.updatedAt })
-	.superRefine((value, ctx) => {
-		refineIdentity(value, ctx, { required: false });
-		if (!locationKeys.some((key) => value[key] !== undefined)) return;
-		if (!value.countryCode) {
-			ctx.addIssue({ code: 'custom', path: ['countryCode'], message: 'error_required' });
-			return;
-		}
-		refineLocation(value, ctx);
-	})
-	.transform((value) => {
-		if (!value.countryCode) return value;
-		const { provinceCode = null, cityCode = null, provinceName = null, cityName = null } = value;
-		return { ...value, provinceCode, cityCode, provinceName, cityName };
-	});
+	.extend({ updatedAt: branchUpdateInput.shape.updatedAt });
+type UpdateValue = Partial<z.output<typeof updateFields>>;
+
+function refineUpdate(value: UpdateValue, ctx: z.RefinementCtx) {
+	refineIdentity(value, ctx, { required: false });
+	if (!locationKeys.some((key) => value[key] !== undefined)) return;
+	if (!value.countryCode) {
+		ctx.addIssue({ code: 'custom', path: ['countryCode'], message: 'error_required' });
+		return;
+	}
+	refineLocation(value, ctx);
+}
+
+function fillAddress<T extends UpdateValue>(value: T): T {
+	if (!value.countryCode) return value;
+	const { provinceCode = null, cityCode = null, provinceName = null, cityName = null } = value;
+	return { ...value, provinceCode, cityCode, provinceName, cityName };
+}
+
+export const personUpdateInput = updateFields.superRefine(refineUpdate).transform(fillAddress);
+
+// Members never change relation, birth date or email here; any other key is refused by name.
+export const memberUpdateInput = updateFields
+	.omit({ householdRelation: true, birthDate: true, email: true })
+	.catchall(z.never('error_invalid'))
+	.superRefine(refineUpdate)
+	.transform(fillAddress);
 export const householdInput = z.object(
 	{
 		branchId: z.uuid('error_invalid'),

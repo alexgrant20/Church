@@ -1,5 +1,9 @@
 export class NotFoundError extends Error {}
-export class ForbiddenError extends Error {}
+export class ForbiddenError extends Error {
+	constructor(readonly fields?: Record<string, string>) {
+		super();
+	}
+}
 export class ConflictError extends Error {
 	constructor(readonly code = 'error_conflict') {
 		super(code);
