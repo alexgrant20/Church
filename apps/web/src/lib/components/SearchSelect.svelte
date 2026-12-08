@@ -26,6 +26,12 @@
 	let query = $state('');
 	let open = $state(false);
 	const shown = $derived(matchItems(items, query));
+	const chosen = $derived(items.find((item) => item.value === value)?.label ?? '');
+	let input = $state<HTMLInputElement | null>(null);
+	// Items often load after a value is set, so show the chosen label once they arrive.
+	$effect(() => {
+		if (input && !open && document.activeElement !== input) input.value = chosen;
+	});
 </script>
 
 <Field {id} {label} {error} {description}>
@@ -44,7 +50,8 @@
 			<Combobox.Input
 				{...props}
 				class="ui-control w-full"
-				defaultValue={items.find((item) => item.value === value)?.label}
+				bind:ref={input}
+				defaultValue={chosen}
 				oninput={(event) => {
 					query = event.currentTarget.value;
 					open = true;

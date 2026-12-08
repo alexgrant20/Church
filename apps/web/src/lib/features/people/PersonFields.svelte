@@ -19,10 +19,12 @@
 	let {
 		value,
 		errors,
+		emailReadonly = false,
 		onchange
 	}: {
 		value: PersonDraft;
 		errors: FieldErrors;
+		emailReadonly?: boolean;
 		onchange: (person: PersonDraft, errors: FieldErrors) => void;
 	} = $props();
 	const textFields = {
@@ -77,6 +79,7 @@
 				type={field.type}
 				value={value[key] ?? ''}
 				required={!field.optional}
+				readonly={key === 'email' && emailReadonly}
 				oninput={(event) => change(key, event.currentTarget.value || (field.optional ? null : ''))}
 				onblur={() => validate(key)}
 			/>

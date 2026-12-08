@@ -332,5 +332,11 @@
 	"register_with": "Register with {branch}",
 	"no_code_help": "No code? If you are already registered, log in or contact the church office.",
 	"link_invalid": "This link is not valid. Ask your church office for the current QR code.",
-	"your_household": "Your household"
+	"your_household": "Your household",
+	"registration_limit": "A registration can hold at most 20 people.",
+	"review_registration": "Check your details",
+	"send_registration": "Send registration",
+	"registration_sent": "Thank you. Your branch will review your registration and reply by email.",
+	"registration_sent_title": "Registration sent",
+	"send_registration_error": "The registration could not be sent. Try again."
 }
