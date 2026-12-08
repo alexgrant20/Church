@@ -15,6 +15,13 @@
       "when": 1796556495417,
       "tag": "0001_scope_and_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796725987886,
+      "tag": "0002_phase_1_register_data",
+      "breakpoints": true
     }
   ]
 }

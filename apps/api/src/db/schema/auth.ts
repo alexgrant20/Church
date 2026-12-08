@@ -19,7 +19,6 @@ export const accounts = pgTable('accounts', {
 	personId: uuid()
 		.primaryKey()
 		.references(() => people.id),
-	email: varchar({ length: 255 }).notNull().unique(),
 	passwordHash: varchar(),
 	passwordSetAt: timestamp({ withTimezone: true }),
 	lastLoginAt: timestamp({ withTimezone: true }),

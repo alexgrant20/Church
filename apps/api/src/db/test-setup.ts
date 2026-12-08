@@ -27,13 +27,15 @@ let prepared: ReturnType<typeof prepareTestDatabase>;
 
 export async function resetDb() {
 	const db = await (prepared ??= prepareTestDatabase());
-	// Truncate FK-related tables together and leave Drizzle's migration schema intact.
+	// Truncate FK-related tables together; keep Drizzle's migration schema and the
+	// location reference tables the migration seeds.
 	await db.execute(sql`
 		do $$
 		declare targets text;
 		begin
 			select string_agg(format('%I.%I', schemaname, tablename), ', ')
-			into targets from pg_catalog.pg_tables where schemaname = 'public';
+			into targets from pg_catalog.pg_tables
+			where schemaname = 'public' and tablename not in ('provinces', 'cities');
 			if targets is not null then
 				execute 'truncate table ' || targets || ' restart identity';
 			end if;

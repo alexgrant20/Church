@@ -23,17 +23,42 @@ async function createHousehold() {
 	return { branchId, householdId: household.id };
 }
 
+type PersonExtras = {
+	email?: string;
+	identityType?: 'nik' | 'passport' | null;
+	identityNumber?: string | null;
+	countryCode?: string;
+	provinceCode?: string | null;
+	cityCode?: string | null;
+	cityName?: string | null;
+};
+
 async function insertPerson(
 	{ branchId, householdId }: { branchId: string; householdId: string },
-	relation: 'head' | 'other'
+	relation: 'head' | 'other',
+	extras: PersonExtras = {}
 ) {
-	const [person] = await sql<{ id: string }[]>`
-		insert into people (full_name, sex, birth_date, address_line, city,
+	const place = {
+		countryCode: 'ID',
+		provinceCode: '31',
+		cityCode: '31.71',
+		cityName: null,
+		...extras
+	};
+	const [person] = await sql<{ id: string; member_id: string }[]>`
+		insert into people (full_name, sex, birth_date, address_line, country_code, province_code,
+			city_code, city_name, email, identity_type, identity_number,
 			home_branch_id, household_id, household_relation)
-		values ('Alex', 'male', '1980-01-01', 'Main Street', 'Jakarta',
-			${branchId}, ${householdId}, ${relation}) returning id
+		values ('Alex', 'male', '1980-01-01', 'Main Street', ${place.countryCode},
+			${place.provinceCode}, ${place.cityCode}, ${place.cityName}, ${extras.email ?? null},
+			${extras.identityType ?? null}, ${extras.identityNumber ?? null},
+			${branchId}, ${householdId}, ${relation}) returning id, member_id
 	`;
-	return person.id;
+	return person;
+}
+
+async function insertPersonId(...args: Parameters<typeof insertPerson>) {
+	return (await insertPerson(...args)).id;
 }
 
 test('a household can have only one live head', async () => {
@@ -47,9 +72,9 @@ test('a household can have only one live head', async () => {
 
 test('a removed head leaves room for a new head', async () => {
 	const household = await createHousehold();
-	const first = await insertPerson(household, 'head');
+	const first = await insertPersonId(household, 'head');
 	await sql`update people set deleted_at = now() where id = ${first}`;
-	expect(await insertPerson(household, 'head')).not.toBe(first);
+	expect(await insertPersonId(household, 'head')).not.toBe(first);
 });
 
 test('branch codes must be uppercase', async () => {
@@ -62,7 +87,7 @@ test('Postgres generates UUID v7 branch IDs', async () => {
 
 test('a superadmin cannot have a branch', async () => {
 	const household = await createHousehold();
-	const personId = await insertPerson(household, 'other');
+	const personId = await insertPersonId(household, 'other');
 	await expect(sql`
 		insert into role_assignments (person_id, role, branch_id)
 		values (${personId}, 'superadmin', ${household.branchId})
@@ -70,14 +95,14 @@ test('a superadmin cannot have a branch', async () => {
 });
 
 test('a branch admin must have a branch', async () => {
-	const personId = await insertPerson(await createHousehold(), 'other');
+	const personId = await insertPersonId(await createHousehold(), 'other');
 	await expect(sql`
 		insert into role_assignments (person_id, role) values (${personId}, 'branch_admin')
 	`).rejects.toMatchObject({ code: '23514' });
 });
 
 test('a superadmin role is unique while live and can be granted again after removal', async () => {
-	const personId = await insertPerson(await createHousehold(), 'other');
+	const personId = await insertPersonId(await createHousehold(), 'other');
 	const grant = () => sql<{ id: string }[]>`
 		insert into role_assignments (person_id, role) values (${personId}, 'superadmin') returning id
 	`;
@@ -88,25 +113,77 @@ test('a superadmin role is unique while live and can be granted again after remo
 	expect(second.id).not.toBe(first.id);
 });
 
-test('two people cannot share a login email', async () => {
+test('live emails are unique', async () => {
+	const household = await createHousehold();
+	await insertPerson(household, 'head', { email: 'a@x.id' });
+	await expect(insertPerson(household, 'other', { email: 'a@x.id' })).rejects.toMatchObject({
+		code: '23505',
+		constraint_name: 'people_email_live'
+	});
+});
+
+test('member ids come from one sequence', async () => {
 	const household = await createHousehold();
 	const first = await insertPerson(household, 'head');
 	const second = await insertPerson(household, 'other');
-	await sql`insert into accounts (person_id, email, status) values (${first}, 'a@b.co', 'active')`;
-	await expect(sql`
-		insert into accounts (person_id, email, status) values (${second}, 'a@b.co', 'active')
-	`).rejects.toMatchObject({ code: '23505' });
+	expect(first.member_id).toMatch(/^GRII-\d{6}$/);
+	expect(Number(second.member_id.slice(5))).toBe(Number(first.member_id.slice(5)) + 1);
+});
+
+test('member id grows past six digits', async () => {
+	const household = await createHousehold();
+	await sql`select setval('member_id_seq', 999999)`;
+	expect((await insertPerson(household, 'head')).member_id).toBe('GRII-1000000');
+});
+
+test('live identity numbers are unique', async () => {
+	const household = await createHousehold();
+	const nik = { identityType: 'nik', identityNumber: '3174010101010001' } as const;
+	const first = await insertPersonId(household, 'head', nik);
+	await expect(insertPerson(household, 'other', nik)).rejects.toMatchObject({
+		code: '23505',
+		constraint_name: 'people_identity_live'
+	});
+	await sql`update people set deleted_at = now() where id = ${first}`;
+	expect(await insertPersonId(household, 'other', nik)).not.toBe(first);
+});
+
+test('identity columns go together', async () => {
+	const household = await createHousehold();
+	await expect(insertPerson(household, 'head', { identityType: 'nik' })).rejects.toMatchObject({
+		code: '23514',
+		constraint_name: 'people_identity_pair'
+	});
+});
+
+test('indonesian address needs codes', async () => {
+	const household = await createHousehold();
+	const named = { provinceCode: null, cityCode: null, cityName: 'Jakarta' };
+	await expect(insertPerson(household, 'head', named)).rejects.toMatchObject({
+		code: '23514',
+		constraint_name: 'people_location_shape'
+	});
+	expect(await insertPersonId(household, 'head', { ...named, countryCode: 'SG' })).toBeString();
+});
+
+test('location seed loaded', async () => {
+	const [{ provinces }] = await sql`select count(*)::int provinces from provinces`;
+	const [{ cities }] = await sql`select count(*)::int cities from cities`;
+	const [jakarta] = await sql`select province_code from cities where code = '31.71'`;
+	expect(provinces).toBe(38);
+	expect(cities).toBeGreaterThan(500);
+	expect(jakarta.province_code).toBe('31');
 });
 
 test('Drizzle refreshes updatedAt for each table that tracks edits', async () => {
 	const { branchId, householdId } = await createHousehold();
-	const personId = await insertPerson({ branchId, householdId }, 'head');
+	const personId = await insertPersonId({ branchId, householdId }, 'head');
 	const previous = new Date('2000-01-01T00:00:00Z');
 	const identifierHash = 'a'.repeat(64);
 	await db.update(branches).set({ updatedAt: previous }).where(eq(branches.id, branchId));
 	await db.update(households).set({ updatedAt: previous }).where(eq(households.id, householdId));
 	await db.update(people).set({ updatedAt: previous }).where(eq(people.id, personId));
-	await db.insert(accounts).values({ personId, email: 'a@b.co', updatedAt: previous });
+	await db.insert(accounts).values({ personId, updatedAt: previous });
 	await db.insert(loginThrottles).values({ identifierHash, updatedAt: previous });
 
 	const updates = await Promise.all([
