@@ -113,6 +113,24 @@ test('a superadmin role is unique while live and can be granted again after remo
 	expect(second.id).not.toBe(first.id);
 });
 
+test('a pastor can serve at only one branch while also holding a branch admin role', async () => {
+	const home = await createHousehold();
+	const personId = await insertPersonId(home, 'other');
+	const otherBranch = await insertBranch('BDG');
+	const grant = (branchId: string, role = 'pastor') => sql<{ id: string }[]>`
+		insert into role_assignments (person_id, role, branch_id)
+		values (${personId}, ${role}, ${branchId}) returning id
+	`;
+	const [first] = await grant(home.branchId);
+	await expect(grant(otherBranch)).rejects.toMatchObject({
+		code: '23505',
+		constraint_name: 'role_assignments_one_pastor'
+	});
+	expect(await grant(home.branchId, 'branch_admin')).toHaveLength(1);
+	await sql`update role_assignments set deleted_at = now() where id = ${first.id}`;
+	expect(await grant(otherBranch)).toHaveLength(1);
+});
+
 test('live emails are unique', async () => {
 	const household = await createHousehold();
 	await insertPerson(household, 'head', { email: 'a@x.id' });

@@ -27,6 +27,26 @@ test('staff endpoints require a signed-in superadmin including for an in-branch 
 	expect(await db.$count(auditLogs)).toBe(0);
 });
 
+test('only a superadmin can grant one pastor role per person and the grant is audited', async () => {
+	const { grant, person, branchId, adminRole } = await staffSetup();
+	const role = 'pastor';
+	const response = await grant({ role });
+	expect(response.status).toBe(200);
+	const { id } = await response.json();
+	const [stored] = await db.select().from(roleAssignments).where(eq(roleAssignments.id, id));
+	expect(stored).toMatchObject({ personId: person.id, role, branchId, deletedAt: null });
+	const [log] = await db.select().from(auditLogs).where(eq(auditLogs.entityId, id));
+	expect(log).toMatchObject({ action: 'staff.role_granted', diff: { role: { after: role } } });
+	const duplicate = await grant({ role, branchId: await otherBranch() });
+	expect(duplicate.status).toBe(400);
+	expect(await duplicate.json()).toMatchObject({ fields: { role: 'error_role_exists' } });
+	await db
+		.update(roleAssignments)
+		.set({ deletedAt: new Date() })
+		.where(eq(roleAssignments.id, adminRole.id));
+	expect((await grant({ role })).status).toBe(403);
+});
+
 test('removing every role keeps the account and its sessions as a member login', async () => {
 	const { grant, remove, account, person, branchId, adminId } = await staffSetup();
 	const first = await (await grant()).json();

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { branches, cities, people, provinces } from '../../db/schema';
 import type { Actor } from '../scope/actor';
-import { assertBranchInScope, getAccessibleBranchIds } from '../scope/scope';
+import { assertBranchInScope, getAccessibleBranchIds, getReadableBranchIds } from '../scope/scope';
 
 export { inTransaction } from '../../db/client';
 
@@ -30,12 +30,20 @@ const personFields = {
 	updatedAt: people.updatedAt
 };
 
-export function livePeople(actor: Actor) {
-	const ids = getAccessibleBranchIds(actor);
+function livePeopleIn(ids: 'all' | string[]) {
 	return and(
 		isNull(people.deletedAt),
 		ids === 'all' ? undefined : inArray(people.homeBranchId, ids)
 	);
+}
+
+export function livePeople(actor: Actor) {
+	return livePeopleIn(getAccessibleBranchIds(actor));
+}
+
+// Pastors need to read their serving branch while the register stays under branch admin control.
+export function readablePeople(actor: Actor) {
+	return livePeopleIn(getReadableBranchIds(actor));
 }
 
 export async function findPerson(actor: Actor, id: string, tx?: Tx) {
@@ -50,7 +58,7 @@ export async function findPerson(actor: Actor, id: string, tx?: Tx) {
 		.innerJoin(branches, eq(branches.id, people.homeBranchId))
 		.leftJoin(cities, eq(cities.code, people.cityCode))
 		.leftJoin(provinces, eq(provinces.code, people.provinceCode))
-		.where(and(eq(people.id, id), livePeople(actor)));
+		.where(and(eq(people.id, id), tx ? livePeople(actor) : readablePeople(actor)));
 	const [row] = await (tx ? query.for('no key update', { of: people }) : query);
 	return row;
 }
@@ -64,7 +72,7 @@ export function householdMembers(actor: Actor, id: string) {
 			birthDate: people.birthDate
 		})
 		.from(people)
-		.where(and(eq(people.householdId, id), livePeople(actor)))
+		.where(and(eq(people.householdId, id), readablePeople(actor)))
 		.orderBy(people.fullName, people.id);
 }
 

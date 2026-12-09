@@ -4,7 +4,6 @@ import { diffChanges } from '../../audit/diff';
 import { suspendAccounts } from '../../account/service';
 import { recordAudit } from '../../audit/record';
 import type { Actor } from '../../scope/actor';
-import { isBranchAdminOrSuper } from '../../scope/scope';
 import {
 	hasLiveRole,
 	hasOtherMember,
@@ -16,7 +15,7 @@ import {
 import { inTransaction } from '../repository';
 
 async function remove(actor: Actor, id: string, entityType: 'person' | 'household') {
-	if (!isBranchAdminOrSuper(actor)) throw new ForbiddenError();
+	if (!actor.roles.length) throw new ForbiddenError();
 	personParams.parse({ id });
 	const personId = entityType === 'person' ? id : undefined;
 	return inTransaction(async (tx) => {

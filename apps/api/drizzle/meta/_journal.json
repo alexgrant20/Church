@@ -43,6 +43,13 @@
       "when": 1796802180295,
       "tag": "0005_queue_indexes_by_id",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796823003263,
+      "tag": "0006_phase_2_pastor",
+      "breakpoints": true
     }
   ]
 }

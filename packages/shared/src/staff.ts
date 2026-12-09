@@ -9,12 +9,12 @@ export const grantRoleInput = z
 		{
 			personId: z.uuid('error_invalid'),
 			email: loginInput.shape.email,
-			role: z.enum(['superadmin', 'branch_admin'], 'error_invalid'),
+			role: z.enum(['superadmin', 'branch_admin', 'pastor'], 'error_invalid'),
 			branchId: z.uuid('error_invalid').nullable()
 		},
 		'error_invalid'
 	)
-	.refine(({ role, branchId }) => (role === 'branch_admin') === (branchId !== null), {
+	.refine(({ role, branchId }) => (role !== 'superadmin') === (branchId !== null), {
 		path: ['branchId'],
 		message: 'error_invalid'
 	});

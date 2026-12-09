@@ -15,6 +15,20 @@ export function assertBranchInScope(actor: Actor, branchId: string): void {
 	if (accessible !== 'all' && !accessible.includes(branchId)) throw new NotFoundError();
 }
 
+export function getReadableBranchIds(actor: Actor): 'all' | string[] {
+	const writable = getAccessibleBranchIds(actor);
+	if (writable === 'all') return 'all';
+	const serving = actor.roles.flatMap(({ role, branchId }) =>
+		role === 'pastor' && branchId !== null ? [branchId] : []
+	);
+	return [...new Set([...serving, ...writable])];
+}
+
+export function assertBranchReadable(actor: Actor, branchId: string): void {
+	const readable = getReadableBranchIds(actor);
+	if (readable !== 'all' && !readable.includes(branchId)) throw new NotFoundError();
+}
+
 export function isBranchAdminOrSuper(actor: Actor): boolean {
 	const accessible = getAccessibleBranchIds(actor);
 	return accessible === 'all' || accessible.length > 0;

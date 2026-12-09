@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { auditLogs, people } from '../../db/schema';
 import type { Actor } from '../scope/actor';
-import { getAccessibleBranchIds } from '../scope/scope';
+import { getAccessibleBranchIds, getReadableBranchIds } from '../scope/scope';
 
 export async function historyPage(
 	actor: Actor,
@@ -11,7 +11,8 @@ export async function historyPage(
 	cursor: string | null,
 	pageSize: number
 ) {
-	const accessible = getAccessibleBranchIds(actor);
+	const accessible =
+		entityType === 'person' ? getReadableBranchIds(actor) : getAccessibleBranchIds(actor);
 	const rows = await db
 		.select({
 			id: auditLogs.id,

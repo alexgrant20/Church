@@ -3,7 +3,7 @@ import { check, index, pgEnum, pgTable, timestamp, uniqueIndex, uuid } from 'dri
 import { branches } from './branch';
 import { people } from './person';
 
-export const staffRole = pgEnum('staff_role', ['superadmin', 'branch_admin']);
+export const staffRole = pgEnum('staff_role', ['superadmin', 'branch_admin', 'pastor']);
 
 export const roleAssignments = pgTable(
 	'role_assignments',
@@ -28,6 +28,9 @@ export const roleAssignments = pgTable(
 		uniqueIndex('role_assignments_live_person_role_branch')
 			.on(t.personId, t.role, t.branchId)
 			.where(isNull(t.deletedAt)),
+		uniqueIndex('role_assignments_one_pastor')
+			.on(t.personId)
+			.where(sql`${t.role} = 'pastor' and ${t.deletedAt} is null`),
 		index('role_assignments_person_id').on(t.personId),
 		index('role_assignments_branch_id').on(t.branchId)
 	]

@@ -2,7 +2,7 @@ import { and, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import { branches, cities, people } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
-import { livePeople } from '../repository';
+import { readablePeople } from '../repository';
 
 type PageQuery = { q?: string; branchId?: string; cursor?: [string, string]; limit: number };
 
@@ -25,7 +25,7 @@ export async function peoplePage(actor: Actor, { q, branchId, cursor, limit }: P
 		.leftJoin(cities, eq(cities.code, people.cityCode))
 		.where(
 			and(
-				livePeople(actor),
+				readablePeople(actor),
 				branchId ? eq(people.homeBranchId, branchId) : undefined,
 				pattern ? or(ilike(people.fullName, pattern), ilike(people.nickname, pattern)) : undefined,
 				cursor
