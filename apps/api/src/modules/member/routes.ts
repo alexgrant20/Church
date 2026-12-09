@@ -16,9 +16,12 @@ export const memberRoutes = new Elysia({ prefix: '/me' })
 	.get('/people/:id', ({ actor, params }) => getMyPerson(actor, params.id), {
 		params: personParams
 	})
-	.patch('/people/:id', ({ actor, params, body }) => updateMyPerson(actor, params.id, body), {
-		params: personParams
-	})
+	.patch(
+		'/people/:id',
+		({ actor, params, body, request, server }) =>
+			updateMyPerson(actor, params.id, body, clientIp(request, server)),
+		{ params: personParams }
+	)
 	.post(
 		'/people/:id/email/code',
 		async ({ actor, params, body, request, server, cookie: { grii_challenge }, status }) => {
@@ -38,7 +41,7 @@ export const memberRoutes = new Elysia({ prefix: '/me' })
 		},
 		{ params: personParams, body: verifyCodeInput }
 	)
-	.post('/additions', async ({ actor, body, status }) => {
-		await requestAddition(actor, body);
+	.post('/additions', async ({ actor, body, request, server, status }) => {
+		await requestAddition(actor, body, clientIp(request, server));
 		return status(201, {});
 	});

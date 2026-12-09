@@ -7,15 +7,27 @@ export async function insertMail(tx: Tx, toEmails: string[], subject: string, bo
 	await tx.insert(emailOutbox).values(toEmails.map((toEmail) => ({ toEmail, subject, body })));
 }
 
-export function claimDue(tx: Tx, now: Date, limit: number) {
-	// Concurrent runs skip rows another run is sending.
-	return tx
+// The lease pushes the next attempt out, so a crash mid-send retries once it ends.
+export async function claimDue(tx: Tx, now: Date, limit: number, leaseUntil: Date) {
+	// Concurrent runs skip rows another run is claiming.
+	const rows = await tx
 		.select()
 		.from(emailOutbox)
 		.where(and(eq(emailOutbox.status, 'pending'), lte(emailOutbox.nextAttemptAt, now)))
 		.orderBy(emailOutbox.nextAttemptAt)
 		.limit(limit)
 		.for('update', { skipLocked: true });
+	if (rows.length)
+		await tx
+			.update(emailOutbox)
+			.set({ nextAttemptAt: leaseUntil })
+			.where(
+				inArray(
+					emailOutbox.id,
+					rows.map((row) => row.id)
+				)
+			);
+	return rows;
 }
 
 export async function markSent(tx: Tx, ids: string[], sentAt: Date) {

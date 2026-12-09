@@ -46,6 +46,7 @@ type Addition = {
 	householdId: string;
 	contactEmail: string;
 	person: object;
+	ip: string;
 };
 
 // A member asks to add one person to their own household; staff decide it in the same queue.
@@ -54,9 +55,11 @@ export function submitAddition({
 	branchId,
 	householdId,
 	contactEmail,
-	person
+	person,
+	ip
 }: Addition) {
 	return inTransaction(async (tx) => {
+		await hitIpLimit(tx, ip, 'submit');
 		const registration = await insertRegistration(tx, {
 			branchId,
 			kind: 'addition',

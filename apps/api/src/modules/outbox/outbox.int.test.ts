@@ -33,3 +33,18 @@ test('two runs at once send a row once', async () => {
 	await Promise.all([deliverDue(new Date()), deliverDue(new Date())]);
 	expect(sent).toHaveBeenCalledTimes(1);
 });
+
+test('a row is claimed and committed before its mail is sent', async () => {
+	await db.transaction((tx) => enqueueMail(tx, 'a@x.id', 'Hello', 'Body'));
+	const now = new Date();
+	let seenWhileSending: Date | undefined;
+	using sent = spyOn(mail, 'sendMail').mockImplementation(async () => {
+		// Read on another connection: an open transaction would still show the old time.
+		[{ nextAttemptAt: seenWhileSending }] = await db
+			.select({ nextAttemptAt: emailOutbox.nextAttemptAt })
+			.from(emailOutbox);
+	});
+	expect(await deliverDue(now)).toEqual({ sent: 1, failed: 0 });
+	expect(sent).toHaveBeenCalledTimes(1);
+	expect(seenWhileSending!.getTime()).toBeGreaterThan(now.getTime());
+});

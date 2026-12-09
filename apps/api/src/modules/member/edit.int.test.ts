@@ -3,12 +3,16 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { auditLogs, people } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
-import { ConflictError, ForbiddenError } from '../../errors';
-import { signIn } from '../person/test-fixtures';
+import { ConflictError, ForbiddenError, TooManyRequestsError, ValidationError } from '../../errors';
+import { nik, seedHousehold, signIn } from '../person/test-fixtures';
+import { nextIp } from '../registration/test-fixtures';
 import { updateMyPerson } from './edit-service';
 import { seedFamily } from './test-fixtures';
 
 beforeEach(resetDb);
+
+const edit = (actor: Parameters<typeof updateMyPerson>[0], id: string, input: object) =>
+	updateMyPerson(actor, id, input, nextIp());
 
 const version = (p: { updatedAt: Date }) => p.updatedAt.toISOString();
 const audits = (id: string) =>
@@ -21,7 +25,7 @@ test('a parent edits a child; the audit names the parent', async () => {
 	const { branchId } = await signIn();
 	const { as, byName } = await seedFamily(branchId);
 	const child = byName.Child;
-	const saved = await updateMyPerson(as('Parent'), child.id, {
+	const saved = await edit(as('Parent'), child.id, {
 		phone: '081234567890',
 		updatedAt: version(child)
 	});
@@ -34,7 +38,7 @@ test('a child cannot edit a parent', async () => {
 	const { branchId } = await signIn();
 	const { as, byName } = await seedFamily(branchId);
 	await expect(
-		updateMyPerson(as('Child'), byName.Parent.id, {
+		edit(as('Child'), byName.Parent.id, {
 			phone: '081234567890',
 			updatedAt: version(byName.Parent)
 		})
@@ -46,12 +50,12 @@ test('locked fields are refused', async () => {
 	const { as, byName } = await seedFamily(branchId);
 	const parent = byName.Parent;
 	await expect(
-		updateMyPerson(as('Parent'), parent.id, { birthDate: '1990-01-01', updatedAt: version(parent) })
+		edit(as('Parent'), parent.id, { birthDate: '1990-01-01', updatedAt: version(parent) })
 	).rejects.toMatchObject({
 		issues: [expect.objectContaining({ keys: ['birthDate'], message: 'error_invalid' })]
 	});
 	await expect(
-		updateMyPerson(as('Parent'), parent.id, {
+		edit(as('Parent'), parent.id, {
 			identityType: 'nik',
 			identityNumber: '3174999999999999',
 			updatedAt: version(parent)
@@ -64,7 +68,7 @@ test('an empty number may be filled once', async () => {
 	const { branchId } = await signIn();
 	const { as, byName } = await seedFamily(branchId);
 	const toddler = byName.Toddler;
-	const saved = await updateMyPerson(as('Parent'), toddler.id, {
+	const saved = await edit(as('Parent'), toddler.id, {
 		identityType: 'nik',
 		identityNumber: '3174888888888888',
 		updatedAt: version(toddler)
@@ -80,6 +84,23 @@ test('a stale version conflicts', async () => {
 	const teen = byName.Teen;
 	await db.update(people).set({ phone: '+6281111111111' }).where(eq(people.id, teen.id));
 	await expect(
-		updateMyPerson(as('Teen'), teen.id, { phone: '081234567890', updatedAt: version(teen) })
+		edit(as('Teen'), teen.id, { phone: '081234567890', updatedAt: version(teen) })
 	).rejects.toBeInstanceOf(ConflictError);
+});
+
+test('trying taken identity numbers counts toward the per-IP submit limit', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	const taken = nik();
+	await seedHousehold(branchId, [taken]);
+	const ip = nextIp();
+	const fill = () =>
+		updateMyPerson(
+			as('Parent'),
+			byName.Toddler.id,
+			{ ...taken, updatedAt: version(byName.Toddler) },
+			ip
+		);
+	for (let i = 0; i < 5; i++) await expect(fill()).rejects.toBeInstanceOf(ValidationError);
+	await expect(fill()).rejects.toBeInstanceOf(TooManyRequestsError);
 });

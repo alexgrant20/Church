@@ -10,6 +10,8 @@ import { insertHousehold, lockHousehold } from './household-repository';
 import { insertPeople, inTransaction } from '../repository';
 
 export { removeHousehold } from './removal-service';
+// Approvals lock a household before adding to it, so they serialize with removals.
+export { lockHousehold };
 
 export async function addMembers(
 	tx: Tx,

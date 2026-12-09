@@ -4,7 +4,7 @@ import { submitAddition } from '../registration/submit/service';
 import type { Actor } from '../scope/actor';
 import { canAddPeople, loadMyHousehold } from './household-service';
 
-export async function requestAddition(actor: Actor, input: unknown) {
+export async function requestAddition(actor: Actor, input: unknown, ip: string) {
 	// The new person's email would get a login without a code; the adult's email is the contact.
 	const person = { ...personInput.parse(input), email: null };
 	const { self, today } = await loadMyHousehold(actor);
@@ -14,6 +14,7 @@ export async function requestAddition(actor: Actor, input: unknown) {
 		branchId: self.homeBranchId,
 		householdId: self.householdId,
 		contactEmail: self.email,
-		person
+		person,
+		ip
 	});
 }

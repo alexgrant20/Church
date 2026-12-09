@@ -3,10 +3,11 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { people, registrations } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
-import { ConflictError, ForbiddenError } from '../../errors';
+import { ConflictError, ForbiddenError, TooManyRequestsError } from '../../errors';
 import { daysAgo, signIn } from '../person/test-fixtures';
 import { approveRegistration } from '../registration/review/decide-service';
 import { getRegistration, listRegistrations } from '../registration/review/service';
+import { nextIp } from '../registration/test-fixtures';
 import { requestAddition } from './addition-service';
 import { getMyHousehold } from './household-service';
 import { seedFamily } from './test-fixtures';
@@ -35,7 +36,7 @@ async function familyWithEmail(branchId: string) {
 test('an adult adds a newborn; approval puts the baby in the household', async () => {
 	const { actor, branchId } = await signIn();
 	const { as, householdId } = await familyWithEmail(branchId);
-	await requestAddition(as('Parent'), newborn);
+	await requestAddition(as('Parent'), newborn, nextIp());
 	const { items } = await listRegistrations(actor, {});
 	expect(items).toMatchObject([{ kind: 'addition', registrantName: null, peopleCount: 1 }]);
 	const [row] = await db.select().from(registrations);
@@ -50,17 +51,23 @@ test('an adult adds a newborn; approval puts the baby in the household', async (
 test('members under 17 cannot add people', async () => {
 	const { branchId } = await signIn();
 	const { as } = await familyWithEmail(branchId);
-	await expect(requestAddition(as('Teen'), newborn)).rejects.toBeInstanceOf(ForbiddenError);
+	await expect(requestAddition(as('Teen'), newborn, nextIp())).rejects.toBeInstanceOf(
+		ForbiddenError
+	);
 });
 
 test('a second head in an addition cannot be approved', async () => {
 	const { actor, branchId } = await signIn();
 	const { as, householdId } = await familyWithEmail(branchId);
-	await requestAddition(as('Parent'), {
-		...newborn,
-		birthDate: daysAgo(20),
-		householdRelation: 'head'
-	});
+	await requestAddition(
+		as('Parent'),
+		{
+			...newborn,
+			birthDate: daysAgo(20),
+			householdRelation: 'head'
+		},
+		nextIp()
+	);
 	const [row] = await db.select().from(registrations);
 	expect((await getRegistration(actor, row.id)).reason).toBe('head_conflict');
 	await expect(approveRegistration(actor, row.id, { householdId })).rejects.toBeInstanceOf(
@@ -79,7 +86,17 @@ test('only adults with an email are offered to add a person', async () => {
 test('an addition never carries an email nobody proved', async () => {
 	const { branchId } = await signIn();
 	const { as } = await familyWithEmail(branchId);
-	await requestAddition(as('Parent'), { ...newborn, email: 'someone@mail.id' });
+	await requestAddition(as('Parent'), { ...newborn, email: 'someone@mail.id' }, nextIp());
 	const [row] = await db.select().from(registrations);
 	expect((row.payload as { people: { email: unknown }[] }).people[0].email ?? null).toBeNull();
+});
+
+test('additions count toward the per-IP submit limit', async () => {
+	const { branchId } = await signIn();
+	const { as } = await familyWithEmail(branchId);
+	const ip = nextIp();
+	for (let i = 0; i < 5; i++) await requestAddition(as('Parent'), newborn, ip);
+	await expect(requestAddition(as('Parent'), newborn, ip)).rejects.toBeInstanceOf(
+		TooManyRequestsError
+	);
 });

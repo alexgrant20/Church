@@ -5,8 +5,11 @@ import { ensureAccount, inviteToSetPassword } from '../../account/service';
 import { diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
 import { enqueueMail } from '../../outbox/service';
-import { addMembers, startHousehold } from '../../person/household/household-service';
-import { lockHousehold } from '../../person/household/household-repository';
+import {
+	addMembers,
+	lockHousehold,
+	startHousehold
+} from '../../person/household/household-service';
 import type { Actor } from '../../scope/actor';
 import { findRegistration, markDecided } from './repository';
 import { evaluateRegistration } from './service';

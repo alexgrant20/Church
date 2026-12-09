@@ -1,14 +1,26 @@
 import { memberUpdateInput, personParams } from '@grii/shared';
 import { inTransaction } from '../../db/client';
-import { ConflictError, ForbiddenError, NotFoundError } from '../../errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { assertCitiesExist } from '../location/service';
+import { hitIpLimit } from '../registration/code/service';
 import type { Actor } from '../scope/actor';
 import { loadMyHousehold } from './household-service';
 import { updateMemberFields } from './repository';
 
-export async function updateMyPerson(actor: Actor, id: string, input: unknown) {
+export async function updateMyPerson(actor: Actor, id: string, input: unknown, ip: string) {
+	try {
+		return await saveMyPerson(actor, id, input);
+	} catch (error) {
+		// A taken number spends from the per-IP allowance, so the register cannot be probed for IDs.
+		if (error instanceof ValidationError && error.fields.identityNumber)
+			await inTransaction((tx) => hitIpLimit(tx, ip, 'submit'));
+		throw error;
+	}
+}
+
+function saveMyPerson(actor: Actor, id: string, input: unknown) {
 	personParams.parse({ id });
 	const { updatedAt, ...fields } = memberUpdateInput.parse(input);
 	return inTransaction(async (tx) => {
