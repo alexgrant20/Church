@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { branchEmail } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
-import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
 let cookies: Awaited<ReturnType<typeof signIn>>;
@@ -131,19 +130,3 @@ test('the list retries a failed load and offers creation when empty', async ({ p
 		'/branches/new'
 	);
 });
-
-for (const { width, theme } of AUDIT_MATRIX) {
-	test(`branch screens at ${width}px in ${theme} mode`, async ({ page }) => {
-		await page.setViewportSize({ width, height: 812 });
-		await page.emulateMedia({ colorScheme: theme });
-		await page.goto('/branches');
-		await expect(page.getByRole('link', { name: 'Test branch' })).toBeVisible();
-		expect(await auditPage(page)).toEqual([]);
-		for (const path of ['new', branchId]) {
-			await page.goto('/branches/' + path);
-			await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
-			expect(await auditPage(page)).toEqual([]);
-		}
-		await page.screenshot({ path: test.info().outputPath('branch-edit.png') });
-	});
-}

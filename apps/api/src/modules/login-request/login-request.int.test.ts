@@ -115,3 +115,15 @@ test('the queue hides requests for people removed or given an email since', asyn
 	const { items } = await listLoginRequests(actor, {});
 	expect(items.map((item) => item.personId)).toEqual([waiting.id]);
 });
+
+test('a person removed since the request cannot be given a login', async () => {
+	const { actor, branchId } = await signIn();
+	const person = await seedNoEmail(branchId);
+	await ask(person.memberId, '1970-05-06');
+	await db.update(people).set({ deletedAt: new Date() }).where(eq(people.id, person.id));
+	const [request] = await db.select().from(loginRequests);
+	await expect(approveLoginRequest(actor, request.id)).rejects.toBeInstanceOf(ConflictError);
+	const [saved] = await db.select().from(people).where(eq(people.id, person.id));
+	expect(saved.email).toBeNull();
+	expect(await db.$count(emailOutbox)).toBe(0);
+});

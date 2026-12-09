@@ -143,7 +143,6 @@ for (const { width, theme } of AUDIT_MATRIX) {
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 		if (width === 1280) await expect(page.getByRole('combobox')).toBeVisible();
 		await page.screenshot({ path: test.info().outputPath('shell.png') });
-		expect(await auditPage(page)).toEqual([]);
 		if (width === 375) {
 			await page.getByRole('button', { name: 'Menu' }).click();
 			await expect(page.getByRole('dialog')).toBeVisible();

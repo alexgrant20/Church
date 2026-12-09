@@ -87,26 +87,6 @@ test('every staff screen reflows at 200% text size', async ({ page }) => {
 	}
 });
 
-test('screenshots of the people screens', async ({ page }) => {
-	const shots = [
-		{ theme: 'light', width: 1280 },
-		{ theme: 'dark', width: 1280 },
-		{ theme: 'light', width: 375 }
-	] as const;
-	for (const { theme, width } of shots) {
-		await page.emulateMedia({ colorScheme: theme });
-		await page.setViewportSize({ width, height: 812 });
-		for (const [name, path] of [
-			['people', '/people'],
-			['person', personPath],
-			['new', '/people/new']
-		]) {
-			await open(page, path);
-			await page.screenshot({ path: `e2e/screens/${name}-${width}-${theme}.png`, fullPage: true });
-		}
-	}
-});
-
 for (const { theme, width } of [...AUDIT_MATRIX, { theme: 'light', width: 390 }] as const) {
 	test(`every member screen passes the style audit at ${width}px in ${theme} mode`, async ({
 		page

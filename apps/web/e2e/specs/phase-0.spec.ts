@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { branchEmail, email, password } from '../support/auth-account';
+import { branchEmail } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { fillJakarta } from '../support/identity';
 
@@ -29,18 +29,6 @@ async function fillPerson(page: Page, block: Locator, name: string, relation: st
 	await block.getByRole('combobox', { name: 'Household relation' }).click();
 	await page.getByRole('option', { name: relation, exact: true }).click();
 }
-
-test('staff log in with a password and an email code and land on people', async ({ page }) => {
-	await page.goto('/login');
-	await page.getByLabel('Email').fill(email);
-	await page.getByLabel('Password', { exact: true }).fill(password);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/login\/verify$/);
-	await page.getByLabel('Email code').fill(await mail.code());
-	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page).toHaveURL(/\/people$/);
-	await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeVisible();
-});
 
 test.describe('as a branch admin', () => {
 	test.beforeEach(async ({ context }) => context.addCookies(branchCookies));

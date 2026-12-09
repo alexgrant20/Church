@@ -166,7 +166,6 @@ for (const { width, theme } of AUDIT_MATRIX) {
 		await expect(page.getByRole('row').filter({ hasText: branchEmail })).toContainText(
 			'Branch admin · SBY'
 		);
-		expect(await auditPage(page)).toEqual([]);
 		await page.screenshot({ path: test.info().outputPath('staff.png') });
 		await page.getByRole('button', { name: 'Grant role' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Grant role' });

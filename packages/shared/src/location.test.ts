@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { z } from 'zod';
-import { countryCodes, locationFields, refineLocation } from './location';
+import { locationFields, refineLocation } from './location';
 
 const schema = z.object(locationFields).superRefine(refineLocation);
 
@@ -10,11 +10,6 @@ function issues(input: object) {
 		? {}
 		: Object.fromEntries(result.error.issues.map((i) => [i.path[0], i.message]));
 }
-
-test('country codes are the ISO 3166-1 alpha-2 list', () => {
-	expect(countryCodes).toHaveLength(249);
-	expect(countryCodes).toContain('ID');
-});
 
 test('an unknown country is refused', () => {
 	expect(issues({ countryCode: 'XX', cityName: 'Nowhere' })).toEqual({

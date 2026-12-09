@@ -1,7 +1,7 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
-import { emailCodes } from '../../../db/schema';
+import { emailCodes, ipThrottles } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
 import * as mail from '../../mail/send';
@@ -46,6 +46,17 @@ test('the eleventh code from one address within an hour is refused', async () =>
 		requestEmailCode('registration', 'p10@x.id', '10.0.0.9', always)
 	).rejects.toBeInstanceOf(TooManyRequestsError);
 	expect(sent).toHaveBeenCalledTimes(10);
+});
+
+test('a blocked address may ask again once its hour has passed', async () => {
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	const ask = (n: number) => requestEmailCode('registration', `q${n}@x.id`, '10.0.0.8', always);
+	for (let i = 0; i < 10; i++) await ask(i);
+	await expect(ask(10)).rejects.toBeInstanceOf(TooManyRequestsError);
+	await db.update(ipThrottles).set({ windowStartedAt: sql`now() - interval '61 minutes'` });
+	await ask(11);
+	await expect(ask(12)).resolves.toBeDefined();
+	expect(sent).toHaveBeenCalledTimes(12);
 });
 
 test('a fourth code for one email in 15 minutes looks sent but never verifies', async () => {

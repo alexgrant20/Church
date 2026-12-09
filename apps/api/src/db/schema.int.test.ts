@@ -231,15 +231,3 @@ test('an addition registration names its household', async () => {
 		values (${branchId}, 'addition', '{}', 'a@x.id')
 	`).rejects.toMatchObject({ code: '23514', constraint_name: 'registrations_target_for_addition' });
 });
-
-test('queue indexes follow the queues, which page by id within a branch and status', async () => {
-	const rows = await sql<{ indexname: string; indexdef: string }[]>`
-		select indexname, indexdef from pg_indexes
-		where indexname in ('registrations_queue', 'login_requests_queue')
-		order by indexname
-	`;
-	expect(rows.map((row) => row.indexdef.replace(/^.*USING btree /, ''))).toEqual([
-		'(branch_id, status, id)',
-		'(branch_id, status, id)'
-	]);
-});

@@ -3,6 +3,7 @@ import { db } from '../../db/client';
 import { emailOutbox } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import * as mail from '../mail/send';
+import { claimDue } from './repository';
 import { deliverDue, enqueueMail } from './service';
 
 beforeEach(resetDb);
@@ -47,4 +48,15 @@ test('a row is claimed and committed before its mail is sent', async () => {
 	expect(await deliverDue(now)).toEqual({ sent: 1, failed: 0 });
 	expect(sent).toHaveBeenCalledTimes(1);
 	expect(seenWhileSending!.getTime()).toBeGreaterThan(now.getTime());
+});
+
+test('a row held by a run that died is sent once its lease ends', async () => {
+	await db.transaction((tx) => enqueueMail(tx, 'a@x.id', 'Hello', 'Body'));
+	const now = new Date();
+	// A run that crashed after claiming leaves the row leased and unsent.
+	await db.transaction((tx) => claimDue(tx, now, 50, later(10)));
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	expect(await deliverDue(later(9))).toEqual({ sent: 0, failed: 0 });
+	expect(await deliverDue(later(11))).toEqual({ sent: 1, failed: 0 });
+	expect(sent).toHaveBeenCalledTimes(1);
 });
