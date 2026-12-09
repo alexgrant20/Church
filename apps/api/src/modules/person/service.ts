@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from '../../errors';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { listHistory } from '../audit/service';
+import { peopleWithPhotos, personPhotoUrl } from '../attachment/service';
 import { ensureAccount } from '../account/service';
 import { assertCitiesExist } from '../location/service';
 import type { Actor } from '../scope/actor';
@@ -31,7 +32,16 @@ async function loadPerson(actor: Actor, id: string) {
 
 export async function getPerson(actor: Actor, id: string) {
 	const person = await loadPerson(actor, id);
-	return { ...person, householdMembers: await householdMembers(actor, person.householdId) };
+	const members = await householdMembers(actor, person.householdId);
+	const photos = await peopleWithPhotos([id, ...members.map((member) => member.id)]);
+	return {
+		...person,
+		photoUrl: photos.has(id) ? personPhotoUrl(id) : null,
+		householdMembers: members.map((member) => ({
+			...member,
+			photoUrl: photos.has(member.id) ? personPhotoUrl(member.id) : null
+		}))
+	};
 }
 
 export async function personHistory(actor: Actor, id: string, cursor: string | null = null) {

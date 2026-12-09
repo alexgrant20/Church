@@ -17,11 +17,14 @@ Point the public domain at the VPS. Allow inbound TCP ports 80 and 443 for Caddy
    ```sh
    sudo install -o grii -m 600 .env.example .env
    sudo -u grii -e .env
+   sudo install -d -o grii -g grii -m 750 /var/lib/grii/uploads
    ```
 
    Set `NODE_ENV=production`, `MAIL_TRANSPORT=smtp`, and `API_PORT=3000`. Set `DATABASE_URL` to the local `churchapp` database using the role's URL-encoded password. Generate `HMAC_KEY` with `openssl rand -base64 32`. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM` for the sending account. Remove `TEST_DATABASE_URL`. `IP_CODES_PER_HOUR` (default 60) and `IP_SUBMITS_PER_HOUR` (default 30) cap code requests and form submissions per visitor address; raise them if a registration drive on church Wi-Fi hits the limit, then restart `grii-api`.
 
-3. Install dependencies, build the SPA, and migrate the database. Install the API unit and the static files.
+   Set `UPLOAD_DIR=/var/lib/grii/uploads`. The API service can write to this directory, and the backup service can read it through the `grii` group. Caddy limits request bodies on `/api/people/*/photo` to 6 MB to allow multipart overhead above the API's 5 MiB photo limit. [Caddy request body directive](https://caddyserver.com/docs/caddyfile/directives/request_body)
+
+3. Install dependencies, build the SPA, and migrate the database. Install the API unit and the static files. On Ubuntu x64, sharp uses prebuilt binaries and needs no additional system packages. [Sharp installation](https://sharp.pixelplumbing.com/install/)
 
    ```sh
    sudo -Hu grii env NODE_ENV=development /usr/local/bin/bun install --frozen-lockfile
@@ -58,7 +61,7 @@ The health endpoint returns `{"ok":true}`. A fresh production database starts wi
 
 ## Backups
 
-Church data is never deleted, so a lost disk loses everything. Install the nightly backup. It writes a `pg_dump` to `/var/backups/grii` at 02:00 Jakarta time and keeps 14 days.
+Church data is never deleted, so a lost disk loses everything. Install the nightly backup. It writes a database dump and an archive of the uploads directory to `/var/backups/grii` at 02:00 Jakarta time and keeps both for 14 days.
 
 ```sh
 sudo install -d -o postgres -m 700 /var/backups/grii
@@ -69,7 +72,7 @@ sudo systemctl start grii-backup.service
 ls -l /var/backups/grii
 ```
 
-These dumps sit on the same disk as the database. Copy `/var/backups/grii` off the server every day, for example with the VPS provider's snapshot service or an `rsync` to another machine.
+These backups sit on the same disk as the database. Copy `/var/backups/grii` off the server every day, for example with the VPS provider's snapshot service or an `rsync` to another machine.
 
 Test a restore at least once a quarter, into a scratch database:
 

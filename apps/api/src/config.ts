@@ -7,6 +7,7 @@ const settings = z.object({
 	DATABASE_URL: postgresUrl,
 	TEST_DATABASE_URL: postgresUrl.optional(),
 	API_PORT: port.default(3000),
+	UPLOAD_DIR: z.string().min(1).default('./uploads'),
 	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 	HMAC_KEY: z.base64().refine((key) => Buffer.from(key, 'base64').length >= 32, {
 		message: 'HMAC_KEY must decode to at least 32 bytes'

@@ -39,3 +39,7 @@ blob-report/
 
 .superpowers/
 .tools/
+
+# Uploaded files
+uploads/
+.uploads-test/

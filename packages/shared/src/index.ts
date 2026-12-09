@@ -6,3 +6,6 @@ export * from './person';
 export * from './registration';
 export * from './staff';
 export * from './schedule';
+export * from './announcement';
+export * from './bulletin';
+export * from './photo';

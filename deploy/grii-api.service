@@ -7,6 +7,7 @@ Requires=postgresql.service
 User=grii
 NoNewPrivileges=true
 ProtectSystem=strict
+ReadWritePaths=/var/lib/grii/uploads
 PrivateTmp=true
 WorkingDirectory=/srv/grii/app
 Environment=NODE_ENV=production

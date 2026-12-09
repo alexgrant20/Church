@@ -8,3 +8,5 @@ export * from './registration';
 export * from './outbox';
 export * from './login-request';
 export * from './schedule';
+export * from './announcement';
+export * from './attachment';

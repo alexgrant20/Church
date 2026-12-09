@@ -1,6 +1,7 @@
 import { ageOn, isBaby, maskIdentity, personParams } from '@grii/shared';
 import type { Tx } from '../../db/client';
 import { NotFoundError } from '../../errors';
+import { peopleWithPhotos, personPhotoUrl } from '../attachment/service';
 import type { Actor } from '../scope/actor';
 import { canEditPerson, todayIn } from './access';
 import { findMyHousehold } from './repository';
@@ -35,6 +36,7 @@ export const canAddPeople = (self: Member, today: string) =>
 
 export async function getMyHousehold(actor: Actor) {
 	const { self, today, people } = await loadMyHousehold(actor);
+	const photos = await peopleWithPhotos(people.map(({ id }) => id));
 	return {
 		householdId: self.householdId,
 		canAdd: canAddPeople(self, today),
@@ -47,7 +49,8 @@ export async function getMyHousehold(actor: Actor) {
 			householdRelation: p.householdRelation,
 			identityMasked: p.identityMasked,
 			missingIdentity: p.missingIdentity,
-			canEdit: p.canEdit
+			canEdit: p.canEdit,
+			photoUrl: photos.has(p.id) ? personPhotoUrl(p.id) : null
 		}))
 	};
 }
@@ -57,5 +60,6 @@ export async function getMyPerson(actor: Actor, id: string) {
 	const { people } = await loadMyHousehold(actor);
 	const person = people.find((p) => p.id === id);
 	if (!person) throw new NotFoundError();
-	return person;
+	const photos = await peopleWithPhotos([id]);
+	return { ...person, photoUrl: photos.has(id) ? personPhotoUrl(id) : null };
 }

@@ -6,6 +6,9 @@
 	}
 
 	handle /api/* {
+		request_body /api/people/*/photo {
+			max_size 6MB
+		}
 		reverse_proxy 127.0.0.1:3000
 	}
 

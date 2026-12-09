@@ -66,7 +66,7 @@ test('malformed UUIDs in paths and history cursors produce field-level 400 respo
 	expect(await history.json()).toMatchObject({ fields: { cursor: 'error_invalid' } });
 });
 
-test('details load the person and just the live household members in two queries', async () => {
+test('details load live household members and batch their photos', async () => {
 	const { actor, branchId } = await signIn();
 	const {
 		people: [person, relative]
@@ -80,16 +80,18 @@ test('details load the person and just the live household members in two queries
 		expect(detail).toMatchObject({
 			id: person.id,
 			branchName: 'Central',
-			householdId: person.householdId
+			householdId: person.householdId,
+			photoUrl: null
 		});
 		expect(detail.householdMembers).toHaveLength(2);
 		expect(detail.householdMembers).toContainEqual({
 			id: relative.id,
 			fullName: 'Sam Stone',
 			birthDate: fields.birthDate,
-			householdRelation: 'other'
+			householdRelation: 'other',
+			photoUrl: null
 		});
-		expect(queries).toHaveLength(2);
+		expect(queries).toHaveLength(3);
 	} finally {
 		db.$client.options.debug = original;
 	}

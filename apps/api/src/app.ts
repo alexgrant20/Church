@@ -1,7 +1,10 @@
 import { Elysia } from 'elysia';
 import { errorPlugin } from './http/error-plugin';
+import { announcementRoutes } from './modules/announcement/routes';
+import { photoRoutes, publicPhotoRoutes } from './modules/attachment/routes';
 import { authRoutes } from './modules/auth/routes';
 import { branchRoutes } from './modules/branch/routes';
+import { bulletinRoutes } from './modules/bulletin/routes';
 import { locationRoutes } from './modules/location/routes';
 import { loginRequestRoutes } from './modules/login-request/routes';
 import { memberRoutes } from './modules/member/routes';
@@ -24,5 +27,9 @@ export function createApp() {
 		.use(registerRoutes)
 		.use(registrationRoutes)
 		.use(staffRoutes)
-		.use(scheduleRoutes);
+		.use(scheduleRoutes)
+		.use(announcementRoutes)
+		.use(bulletinRoutes)
+		.use(photoRoutes)
+		.use(publicPhotoRoutes);
 }
