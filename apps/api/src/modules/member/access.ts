@@ -1,8 +1,4 @@
-export function ageOn(birthDate: string, today: string) {
-	const age = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
-	return today.slice(5) < birthDate.slice(5) ? age - 1 : age;
-}
-
+import { ageOn } from '@grii/shared';
 export function todayIn(timeZone: string, now = new Date()) {
 	return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
 }

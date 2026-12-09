@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ageOn, canEditPerson, todayIn } from './access';
+import { canEditPerson, todayIn } from './access';
 
 const today = '2026-12-08';
 const born = (age: number) => `${2026 - age}-06-01`;
@@ -12,12 +12,6 @@ const actor = (age: number, householdId = 'h1') => ({
 	personId: 'me',
 	birthDate: born(age),
 	householdId
-});
-
-test('age turns over on the birthday itself', () => {
-	expect(ageOn('2009-12-08', today)).toBe(17);
-	expect(ageOn('2009-12-09', today)).toBe(16);
-	expect(ageOn('2008-02-29', '2026-02-28')).toBe(17);
 });
 
 test('the editing rule', () => {

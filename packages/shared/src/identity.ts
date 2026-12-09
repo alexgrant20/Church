@@ -16,6 +16,12 @@ export const identityFields = {
 
 const formats = { nik: /^\d{16}$/, passport: /^[A-Z0-9]{6,20}$/ };
 
+// Whole years on the given YYYY-MM-DD day; a 29 February birthday counts from 1 March.
+export function ageOn(birthDate: string, today: string) {
+	const age = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
+	return today.slice(5) < birthDate.slice(5) ? age - 1 : age;
+}
+
 export function isBaby(birthDate: string, today = jakartaToday()) {
 	const yearAgo = String(Number(today.slice(0, 4)) - 1).padStart(4, '0') + today.slice(4);
 	return birthDate > yearAgo;

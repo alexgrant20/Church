@@ -5,11 +5,16 @@
 	import StatusPill from '../../components/StatusPill.svelte';
 	import TextLink from '../../components/TextLink.svelte';
 	import { buttonVariants } from '../../components/ui/button';
-	import { ageFrom, type HouseholdPerson } from './member';
+	import { ageOn } from '@grii/shared';
+	import type { HouseholdPerson } from './member';
 
 	let { person }: { person: HouseholdPerson } = $props();
 	const number = new Intl.NumberFormat(getLocale());
-	const age = $derived(m.age_years({ age: number.format(ageFrom(person.birthDate)) }));
+	const age = $derived(
+		m.age_years({
+			age: number.format(ageOn(person.birthDate, new Date().toLocaleDateString('en-CA')))
+		})
+	);
 </script>
 
 <li class="border-border grid gap-2 rounded-xl border p-4">

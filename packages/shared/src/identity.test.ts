@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { z } from 'zod';
-import { identityFields, isBaby, maskIdentity, refineIdentity } from './identity';
+import { ageOn, identityFields, isBaby, maskIdentity, refineIdentity } from './identity';
 
 const schema = (required: boolean) =>
 	z
@@ -63,4 +63,11 @@ test('a baby is under one year old', () => {
 test('identity numbers are masked', () => {
 	expect(maskIdentity('nik', '3174010101010001')).toBe('3174••••••••0001');
 	expect(maskIdentity('passport', 'A1234567')).toBe('A1••••67');
+});
+
+test('age turns over on the birthday itself', () => {
+	expect(ageOn('2009-12-08', '2026-12-08')).toBe(17);
+	expect(ageOn('2009-12-09', '2026-12-08')).toBe(16);
+	expect(ageOn('2008-02-29', '2026-02-28')).toBe(17);
+	expect(ageOn('2008-02-29', '2026-03-01')).toBe(18);
 });

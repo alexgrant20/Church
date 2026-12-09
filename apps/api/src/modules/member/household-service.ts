@@ -1,8 +1,8 @@
-import { isBaby, maskIdentity, personParams } from '@grii/shared';
+import { ageOn, isBaby, maskIdentity, personParams } from '@grii/shared';
 import type { Tx } from '../../db/client';
 import { NotFoundError } from '../../errors';
 import type { Actor } from '../scope/actor';
-import { ageOn, canEditPerson, todayIn } from './access';
+import { canEditPerson, todayIn } from './access';
 import { findMyHousehold } from './repository';
 
 type Member = Awaited<ReturnType<typeof findMyHousehold>>[number];
