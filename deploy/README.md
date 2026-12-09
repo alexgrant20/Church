@@ -55,3 +55,27 @@ Point the public domain at the VPS. Allow inbound TCP ports 80 and 443 for Caddy
    ```
 
 The health endpoint returns `{"ok":true}`. A fresh production database starts with zero staff accounts. First-superadmin provisioning in production requires a separate procedure.
+
+## Backups
+
+Church data is never deleted, so a lost disk loses everything. Install the nightly backup. It writes a `pg_dump` to `/var/backups/grii` at 02:00 Jakarta time and keeps 14 days.
+
+```sh
+sudo install -d -o postgres -m 700 /var/backups/grii
+sudo install -m 644 deploy/grii-backup.service deploy/grii-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now grii-backup.timer
+sudo systemctl start grii-backup.service
+ls -l /var/backups/grii
+```
+
+These dumps sit on the same disk as the database. Copy `/var/backups/grii` off the server every day, for example with the VPS provider's snapshot service or an `rsync` to another machine.
+
+Test a restore at least once a quarter, into a scratch database:
+
+```sh
+sudo -u postgres createdb churchapp_restore_test
+sudo -u postgres pg_restore --dbname=churchapp_restore_test /var/backups/grii/churchapp-YYYY-MM-DD.dump
+sudo -u postgres psql churchapp_restore_test -c 'select count(*) from people'
+sudo -u postgres dropdb churchapp_restore_test
+```
