@@ -34,11 +34,24 @@ test('the bulletin shows current services and announcements and prints without t
 			document.body.dataset.printRequested = 'true';
 		};
 	});
-	await page.goto('/bulletin/JKT');
+	const [bulletin] = await Promise.all([
+		page.waitForResponse((response) =>
+			response.url().endsWith('/api/public/branches/JKT/bulletin')
+		),
+		page.goto('/bulletin/JKT')
+	]);
 	for (const name of ['Worship this week', 'Choir rehearsal', 'A recent sermon']) {
 		await expect(page.getByRole('heading', { name })).toBeVisible();
 	}
-	await expect(page.getByText(/^Sun.*Sat/)).toBeVisible();
+	const { week } = await bulletin.json();
+	const label = new Intl.DateTimeFormat('en-GB', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		timeZone: 'UTC'
+	}).formatRange(new Date(week.from), new Date(week.to));
+	await expect(page.getByText(label, { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Print' }).click();
 	await expect(page.locator('body')).toHaveAttribute('data-print-requested', 'true');
 	await page.emulateMedia({ media: 'print' });

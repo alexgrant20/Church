@@ -15,22 +15,30 @@ const date = z.iso.date('error_invalid');
 const time = z.iso.time({ precision: -1, error: 'error_invalid' });
 const updatedAt = branchUpdateInput.shape.updatedAt;
 
-export const templateInput = z.object({
-	name,
-	weekday: z
-		.number('error_invalid')
-		.int('error_invalid')
-		.min(0, 'error_invalid')
-		.max(6, 'error_invalid'),
-	startTime: time,
-	durationMinutes: z
-		.number('error_invalid')
-		.int('error_invalid')
-		.min(15, 'error_invalid')
-		.max(480, 'error_invalid'),
-	language,
-	location
-});
+export const templateInput = z
+	.object({
+		name,
+		weekday: z
+			.number('error_invalid')
+			.int('error_invalid')
+			.min(0, 'error_invalid')
+			.max(6, 'error_invalid'),
+		startTime: time,
+		durationMinutes: z
+			.number('error_invalid')
+			.int('error_invalid')
+			.min(15, 'error_invalid')
+			.max(480, 'error_invalid'),
+		language,
+		location
+	})
+	.refine(
+		({ startTime, durationMinutes }) => {
+			const [hours, minutes] = startTime.split(':').map(Number);
+			return hours * 60 + minutes + durationMinutes <= 24 * 60;
+		},
+		{ path: ['durationMinutes'], message: 'error_invalid' }
+	);
 
 const serviceFields = z.object({
 	name,

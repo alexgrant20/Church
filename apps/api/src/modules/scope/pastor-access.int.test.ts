@@ -2,11 +2,25 @@ import { beforeEach, expect, test } from 'bun:test';
 import { db } from '../../db/client';
 import { loginRequests, registrations } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
+import { findPerson } from '../person/repository';
 import { request, seedHousehold } from '../person/test-fixtures';
 import { registrant } from '../registration/test-fixtures';
+import type { Actor } from './actor';
 import { signInPastor } from './pastor-test-fixtures';
 
 beforeEach(resetDb);
+
+test('person lookup keeps read and write scopes independent of transactions', async () => {
+	const { serving, pastor } = await signInPastor();
+	const {
+		people: [person]
+	} = await seedHousehold(serving.id);
+	const actor: Actor = { personId: pastor.id, roles: [{ role: 'pastor', branchId: serving.id }] };
+	await db.transaction(async (tx) => {
+		expect(await findPerson(actor, person.id, 'read', tx)).toMatchObject({ id: person.id });
+	});
+	expect(await findPerson(actor, person.id, 'write')).toBeUndefined();
+});
 
 async function expectEmptyPage(path: string, cookie: string) {
 	const response = await request('GET', path, cookie);
@@ -54,7 +68,7 @@ test('a pastor cannot view or decide a serving branch login request', async () =
 
 test('a pastor cannot view the staff list or manage roles', async () => {
 	const { serving, pastor, role, cookie } = await signInPastor();
-	await expectEmptyPage('staff', cookie);
+	expect((await request('GET', 'staff', cookie)).status).toBe(403);
 	const granted = await request('POST', 'staff', cookie, {
 		personId: pastor.id,
 		role: 'branch_admin',

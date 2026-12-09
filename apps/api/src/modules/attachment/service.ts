@@ -5,13 +5,14 @@ import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { canEditPerson, todayIn } from '../member/access';
 import type { Actor } from '../scope/actor';
-import { getAccessibleBranchIds, getReadableBranchIds } from '../scope/scope';
+import { getAccessibleBranchIds } from '../scope/scope';
 import { maxPhotoBytes, processPhoto } from './process';
 import {
 	insertPhoto,
 	photoOwners,
 	photoSubject,
 	publishedSpeakerPhotos,
+	readablePhotoOwners,
 	removeLivePhoto,
 	type PhotoSubject
 } from './repository';
@@ -25,6 +26,11 @@ export function personPhotoUrl(id: string) {
 
 export async function peopleWithPhotos(ids: string[]) {
 	return new Set((await photoOwners([...new Set(ids)])).map(({ id }) => id));
+}
+
+export async function peopleWithReadablePhotos(actor: Actor, ids: string[]) {
+	if (!ids.length) return new Set<string>();
+	return new Set((await readablePhotoOwners(actor, [...new Set(ids)])).map(({ id }) => id));
 }
 
 export async function setUploadedPhoto(actor: Actor, personId: string, file: File) {
@@ -78,33 +84,20 @@ export async function deletePhoto(actor: Actor, personId: string) {
 
 export async function getPhoto(actor: Actor, personId: string, size: PhotoSize) {
 	const subject = await photoSubject(actor, personId, 'read');
-	if (!subject?.photo || !canSeePhoto(actor, subject)) throw new NotFoundError();
+	if (!subject?.photo) throw new NotFoundError();
 	return storedPhoto(subject.photo, size);
 }
 
-export function canSeePhoto(
-	actor: Actor,
-	person: Pick<PhotoSubject, 'id' | 'editorBirthDate' | 'homeBranchId'>
-) {
-	const scope = getReadableBranchIds(actor);
-	return (
-		actor.personId === person.id ||
-		person.editorBirthDate !== null ||
-		scope === 'all' ||
-		scope.includes(person.homeBranchId)
-	);
-}
-
-export async function getSpeakerPhoto(personId: string, size: PhotoSize) {
-	const [row] = await publishedSpeakerPhotos([personId]).limit(1);
+export async function getSpeakerPhoto(serviceId: string, size: PhotoSize) {
+	const [row] = await publishedSpeakerPhotos([serviceId]).limit(1);
 	if (!row || !isAdultSpeaker(row, new Date())) throw new NotFoundError();
 	return storedPhoto(row, size);
 }
 
-export async function publicSpeakerPhotoIds(ids: string[], now: Date) {
+export async function servicesWithPublicSpeakerPhotos(ids: string[], now: Date) {
 	if (!ids.length) return new Set<string>();
 	const rows = await publishedSpeakerPhotos([...new Set(ids)]);
-	return new Set(rows.filter((row) => isAdultSpeaker(row, now)).map(({ ownerId }) => ownerId));
+	return new Set(rows.filter((row) => isAdultSpeaker(row, now)).map(({ serviceId }) => serviceId));
 }
 
 function isAdultSpeaker(person: { birthDate: string; timezone: string }, now: Date) {

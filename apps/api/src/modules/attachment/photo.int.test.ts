@@ -8,8 +8,9 @@ import { createSession } from '../auth/session/session';
 import { seedFamily } from '../member/test-fixtures';
 import { daysAgo, otherBranch, request, seedHousehold, signIn } from '../person/test-fixtures';
 import { makeService, scheduleStaff } from '../schedule/test-fixtures';
+import * as scope from '../scope/scope';
 import * as repository from './repository';
-import { setPhoto } from './service';
+import { getPhoto, setPhoto } from './service';
 import { sessionCookie, upload } from './test-fixtures';
 
 let initialFiles: string[];
@@ -161,17 +162,24 @@ test('private photos are visible to self, their live household, and branch staff
 	expect((await serving.send('GET', path)).status).toBe(200);
 	expect((await external.send('GET', path)).status).toBe(404);
 	expect((await request('GET', path)).status).toBe(401);
-	expect((await request('GET', 'public/speakers/' + Child.id + '/photo')).status).toBe(404);
 });
 
-test('only a live published staff speaker has a publicly accessible photo', async () => {
+test('private photo reads resolve branch scope once', async () => {
+	const { actor, personId, cookie } = await signIn();
+	expect((await upload(personId, cookie)).status).toBe(200);
+	using readable = spyOn(scope, 'getReadableBranchIds');
+	await getPhoto(actor, personId, 'thumb');
+	expect(readable).toHaveBeenCalledTimes(1);
+});
+
+test('public speaker photos use service IDs and require a live published service', async () => {
 	const { branchId, cookie } = await signIn();
 	const pastor = await scheduleStaff(branchId, 'Public Pastor', 'pastor');
 	const send = (method: string, path: string, body?: unknown) =>
 		request(method, path, cookie, body);
 	const service = await makeService(send, branchId, { speakerPersonId: pastor.person.id });
 	expect((await upload(pastor.person.id, cookie)).status).toBe(200);
-	const publicPhoto = 'public/speakers/' + pastor.person.id + '/photo?size=thumb';
+	const publicPhoto = 'public/services/' + service.id + '/speaker-photo?size=thumb';
 	expect((await request('GET', publicPhoto)).status).toBe(404);
 
 	await db.$client`update services set status = 'published' where id = ${service.id}`;
@@ -184,13 +192,26 @@ test('only a live published staff speaker has a publicly accessible photo', asyn
 		await db.$client`select id from attachments where owner_id = ${pastor.person.id}`;
 	expect(response.headers.get('etag')).toBe('"' + attachment.id + '"');
 	const serviceResponse = await request('GET', 'public/services/' + service.id);
-	expect(await serviceResponse.json()).toMatchObject({
+	const payload = await serviceResponse.json();
+	expect(JSON.stringify(payload)).not.toContain(pastor.person.id);
+	expect(payload).toMatchObject({
 		speaker: {
 			name: pastor.person.fullName,
 			visiting: false,
 			photoUrl: '/api/' + publicPhoto
 		}
 	});
+	const full = await request('GET', publicPhoto.replace('thumb', 'full'));
+	expect(full.status).toBe(200);
+	expect((await full.arrayBuffer()).byteLength).toBeGreaterThan(
+		(await response.arrayBuffer()).byteLength
+	);
+	const draft = await makeService(send, branchId, {
+		date: '2027-02-14',
+		speakerPersonId: pastor.person.id
+	});
+	expect((await request('GET', 'public/services/' + draft.id + '/speaker-photo')).status).toBe(404);
+	expect((await request('GET', 'public/speakers/' + pastor.person.id + '/photo')).status).toBe(404);
 
 	await db.$client`update people set birth_date = ${daysAgo(16 * 365)} where id = ${pastor.person.id}`;
 	expect((await request('GET', publicPhoto)).status).toBe(404);
@@ -199,6 +220,43 @@ test('only a live published staff speaker has a publicly accessible photo', asyn
 	});
 	await db.$client`update people set birth_date = ${pastor.person.birthDate} where id = ${pastor.person.id}`;
 
+	await db.$client`update attachments set deleted_at = now() where id = ${attachment.id}`;
+	expect((await request('GET', publicPhoto)).status).toBe(404);
+	await db.$client`update attachments set deleted_at = null where id = ${attachment.id}`;
+
+	await db.$client`update role_assignments set deleted_at = now() where person_id = ${pastor.person.id}`;
+	expect((await request('GET', publicPhoto)).status).toBe(404);
+	await db.$client`update role_assignments set deleted_at = null where person_id = ${pastor.person.id}`;
+
 	await db.$client`update services set deleted_at = now() where id = ${service.id}`;
 	expect((await request('GET', publicPhoto)).status).toBe(404);
+});
+
+test('grid returns a photo URL only for speakers whose photos the admin can read', async () => {
+	const { branchId, cookie } = await signIn();
+	const east = await otherBranch();
+	const pastor = await scheduleStaff(east, 'Grid Pastor', 'pastor');
+	const token = await db.transaction((tx) => createSession(tx, pastor.person.id));
+	expect((await upload(pastor.person.id, 'grii_session=' + token)).status).toBe(200);
+	const send = (method: string, path: string, body?: unknown) =>
+		request(method, path, cookie, body);
+	const service = await makeService(send, branchId, {
+		speakerPersonId: pastor.person.id,
+		jointBranchIds: [east]
+	});
+	const range = '/services?from=2027-02-01&to=2027-02-28';
+	const westGrid = 'branches/' + branchId + range;
+	const eastGrid = 'branches/' + east + range;
+	const eastAdmin = await scheduleStaff(east, 'Grid Admin', 'branch_admin');
+	expect(await (await send('GET', westGrid)).json()).toMatchObject({
+		items: [{ id: service.id, speaker: { photoUrl: null } }]
+	});
+	expect(await (await eastAdmin.send('GET', eastGrid)).json()).toMatchObject({
+		items: [
+			{
+				id: service.id,
+				speaker: { photoUrl: '/api/people/' + pastor.person.id + '/photo?size=thumb' }
+			}
+		]
+	});
 });

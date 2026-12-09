@@ -25,7 +25,7 @@ export async function listPeople(actor: Actor, query: unknown = {}) {
 
 async function loadPerson(actor: Actor, id: string) {
 	personParams.parse({ id });
-	const person = await findPerson(actor, id);
+	const person = await findPerson(actor, id, 'read');
 	if (!person) throw new NotFoundError();
 	return person;
 }
@@ -54,7 +54,7 @@ export async function updatePerson(actor: Actor, id: string, input: unknown) {
 	personParams.parse({ id });
 	const { updatedAt, ...fields } = personUpdateInput.parse(input);
 	return inTransaction(async (tx) => {
-		const before = await findPerson(actor, id, tx);
+		const before = await findPerson(actor, id, 'write', tx);
 		if (!before) throw new NotFoundError();
 		const version = new Date(updatedAt);
 		if (before.updatedAt.getTime() !== version.getTime()) throw new ConflictError();

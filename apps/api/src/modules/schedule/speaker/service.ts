@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { inTransaction, type Tx } from '../../../db/client';
-import { NotFoundError, SpeakerBusyError, ValidationError } from '../../../errors';
+import { ConflictError, NotFoundError, SpeakerBusyError, ValidationError } from '../../../errors';
 import type { Actor } from '../../scope/actor';
 import { isBranchAdminOrSuper } from '../../scope/scope';
 import {
@@ -99,13 +99,15 @@ export async function writeBooking<T>(
 }
 
 export async function inBookingTransaction<T>(work: (tx: Tx) => Promise<T>) {
-	try {
-		return await inTransaction(work);
-	} catch (error) {
-		if (!(error instanceof BookingRace)) throw error;
-		const clash = await findClash(error.booking);
-		if (clash) throw new SpeakerBusyError(clash);
-		// The winner may have been moved or removed between the constraint failure and this read.
-		return inTransaction(work);
+	for (let attempt = 0; attempt < 2; attempt++) {
+		try {
+			return await inTransaction(work);
+		} catch (error) {
+			if (!(error instanceof BookingRace)) throw error;
+			const clash = await findClash(error.booking);
+			if (clash) throw new SpeakerBusyError(clash);
+			// A winning booking may have moved or been removed before the clash lookup.
+		}
 	}
+	throw new ConflictError('error_speaker_busy');
 }

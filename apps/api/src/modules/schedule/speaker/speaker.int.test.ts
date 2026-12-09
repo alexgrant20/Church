@@ -1,11 +1,43 @@
-import { beforeEach, expect, test } from 'bun:test';
+import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { db } from '../../../db/client';
 import { resetDb } from '../../../db/test-setup';
 import { seedHousehold } from '../../person/test-fixtures';
+import * as services from '../service/repository';
 import { makeService, oneOff, scheduleSetup, scheduleStaff } from '../test-fixtures';
+import * as speakers from './repository';
 
 beforeEach(resetDb);
 const sql = db.$client;
+
+test('a second exclusion race returns the winning service as a speaker clash', async () => {
+	const { host, hostBranchId, guestBranchId } = await scheduleSetup();
+	const { person } = await scheduleStaff(guestBranchId, 'Jordan Pastor', 'pastor');
+	const clash = {
+		branchName: 'East',
+		serviceName: 'Winning Worship',
+		startsAt: '2027-02-07T01:00:00.000Z',
+		endsAt: '2027-02-07T03:00:00.000Z',
+		timezone: 'Asia/Jakarta'
+	};
+	using findClash = spyOn(speakers, 'findClash')
+		.mockResolvedValueOnce(undefined)
+		.mockResolvedValueOnce(undefined)
+		.mockResolvedValueOnce(undefined)
+		.mockResolvedValueOnce(clash);
+	using insert = spyOn(services, 'insertService').mockRejectedValue(
+		new Error('Exclusion violation', {
+			cause: { code: '23P01', constraint_name: 'services_speaker_no_overlap' }
+		})
+	);
+	const response = await host('POST', 'branches/' + hostBranchId + '/services', {
+		...oneOff,
+		speakerPersonId: person.id
+	});
+	expect(insert).toHaveBeenCalledTimes(2);
+	expect(response.status).toBe(409);
+	expect(findClash).toHaveBeenCalledTimes(4);
+	expect(await response.json()).toEqual({ code: 'error_speaker_busy', clash });
+});
 
 test('speaker search finds cross-branch staff and omits members without a live role', async () => {
 	const { host, hostBranchId, guestBranchId } = await scheduleSetup();

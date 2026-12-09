@@ -80,7 +80,8 @@ export async function findClash(
 		)
 		.orderBy(services.startsAt, services.id)
 		.limit(1);
-	return row && { ...row, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() };
+	if (!row) return undefined;
+	return { ...row, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() };
 }
 
 export function speakerEmails(tx: Tx, personIds: string[]) {

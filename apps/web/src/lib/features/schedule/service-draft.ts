@@ -35,7 +35,6 @@ export async function saveServiceDraft(
 	const parsed = servicePatch.safeParse({
 		...fields,
 		updatedAt: new Date(service.updatedAt).toISOString(),
-		// A template may cross midnight. Preserve its stored times when editing the speaker.
 		...(sameTimes && { date: undefined, startTime: undefined, endTime: undefined }),
 		...(fields.speakerPersonId === service.speaker?.personId && { speakerPersonId: undefined })
 	});

@@ -46,7 +46,7 @@ export function readablePeople(actor: Actor) {
 	return livePeopleIn(getReadableBranchIds(actor));
 }
 
-export async function findPerson(actor: Actor, id: string, tx?: Tx) {
+export async function findPerson(actor: Actor, id: string, scope: 'read' | 'write', tx?: Tx) {
 	const query = (tx ?? db)
 		.select({
 			...personFields,
@@ -58,8 +58,10 @@ export async function findPerson(actor: Actor, id: string, tx?: Tx) {
 		.innerJoin(branches, eq(branches.id, people.homeBranchId))
 		.leftJoin(cities, eq(cities.code, people.cityCode))
 		.leftJoin(provinces, eq(provinces.code, people.provinceCode))
-		.where(and(eq(people.id, id), tx ? livePeople(actor) : readablePeople(actor)));
-	const [row] = await (tx ? query.for('no key update', { of: people }) : query);
+		.where(and(eq(people.id, id), scope === 'write' ? livePeople(actor) : readablePeople(actor)));
+	const [row] = await (tx && scope === 'write'
+		? query.for('no key update', { of: people })
+		: query);
 	return row;
 }
 

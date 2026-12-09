@@ -110,11 +110,12 @@ export async function declineLoginRequest(actor: Actor, id: string, input: unkno
 			status: 'declined',
 			declineReason: reason
 		});
-		await enqueueMail(
-			tx,
-			request.email,
-			'Your login request was not approved',
-			`Your login request was not approved because ${reason}`
-		);
+		await enqueueMail(tx, [
+			{
+				toEmail: request.email,
+				subject: 'Your login request was not approved',
+				body: `Your login request was not approved because ${reason}`
+			}
+		]);
 	});
 }

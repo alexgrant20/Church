@@ -2,15 +2,13 @@ import { serviceDay } from '$lib/components/service-format';
 import { columnKey, gridRows } from './schedule';
 import type { GridService, PlanningRange } from './schedule-api';
 
-export function gridSpeaker(speaker: GridService['speaker'], published: boolean) {
+export function gridSpeaker(speaker: GridService['speaker']) {
 	if (!speaker) return null;
 	return speaker.personId && speaker.fullName
 		? {
 				name: speaker.fullName,
 				visiting: false,
-				photoUrl: published
-					? '/api/public/speakers/' + speaker.personId + '/photo'
-					: '/api/people/' + speaker.personId + '/photo'
+				photoUrl: speaker.photoUrl
 			}
 		: speaker.visitingName
 			? { name: speaker.visitingName, visiting: true }
@@ -40,9 +38,7 @@ export function gridView(items: GridService[], { from, to }: PlanningRange, time
 			date: serviceDay(date, 'UTC'),
 			cells: columns.map(({ key }) => {
 				const cell = cells.get(key);
-				return cell
-					? { ...cell, speaker: gridSpeaker(cell.speaker, cell.status === 'published') }
-					: null;
+				return cell ? { ...cell, speaker: gridSpeaker(cell.speaker) } : null;
 			})
 		})),
 		at: (row: number, col: number) => rows[row]?.cells.get(columns[col]?.key)

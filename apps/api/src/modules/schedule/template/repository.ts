@@ -10,6 +10,10 @@ type TemplateFields = Pick<
 	'name' | 'weekday' | 'startTime' | 'durationMinutes' | 'language' | 'location'
 >;
 
+export function dayBeforeToday(timezone: string) {
+	return sql`(now() at time zone ${timezone})::date - 1`;
+}
+
 export function listTemplates(actor: Actor, branchId: string, limit: number, cursor?: string) {
 	return db
 		.select({
@@ -62,7 +66,7 @@ export async function insertTemplate(
 		.values({
 			...fields,
 			branchId,
-			generatedUntil: sql`(now() at time zone ${timezone})::date - 1`
+			generatedUntil: dayBeforeToday(timezone)
 		})
 		.returning();
 	return template;
@@ -71,7 +75,7 @@ export async function insertTemplate(
 export async function updateTemplate(
 	tx: Tx,
 	before: Template,
-	fields: Partial<TemplateFields & Pick<Template, 'deletedAt' | 'generatedUntil'>>
+	fields: Partial<TemplateFields & Pick<Template, 'deletedAt'> & { generatedUntil: SQL }>
 ) {
 	const [template] = await tx
 		.update(serviceTemplates)
@@ -88,7 +92,7 @@ function untouchedFuture(template: Template) {
 		eq(services.status, 'draft'),
 		eq(services.edited, false),
 		isNull(services.deletedAt),
-		sql`${services.startsAt} >= now()`
+		sql`${services.startsAt} > now()`
 	);
 }
 
@@ -101,7 +105,7 @@ const draftFields = {
 	endsAt: services.endsAt
 };
 
-export async function moveDrafts(tx: Tx, before: Template, after: Template, timezone: string) {
+export async function updateDrafts(tx: Tx, before: Template, after: Template, timezone: string) {
 	const condition = untouchedFuture(before);
 	const oldRows = await tx
 		.select(draftFields)
@@ -111,8 +115,11 @@ export async function moveDrafts(tx: Tx, before: Template, after: Template, time
 		.for('update');
 	if (!oldRows.length) return [];
 	const oldById = new Map(oldRows.map((row) => [row.id, row]));
-	const days = after.weekday - before.weekday;
-	const startsAt = sql`(((${services.startsAt} at time zone ${timezone})::date + ${days}::int) + ${after.startTime}::time) at time zone ${timezone}`;
+	const startsAt = draftStart(
+		sql`(${services.startsAt} at time zone ${timezone})::date`,
+		sql`${after.startTime}::time`,
+		sql`${timezone}`
+	);
 	const newRows = await tx
 		.update(services)
 		.set({
@@ -167,7 +174,7 @@ export async function generateDrafts(tx: Tx, id?: string) {
 		cross join lateral generate_series(greatest(t.generated_until + 1, t.today)::timestamp,
 			(t.today + 90)::timestamp, interval '1 day') as d(day)
 		cross join lateral (select ${draftStart(sql`d.day::date`, sql`t.start_time`, sql`t.timezone`)} as starts_at) times
-		where extract(dow from d.day) = t.weekday
+		where extract(dow from d.day) = t.weekday and times.starts_at > now()
 		returning id, name, language, location, branch_id as "branchId", template_id as "templateId",
 			starts_at as "startsAt", ends_at as "endsAt"
 	`);

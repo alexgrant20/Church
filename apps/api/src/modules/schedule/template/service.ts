@@ -7,14 +7,14 @@ import { recordAudit } from '../../audit/record';
 import type { Actor } from '../../scope/actor';
 import { assertBranchInScope } from '../../scope/scope';
 import { activeBranch } from '../branch-repository';
-import { shiftGeneratedUntil } from './dates';
 import {
+	dayBeforeToday,
 	generateDrafts,
 	insertTemplate,
 	listTemplates,
 	lockTemplate,
-	moveDrafts,
 	removeDrafts,
+	updateDrafts,
 	updateTemplate
 } from './repository';
 
@@ -90,20 +90,23 @@ export async function editTemplate(actor: Actor, id: string, input: unknown) {
 		const diff = diffChanges(row.template, fieldsToSave);
 		if (Object.keys(diff).length) {
 			const before = row.template;
-			// Keep the last covered week when changing weekdays so the job cannot recreate a moved date.
-			const generatedUntil =
-				before.weekday === fields.weekday
-					? before.generatedUntil
-					: shiftGeneratedUntil(before.generatedUntil, before.weekday, fields.weekday);
-			const after = await updateTemplate(tx, before, { ...fieldsToSave, generatedUntil });
-			const drafts = await moveDrafts(tx, before, after, row.timezone);
-			await auditDrafts(
-				tx,
-				actor,
-				before.branchId,
-				'updated',
-				drafts.map(({ before, after }) => ({ id: after.id, diff: diffChanges(before, after) }))
-			);
+			const weekdayChanged = before.weekday !== fields.weekday;
+			const after = await updateTemplate(tx, before, {
+				...fieldsToSave,
+				...(weekdayChanged && { generatedUntil: dayBeforeToday(row.timezone) })
+			});
+			if (weekdayChanged) {
+				await removeTemplateDrafts(tx, actor, before, new Date());
+			} else {
+				const drafts = await updateDrafts(tx, before, after, row.timezone);
+				await auditDrafts(
+					tx,
+					actor,
+					before.branchId,
+					'updated',
+					drafts.map(({ before, after }) => ({ id: after.id, diff: diffChanges(before, after) }))
+				);
+			}
 			await auditTemplate(tx, actor, after, 'updated', diff);
 		}
 		await prepareDrafts(tx, id, actor.personId);
@@ -118,15 +121,7 @@ export async function deleteTemplate(actor: Actor, id: string) {
 		if (!row) throw new NotFoundError();
 		const deletedAt = new Date();
 		await updateTemplate(tx, row.template, { deletedAt });
-		const removed = await removeDrafts(tx, row.template, deletedAt);
-		const diff = diffChanges({ deletedAt: null }, { deletedAt });
-		await auditDrafts(
-			tx,
-			actor,
-			row.template.branchId,
-			'removed',
-			removed.map(({ id }) => ({ id, diff }))
-		);
+		await removeTemplateDrafts(tx, actor, row.template, deletedAt);
 		await auditTemplate(
 			tx,
 			actor,
@@ -136,6 +131,23 @@ export async function deleteTemplate(actor: Actor, id: string) {
 		);
 		return { ok: true };
 	});
+}
+
+async function removeTemplateDrafts(
+	tx: Tx,
+	actor: Actor,
+	template: Parameters<typeof removeDrafts>[1],
+	deletedAt: Date
+) {
+	const removed = await removeDrafts(tx, template, deletedAt);
+	const diff = diffChanges({ deletedAt: null }, { deletedAt });
+	await auditDrafts(
+		tx,
+		actor,
+		template.branchId,
+		'removed',
+		removed.map(({ id }) => ({ id, diff }))
+	);
 }
 
 function auditTemplate(

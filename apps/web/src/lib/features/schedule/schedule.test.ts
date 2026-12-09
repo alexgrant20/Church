@@ -1,5 +1,14 @@
 import { expect, test } from 'bun:test';
+import { gridSpeaker } from './grid-view';
 import { gridRows } from './schedule';
+
+test('grid speakers use only the photo URL provided by the API', () => {
+	const speaker = { personId: 'speaker', fullName: 'Staff Speaker', photoUrl: null };
+	expect(gridSpeaker(speaker)).toMatchObject({ photoUrl: null });
+	expect(
+		gridSpeaker({ ...speaker, photoUrl: '/api/people/speaker/photo?size=thumb' })
+	).toMatchObject({ photoUrl: '/api/people/speaker/photo?size=thumb' });
+});
 
 test('groups branch-local dates and gives one-offs their own column', () => {
 	const draft = {

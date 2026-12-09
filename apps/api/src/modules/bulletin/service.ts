@@ -7,7 +7,7 @@ import type {
 } from '@grii/shared';
 import { z } from 'zod';
 import { NotFoundError } from '../../errors';
-import { publicSpeakerPhotoIds } from '../attachment/service';
+import { servicesWithPublicSpeakerPhotos } from '../attachment/service';
 import { todayIn } from '../member/access';
 import {
 	currentAnnouncements,
@@ -60,8 +60,8 @@ function view(service: ServiceProjection, photos: Set<string>): PublicService {
 				? {
 						name: speakerName,
 						visiting: false,
-						photoUrl: photos.has(speakerId)
-							? '/api/public/speakers/' + speakerId + '/photo?size=thumb'
+						photoUrl: photos.has(service.id)
+							? '/api/public/services/' + service.id + '/speaker-photo?size=thumb'
 							: null
 					}
 				: visitingName
@@ -80,8 +80,8 @@ function teaser(service: SermonProjection, photos: Set<string>): SummaryTeaser {
 }
 
 function speakerPhotos(rows: (ServiceProjection | undefined)[], now: Date) {
-	return publicSpeakerPhotoIds(
-		rows.flatMap((row) => (row?.speakerId ? [row.speakerId] : [])),
+	return servicesWithPublicSpeakerPhotos(
+		rows.flatMap((row) => (row?.speakerId ? [row.id] : [])),
 		now
 	);
 }

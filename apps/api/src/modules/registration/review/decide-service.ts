@@ -77,12 +77,13 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 }
 
 async function notifyApproved(tx: Tx, contactEmail: string, added: { email: string | null }[]) {
-	await enqueueMail(
-		tx,
-		contactEmail,
-		'Your registration was approved',
-		'Your branch approved your registration. Welcome to the church register.'
-	);
+	await enqueueMail(tx, [
+		{
+			toEmail: contactEmail,
+			subject: 'Your registration was approved',
+			body: 'Your branch approved your registration. Welcome to the church register.'
+		}
+	]);
 	await inviteToSetPassword(
 		tx,
 		added.flatMap(({ email }) => (email ? [email] : []))
@@ -102,11 +103,12 @@ export async function declineRegistration(actor: Actor, id: string, input: unkno
 			status: 'declined',
 			declineReason: reason
 		});
-		await enqueueMail(
-			tx,
-			registration.contactEmail,
-			'Your registration was not approved',
-			`Your registration was not approved because ${reason}`
-		);
+		await enqueueMail(tx, [
+			{
+				toEmail: registration.contactEmail,
+				subject: 'Your registration was not approved',
+				body: `Your registration was not approved because ${reason}`
+			}
+		]);
 	});
 }

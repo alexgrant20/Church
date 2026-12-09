@@ -46,11 +46,11 @@ export const photoRoutes = new Elysia({ name: 'photo' })
 	);
 
 export const publicPhotoRoutes = new Elysia({ name: 'public-photo', prefix: '/public' }).get(
-	'/speakers/:personId/photo',
+	'/services/:id/speaker-photo',
 	async ({ params, query }) =>
-		photoResponse(await getSpeakerPhoto(params.personId, query.size), 'public'),
+		photoResponse(await getSpeakerPhoto(params.id, query.size), 'public'),
 	{
-		params: z.object({ personId: personParams.shape.id }),
+		params: personParams,
 		query: photoQuery
 	}
 );

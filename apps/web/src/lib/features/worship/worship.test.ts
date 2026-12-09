@@ -1,5 +1,12 @@
 import { expect, test } from 'bun:test';
+import { bulletinWeek } from './bulletin-week';
 import { chooseBranch, chosenBranch, currentBranchCode } from './worship';
+
+test('the bulletin labels the date range sent by the server', () => {
+	const label = bulletinWeek({ from: '2027-02-10', to: '2027-02-13' });
+	expect(label).toMatch(/Wed,? 10 Feb/);
+	expect(label).toMatch(/Sat,? 13 Feb/);
+});
 
 test('a guest stores only their branch code', () => {
 	const values = new Map<string, string>();

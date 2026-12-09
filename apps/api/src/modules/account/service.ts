@@ -37,11 +37,14 @@ export async function ensureAccount(
 }
 
 export function inviteToSetPassword(tx: Tx, emails: string | string[]) {
+	const addresses = Array.isArray(emails) ? emails : [emails];
 	return enqueueMail(
 		tx,
-		emails,
-		'Set your password',
-		'An account was made for this email. Open the sign-in page, choose "Set or reset password" and enter this email to set your password.'
+		addresses.map((toEmail) => ({
+			toEmail,
+			subject: 'Set your password',
+			body: 'An account was made for this email. Open the sign-in page, choose "Set or reset password" and enter this email to set your password.'
+		}))
 	);
 }
 

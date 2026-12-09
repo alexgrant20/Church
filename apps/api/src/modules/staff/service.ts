@@ -5,7 +5,7 @@ import { createdDiff, diffChanges } from '../audit/diff';
 import { ensureAccount } from '../account/service';
 import { recordAudit } from '../audit/record';
 import type { Actor } from '../scope/actor';
-import { isBranchAdminOrSuper, requireSuperadmin } from '../scope/scope';
+import { requireSuperadmin } from '../scope/scope';
 import { staffPage } from './list-repository';
 import { givePersonEmail } from '../person/service';
 import {
@@ -19,8 +19,7 @@ import {
 } from './repository';
 
 export async function listStaff(actor: Actor, cursor: string | null = null, limit?: number) {
-	// Read-only staff get the empty page enforced by the repository's write scope.
-	if (!actor.roles.length || isBranchAdminOrSuper(actor)) requireSuperadmin(actor);
+	requireSuperadmin(actor);
 	const page = staffListQuery.parse({ cursor: cursor ?? undefined, limit });
 	return staffPage(actor, page.cursor, Math.min(page.limit, 100));
 }

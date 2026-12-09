@@ -4,17 +4,8 @@ import { claimDue, insertMail, markFailed, markSent, type OutboxMessage } from '
 import { nextAttemptAt } from './schedule';
 
 // Notices are written in the caller's transaction, so a failed send never undoes a decision.
-export function enqueueMail(
-	tx: Tx,
-	...args: [messages: OutboxMessage[]] | [to: string | string[], subject: string, text: string]
-) {
-	if (args.length === 1) return insertMail(tx, args[0]);
-	const [to, subject, body] = args;
-	const addresses = Array.isArray(to) ? to : [to];
-	return insertMail(
-		tx,
-		addresses.map((toEmail) => ({ toEmail, subject, body }))
-	);
+export function enqueueMail(tx: Tx, messages: OutboxMessage[]) {
+	return insertMail(tx, messages);
 }
 
 const lease = 10 * 60_000;

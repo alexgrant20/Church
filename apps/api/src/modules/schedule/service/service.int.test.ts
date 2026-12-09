@@ -1,11 +1,27 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { db } from '../../../db/client';
 import { resetDb } from '../../../db/test-setup';
-import { makeService, scheduleSetup } from '../test-fixtures';
+import { makeService, scheduleSetup, scheduleStaff } from '../test-fixtures';
 
 beforeEach(resetDb);
 const sql = db.$client;
 const range = '?from=2027-02-01&to=2027-02-28';
+
+test('saving unchanged service fields and joint branches leaves the row and audit alone', async () => {
+	const { host, hostBranchId, guestBranchId } = await scheduleSetup();
+	const { person } = await scheduleStaff(guestBranchId, 'East Pastor', 'pastor');
+	const fields = { name: 'Worship', jointBranchIds: [guestBranchId], speakerPersonId: person.id };
+	const service = await makeService(host, hostBranchId, fields);
+	const response = await host('PATCH', 'services/' + service.id, {
+		...fields,
+		updatedAt: service.updatedAt
+	});
+	expect(response.status).toBe(200);
+	expect(await response.json()).toMatchObject({ edited: false, updatedAt: service.updatedAt });
+	expect(
+		await sql`select id from audit_logs where entity_id = ${service.id} and action = 'service.updated'`
+	).toHaveLength(0);
+});
 
 test('only the host branch edits or removes a joint service', async () => {
 	const { host, hostBranchId, guest, guestBranchId } = await scheduleSetup();

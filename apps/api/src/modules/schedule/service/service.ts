@@ -1,6 +1,7 @@
 import { branchParams, rangeQuery, serviceInput, servicePatch } from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
 import { NotFoundError, ValidationError } from '../../../errors';
+import { peopleWithReadablePhotos, personPhotoUrl } from '../../attachment/service';
 import { createdDiff, diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
 import type { Actor } from '../../scope/actor';
@@ -34,11 +35,19 @@ export async function gridServices(actor: Actor, branchId: string, query: unknow
 	const branch = await activeBranch(actor, branchId);
 	if (!branch) throw new NotFoundError();
 	const rows = await gridRows(actor, branchId, branch.timezone, from, to);
+	const photos = await peopleWithReadablePhotos(
+		actor,
+		rows.flatMap(({ personId }) => (personId ? [personId] : []))
+	);
 	const items = rows.map(({ personId, fullName, visitingName, church, ...row }) => ({
 		...row,
 		editable: row.hostBranchId === branchId,
 		speaker:
-			personId && fullName ? { personId, fullName } : visitingName ? { visitingName, church } : null
+			personId && fullName
+				? { personId, fullName, photoUrl: photos.has(personId) ? personPhotoUrl(personId) : null }
+				: visitingName
+					? { visitingName, church }
+					: null
 	}));
 	return { items };
 }
@@ -93,7 +102,7 @@ export async function applyServicePatch(tx: Tx, actor: Actor, id: string, patch:
 	const diff = diffChanges(before, changes);
 	const jointDiff = patch.jointBranchIds ? await editJoints(tx, before, patch.jointBranchIds) : {};
 	const { speakerPersonId: personId } = changes;
-	const checkRole = personId !== before.speakerPersonId || patch.speakerPersonId !== undefined;
+	const checkRole = personId !== before.speakerPersonId;
 	const booking =
 		personId && (checkRole || diff.startsAt || diff.endsAt)
 			? {
@@ -103,10 +112,12 @@ export async function applyServicePatch(tx: Tx, actor: Actor, id: string, patch:
 					exceptServiceId: id
 				}
 			: undefined;
+	const auditDiff = { ...diff, ...jointDiff };
+	if (!booking && !Object.keys(auditDiff).length) return { before, after: before };
 	const after = await writeBooking(tx, booking, checkRole, () =>
 		saveService(tx, before, { ...changes, edited: true })
 	);
-	await auditService(tx, actor, after, 'updated', { ...diff, ...jointDiff });
+	await auditService(tx, actor, after, 'updated', auditDiff);
 	await notifyServiceChange(tx, before, after, row);
 	return { before, after };
 }
