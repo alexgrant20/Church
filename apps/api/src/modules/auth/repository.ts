@@ -10,8 +10,6 @@ import {
 	sessions
 } from '../../db/schema';
 
-export { inTransaction };
-
 // Role discovery precedes branch scoping, so both lookups are restricted to the sign-in identity.
 const livePerson = and(eq(people.id, accounts.personId), isNull(people.deletedAt));
 const liveRole = and(

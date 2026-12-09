@@ -1,6 +1,6 @@
-import type { Tx } from '../../../db/client';
+import { inTransaction, type Tx } from '../../../db/client';
 import { newToken, tokenHash } from '../identifier';
-import { findActorRows, inTransaction } from '../repository';
+import { findActorRows } from '../repository';
 import {
 	deletePersonSessions,
 	deleteSession,

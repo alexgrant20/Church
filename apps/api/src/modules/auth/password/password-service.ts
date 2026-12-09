@@ -4,7 +4,8 @@ import { recordAudit } from '../../audit/record';
 import { sendMail } from '../../mail/send';
 import { issueCode, withVerifiedCode } from '../otp/otp';
 import { hashPassword } from '../password-hash';
-import { findAccount, inTransaction, updatePassword } from '../repository';
+import { inTransaction } from '../../../db/client';
+import { findAccount, updatePassword } from '../repository';
 import { endAllSessions } from '../session/session';
 
 export async function requestPassword(

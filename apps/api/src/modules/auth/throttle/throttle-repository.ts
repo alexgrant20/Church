@@ -1,7 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
-import { db, type Tx } from '../../../db/client';
+import { db, inTransaction, type Tx } from '../../../db/client';
 import { loginThrottles } from '../../../db/schema';
-import { inTransaction } from '../repository';
 
 export function withIdentifierLock<T>(hash: string, work: (tx: Tx) => Promise<T>) {
 	return inTransaction(async (tx) => {

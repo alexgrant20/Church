@@ -1,8 +1,8 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
-import type { Tx } from '../../../db/client';
+import { inTransaction, type Tx } from '../../../db/client';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
 import { codeHash, newToken, tokenHash } from '../identifier';
-import { findAccount, inTransaction } from '../repository';
+import { findAccount } from '../repository';
 import {
 	findLiveCode,
 	lockCodeOwner,
