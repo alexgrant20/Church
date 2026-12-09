@@ -57,6 +57,9 @@ export async function loginRequestPage(actor: Actor, { cursor, branchId, limit }
 			and(
 				inScope(actor),
 				eq(loginRequests.status, 'pending'),
+				// A request is moot once the person is removed or has an email.
+				isNull(people.deletedAt),
+				isNull(people.email),
 				branchId ? eq(loginRequests.branchId, branchId) : undefined,
 				cursor ? gt(loginRequests.id, cursor) : undefined
 			)

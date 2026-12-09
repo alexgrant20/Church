@@ -99,3 +99,19 @@ test('declining mails the reason; other branches see nothing', async () => {
 	expect(mail).toMatchObject({ toEmail: 'ask@mail.id' });
 	expect(mail.body).toContain('We could not confirm it is you.');
 });
+
+test('the queue hides requests for people removed or given an email since', async () => {
+	const { actor, branchId } = await signIn();
+	const [removed, emailed, waiting] = await Promise.all([
+		seedNoEmail(branchId),
+		seedNoEmail(branchId),
+		seedNoEmail(branchId)
+	]);
+	await ask(removed.memberId, '1970-05-06', 'one@mail.id');
+	await ask(emailed.memberId, '1970-05-06', 'two@mail.id');
+	await ask(waiting.memberId, '1970-05-06', 'three@mail.id');
+	await db.update(people).set({ deletedAt: new Date() }).where(eq(people.id, removed.id));
+	await db.update(people).set({ email: 'own@mail.id' }).where(eq(people.id, emailed.id));
+	const { items } = await listLoginRequests(actor, {});
+	expect(items.map((item) => item.personId)).toEqual([waiting.id]);
+});

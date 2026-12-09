@@ -19,8 +19,7 @@ const minute = 60_000;
 
 export async function hitIpLimit(tx: Tx, ip: string, action: 'code' | 'submit') {
 	const limit = action === 'code' ? config.IP_CODES_PER_HOUR : config.IP_SUBMITS_PER_HOUR;
-	if ((await countIpHit(tx, ipHash(ip), action)) > limit)
-		throw new TooManyRequestsError();
+	if ((await countIpHit(tx, ipHash(ip), action)) > limit) throw new TooManyRequestsError();
 }
 
 async function storeCode(purpose: CodePurpose, email: string, ip: string, personId: string | null) {
