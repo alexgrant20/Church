@@ -71,7 +71,7 @@ export const registrations = pgTable(
 		updatedAt: updatedAt()
 	},
 	(t) => [
-		index('registrations_queue').on(t.branchId, t.status, t.createdAt, t.id),
+		index('registrations_queue').on(t.branchId, t.status, t.id),
 		check(
 			'registrations_target_for_addition',
 			sql`(${t.targetHouseholdId} is not null) = (${t.kind} = 'addition')`

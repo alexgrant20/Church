@@ -27,7 +27,7 @@ export const loginRequests = pgTable(
 		updatedAt: updatedAt()
 	},
 	(t) => [
-		index('login_requests_queue').on(t.branchId, t.status, t.createdAt, t.id),
+		index('login_requests_queue').on(t.branchId, t.status, t.id),
 		uniqueIndex('login_requests_one_pending')
 			.on(t.personId)
 			.where(sql`${t.status} = 'pending' and ${t.deletedAt} is null`)
