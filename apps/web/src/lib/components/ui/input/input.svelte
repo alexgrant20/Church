@@ -3,7 +3,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	type InputProps = Omit<HTMLInputAttributes, 'type'> & {
-		type?: 'text' | 'email' | 'tel' | 'url' | 'search' | 'password';
+		type?: 'text' | 'email' | 'tel' | 'url' | 'search' | 'password' | 'time';
 		ref?: HTMLInputElement | null;
 	};
 

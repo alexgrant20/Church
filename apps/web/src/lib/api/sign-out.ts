@@ -16,6 +16,4 @@ export async function signOut() {
 	}
 }
 
-// Staff open the staff screens first; everyone else opens their household.
-export const landingPath = (roles: unknown[]) =>
-	roles.length ? resolve('/(admin)/people') : resolve('/(member)/me');
+export { landingPath } from './staff-access';

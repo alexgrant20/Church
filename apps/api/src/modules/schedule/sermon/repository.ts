@@ -1,7 +1,37 @@
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import { branches, services } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
+import { writableBranches } from '../branch-repository';
+
+export async function readSermon(actor: Actor, id: string) {
+	const writable = writableBranches(actor, services.branchId);
+	const [result] = await db
+		.select({
+			id: services.id,
+			name: services.name,
+			startsAt: services.startsAt,
+			endsAt: services.endsAt,
+			branchName: branches.name,
+			branchTimezone: branches.timezone,
+			status: services.status,
+			sermonTitle: services.sermonTitle,
+			biblePassage: services.biblePassage,
+			summary: services.summary,
+			updatedAt: services.updatedAt
+		})
+		.from(services)
+		.innerJoin(branches, eq(branches.id, services.branchId))
+		.where(
+			and(
+				eq(services.id, id),
+				isNull(services.deletedAt),
+				isNull(branches.deletedAt),
+				writable && or(writable, eq(services.speakerPersonId, actor.personId))
+			)
+		);
+	return result;
+}
 
 type Cursor = [string, string];
 

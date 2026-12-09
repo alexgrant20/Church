@@ -4,7 +4,7 @@ import { branches, people, roleAssignments, services } from '../../../db/schema'
 
 export type Booking = { personId: string; startsAt: Date; endsAt: Date; exceptServiceId?: string };
 
-export function matchingSpeakers(q: string) {
+export function matchingSpeakers(q: string, limit: number, cursor?: string) {
 	const pattern = '%' + q.replace(/[\\%_]/g, (character) => '\\' + character) + '%';
 	return db
 		.select({ personId: people.id, fullName: people.fullName })
@@ -13,10 +13,16 @@ export function matchingSpeakers(q: string) {
 			roleAssignments,
 			and(eq(roleAssignments.personId, people.id), isNull(roleAssignments.deletedAt))
 		)
-		.where(and(isNull(people.deletedAt), ilike(people.fullName, pattern)))
+		.where(
+			and(
+				isNull(people.deletedAt),
+				ilike(people.fullName, pattern),
+				cursor ? gt(people.id, cursor) : undefined
+			)
+		)
 		.groupBy(people.id)
-		.orderBy(asc(people.fullName), asc(people.id))
-		.limit(20);
+		.orderBy(asc(people.id))
+		.limit(limit + 1);
 }
 
 export function speakerRoles(ids: string[]) {
@@ -57,7 +63,9 @@ export async function findClash(
 		.select({
 			branchName: branches.name,
 			serviceName: services.name,
-			startsAt: services.startsAt
+			timezone: branches.timezone,
+			startsAt: services.startsAt,
+			endsAt: services.endsAt
 		})
 		.from(services)
 		.innerJoin(branches, eq(branches.id, services.branchId))
@@ -72,7 +80,7 @@ export async function findClash(
 		)
 		.orderBy(services.startsAt, services.id)
 		.limit(1);
-	return row && { ...row, startsAt: row.startsAt.toISOString() };
+	return row && { ...row, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() };
 }
 
 export function speakerEmails(tx: Tx, personIds: string[]) {

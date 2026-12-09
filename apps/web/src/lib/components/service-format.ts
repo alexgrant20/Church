@@ -46,3 +46,33 @@ export function serviceHours(startsAt: string | Date, endsAt: string | Date, tim
 		end: clock.format(new Date(endsAt))
 	});
 }
+
+export function serviceClock(value: string | Date, timeZone: string) {
+	return new Intl.DateTimeFormat(getLocale(), {
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23',
+		timeZone
+	}).format(new Date(value));
+}
+
+export function staffServiceHours(
+	startsAt: string | Date,
+	endsAt: string | Date,
+	timezone: string,
+	viewerZone?: string | null
+) {
+	const time = serviceHours(startsAt, endsAt, timezone);
+	if (timezone === viewerZone) return time;
+	const zone =
+		timezone === 'Asia/Jakarta'
+			? m.timezone_wib()
+			: timezone === 'Asia/Makassar'
+				? m.timezone_wita()
+				: timezone === 'Asia/Jayapura'
+					? m.timezone_wit()
+					: new Intl.DateTimeFormat(getLocale(), { timeZone: timezone, timeZoneName: 'short' })
+							.formatToParts(new Date(startsAt))
+							.find((part) => part.type === 'timeZoneName')?.value;
+	return zone ? m.service_time_zone({ time, zone }) : time;
+}

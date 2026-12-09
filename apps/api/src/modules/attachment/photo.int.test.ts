@@ -152,7 +152,7 @@ test('private photos are visible to self, their live household, and branch staff
 	expect(own.status).toBe(200);
 	expect(own.headers.get('content-type')).toBe('image/webp');
 	expect(own.headers.get('x-content-type-options')).toBe('nosniff');
-	expect(own.headers.get('cache-control')).toBe('private, max-age=3600');
+	expect(own.headers.get('cache-control')).toBe('private, no-cache');
 	expect(own.headers.get('etag')).toMatch(/^"[\da-f-]{36}"$/);
 	expect((await request('GET', path, parentCookie)).status).toBe(200);
 	expect((await request('GET', path, teenCookie)).status).toBe(200);

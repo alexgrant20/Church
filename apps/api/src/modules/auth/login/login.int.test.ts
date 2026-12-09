@@ -79,7 +79,9 @@ test('verify sets an opaque session cookie, records the login, and logout revoke
 	expect(await me.json()).toEqual({
 		personId,
 		fullName: 'Budi',
-		roles: [{ role: 'branch_admin', branchId, branchName: 'Central' }]
+		roles: [
+			{ role: 'branch_admin', branchId, branchName: 'Central', branchTimezone: 'Asia/Jakarta' }
+		]
 	});
 	const [account] = await db.select({ at: accounts.lastLoginAt }).from(accounts);
 	expect(account.at).toBeInstanceOf(Date);

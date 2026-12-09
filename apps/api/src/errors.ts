@@ -10,7 +10,15 @@ export class ConflictError extends Error {
 	}
 }
 export class SpeakerBusyError extends ConflictError {
-	constructor(readonly clash: { branchName: string; serviceName: string; startsAt: string }) {
+	constructor(
+		readonly clash: {
+			branchName: string;
+			serviceName: string;
+			startsAt: string;
+			endsAt: string;
+			timezone: string;
+		}
+	) {
 		super('error_speaker_busy');
 	}
 }

@@ -3,6 +3,9 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import PersonPhoto from './PersonPhoto.svelte';
+	import { canManageBranch } from '$lib/api/staff-access';
+	import { session } from '$lib/api/session.svelte';
 	import { api, ApiError, call } from '$lib/api/api';
 	import { isBaby } from '@grii/shared';
 	import { formatBirthDate } from '$lib/utils/format';
@@ -17,6 +20,7 @@
 	import { toast } from '../../components/ui/sonner';
 
 	let { person }: { person: PersonDetail } = $props();
+	const editable = $derived(canManageBranch(session.actor?.roles ?? [], person.homeBranchId));
 	const editHref = $derived('/people/' + person.id + '/edit');
 	const count = $derived(person.householdMembers.length);
 	const number = new Intl.NumberFormat(getLocale());
@@ -58,65 +62,72 @@
 </script>
 
 <svelte:head><title>{person.fullName}</title></svelte:head>
-<header class="border-border flex items-start justify-between gap-3 rounded-xl border p-4">
-	<div class="min-w-0 wrap-anywhere">
-		<h1 class="text-lg font-semibold">{person.fullName}</h1>
-		<p class="flex flex-wrap items-center gap-2">
-			<span class="font-mono tabular-nums">{person.memberId}</span>
-			{#if !person.identityNumber && !isBaby(person.birthDate)}
-				<StatusPill label={m.no_identity_number()} tone="warning" />
+<header
+	class="border-border flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4"
+>
+	<div class="flex min-w-0 flex-wrap items-start gap-4">
+		{#key person.id}<PersonPhoto {person} {editable} />{/key}
+		<div class="min-w-0 wrap-anywhere">
+			<h1 class="text-lg font-semibold">{person.fullName}</h1>
+			<p class="flex flex-wrap items-center gap-2">
+				<span class="font-mono tabular-nums">{person.memberId}</span>
+				{#if !person.identityNumber && !isBaby(person.birthDate)}
+					<StatusPill label={m.no_identity_number()} tone="warning" />
+				{/if}
+			</p>
+			<p class="text-muted mt-1 tabular-nums">
+				{m.person_meta({
+					relation: m[person.householdRelation](),
+					date: formatBirthDate(person.birthDate),
+					branch: person.branchName
+				})}
+			</p>
+		</div>
+	</div>
+	{#if editable}
+		<div class="flex shrink-0 items-center gap-2">
+			{#if !phone.current}
+				<TextLink href={editHref} class={buttonVariants({ variant: 'secondary' }) + ' no-underline'}
+					>{m.edit()}</TextLink
+				>
 			{/if}
-		</p>
-		<p class="text-muted mt-1 tabular-nums">
-			{m.person_meta({
-				relation: m[person.householdRelation](),
-				date: formatBirthDate(person.birthDate),
-				branch: person.branchName
-			})}
-		</p>
-	</div>
-	<div class="flex shrink-0 items-center gap-2">
-		{#if !phone.current}
-			<TextLink href={editHref} class={buttonVariants({ variant: 'secondary' }) + ' no-underline'}
-				>{m.edit()}</TextLink
-			>
-		{/if}
-		<Menu.Root>
-			<Menu.Trigger
-				bind:ref={trigger}
-				class="ui-icon-button"
-				aria-label={m.person_actions({ name: person.fullName })}
-			>
-				<EllipsisVertical aria-hidden="true" />
-			</Menu.Trigger>
-			<Menu.Content
-				align="end"
-				onCloseAutoFocus={(event) => {
-					if (open) event.preventDefault();
-				}}
-			>
-				{#if phone.current}<Menu.Item>
-						{#snippet child({ props })}<TextLink {...props} href={editHref}>{m.edit()}</TextLink
-							>{/snippet}
-					</Menu.Item>{/if}
-				<Menu.Item>
-					{#snippet child({ props })}
-						<TextLink
-							{...props}
-							href={'/households/' + person.householdId + '/add?from=' + person.id}
-							>{m.add_to_household()}</TextLink
-						>
-					{/snippet}
-				</Menu.Item>
-				<Menu.Item variant="destructive" onSelect={() => confirmRemoval(false)}
-					>{m.remove_person()}</Menu.Item
+			<Menu.Root>
+				<Menu.Trigger
+					bind:ref={trigger}
+					class="ui-icon-button"
+					aria-label={m.person_actions({ name: person.fullName })}
 				>
-				<Menu.Item variant="destructive" onSelect={() => confirmRemoval(true)}
-					>{m.remove_household()}</Menu.Item
+					<EllipsisVertical aria-hidden="true" />
+				</Menu.Trigger>
+				<Menu.Content
+					align="end"
+					onCloseAutoFocus={(event) => {
+						if (open) event.preventDefault();
+					}}
 				>
-			</Menu.Content>
-		</Menu.Root>
-	</div>
+					{#if phone.current}<Menu.Item>
+							{#snippet child({ props })}<TextLink {...props} href={editHref}>{m.edit()}</TextLink
+								>{/snippet}
+						</Menu.Item>{/if}
+					<Menu.Item>
+						{#snippet child({ props })}
+							<TextLink
+								{...props}
+								href={'/households/' + person.householdId + '/add?from=' + person.id}
+								>{m.add_to_household()}</TextLink
+							>
+						{/snippet}
+					</Menu.Item>
+					<Menu.Item variant="destructive" onSelect={() => confirmRemoval(false)}
+						>{m.remove_person()}</Menu.Item
+					>
+					<Menu.Item variant="destructive" onSelect={() => confirmRemoval(true)}
+						>{m.remove_household()}</Menu.Item
+					>
+				</Menu.Content>
+			</Menu.Root>
+		</div>
+	{/if}
 </header>
 <Alert.Root bind:open>
 	<Alert.Content

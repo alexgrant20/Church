@@ -7,7 +7,7 @@ import type { Actor } from '../../scope/actor';
 import { checkVersion } from '../service/fields';
 import { lockService, saveService } from '../service/repository';
 import { auditService } from '../service/service';
-import { speakerServices } from './repository';
+import { readSermon, speakerServices } from './repository';
 
 const cursorKey = z.tuple([z.iso.datetime({ precision: 3 }), z.uuid()]);
 const pageCursor = z.base64url('error_invalid').transform((value, ctx) => {
@@ -46,6 +46,13 @@ export async function myServices(actor: Actor, input: unknown) {
 					.replace(/=+$/, '')
 			: null;
 	return { items, nextCursor };
+}
+
+export async function getSermon(actor: Actor, id: string) {
+	branchParams.parse({ id });
+	const service = await readSermon(actor, id);
+	if (!service) throw new NotFoundError();
+	return service;
 }
 
 export async function editSermon(actor: Actor, id: string, input: unknown) {

@@ -1,4 +1,5 @@
 import { branchParams, templateInput } from '@grii/shared';
+import { z } from 'zod';
 import { inTransaction, type Tx } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
 import { createdDiff, diffChanges } from '../../audit/diff';
@@ -38,11 +39,24 @@ export function ensureDrafts(templateId?: string) {
 	return inTransaction((tx) => prepareDrafts(tx, templateId));
 }
 
-export async function getTemplates(actor: Actor, branchId: string) {
+export const templateListQuery = z.object({
+	cursor: z.uuid('error_invalid').optional(),
+	limit: z.coerce
+		.number('error_invalid')
+		.int('error_invalid')
+		.min(1, 'error_invalid')
+		.max(100, 'error_invalid')
+		.default(50)
+});
+
+export async function getTemplates(actor: Actor, branchId: string, query: unknown) {
 	branchParams.parse({ id: branchId });
 	assertBranchInScope(actor, branchId);
 	if (!(await activeBranch(actor, branchId))) throw new NotFoundError();
-	return { items: await listTemplates(actor, branchId) };
+	const { cursor, limit } = templateListQuery.parse(query);
+	const rows = await listTemplates(actor, branchId, limit, cursor);
+	const items = rows.slice(0, limit);
+	return { items, nextCursor: rows.length > limit ? items.at(-1)!.id : null };
 }
 
 export async function createTemplate(actor: Actor, branchId: string, input: unknown) {

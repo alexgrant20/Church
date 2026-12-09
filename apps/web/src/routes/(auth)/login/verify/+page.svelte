@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { verifyCodeInput } from '@grii/shared';
 	import type { z } from 'zod';
 	import { api, ApiError, call } from '$lib/api/api';
@@ -53,7 +54,8 @@
 			challenge.resend = null;
 		}
 		await session.load();
-		await goto(landingPath(session.actor?.roles ?? []));
+		const path = landingPath(session.actor?.roles ?? []);
+		await goto(resolve(...([path] as ['/people'] | ['/my-services'] | ['/'])));
 	}
 </script>
 

@@ -18,16 +18,25 @@ export const speakerQuery = z.object({
 		.trim()
 		.max(255, 'error_invalid')
 		.regex(/^[^\0]*$/, 'error_invalid')
-		.default('')
+		.default(''),
+	cursor: z.uuid('error_invalid').optional(),
+	limit: z.coerce
+		.number('error_invalid')
+		.int('error_invalid')
+		.min(1, 'error_invalid')
+		.max(100, 'error_invalid')
+		.default(50)
 });
 
 export async function searchSpeakers(actor: Actor, input: unknown) {
 	if (!isBranchAdminOrSuper(actor)) throw new NotFoundError();
-	const { q } = speakerQuery.parse(input);
-	const people = await matchingSpeakers(q);
+	const { q, cursor, limit } = speakerQuery.parse(input);
+	const matches = await matchingSpeakers(q, limit, cursor);
+	const people = matches.slice(0, limit);
 	const roles = people.length ? await speakerRoles(people.map(({ personId }) => personId)) : [];
 	const byPerson = Map.groupBy(roles, ({ personId }) => personId);
 	return {
+		nextCursor: matches.length > limit ? people.at(-1)!.personId : null,
 		items: people.map((person) => ({
 			...person,
 			roles: (byPerson.get(person.personId) ?? []).map(({ role, branchName }) => ({

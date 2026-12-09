@@ -45,7 +45,7 @@
 	</span>
 {/snippet}
 
-{#if cell?.editable}
+{#if cell}
 	<Button
 		variant="tertiary"
 		onclick={open}
@@ -53,8 +53,6 @@
 	>
 		{@render contents(cell)}
 	</Button>
-{:else if cell}
-	<div class="grid gap-1 p-2 wrap-anywhere">{@render contents(cell)}</div>
 {:else}
 	<div class="text-muted p-2">{m.missing_value()}</div>
 {/if}

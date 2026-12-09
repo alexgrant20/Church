@@ -40,7 +40,8 @@ export function findActorRows(personId: string, tx?: Tx) {
 			fullName: people.fullName,
 			role: roleAssignments.role,
 			branchId: roleAssignments.branchId,
-			branchName: branches.name
+			branchName: branches.name,
+			branchTimezone: branches.timezone
 		})
 		.from(accounts)
 		.innerJoin(people, livePerson)

@@ -9,7 +9,12 @@
 	import * as Table from '../../components/ui/table';
 
 	type Person = NonNullable<Awaited<ReturnType<typeof api.people.get>>['data']>['items'][number];
-	let { person, phone, desktop }: { person: Person; phone: boolean; desktop: boolean } = $props();
+	let {
+		person,
+		phone,
+		desktop,
+		writable
+	}: { person: Person; phone: boolean; desktop: boolean; writable: boolean } = $props();
 	const href = $derived('/people/' + person.id);
 	const date = $derived(formatBirthDate(person.birthDate));
 	const sex = $derived(m[person.sex]());
@@ -57,10 +62,13 @@
 				<Menu.Item>
 					{#snippet child({ props })}<TextLink {...props} {href}>{m.open()}</TextLink>{/snippet}
 				</Menu.Item>
-				<Menu.Item>
-					{#snippet child({ props })}<TextLink {...props} href={href + '/edit'}>{m.edit()}</TextLink
-						>{/snippet}
-				</Menu.Item>
+				{#if writable}
+					<Menu.Item>
+						{#snippet child({ props })}<TextLink {...props} href={href + '/edit'}
+								>{m.edit()}</TextLink
+							>{/snippet}
+					</Menu.Item>
+				{/if}
 			</Menu.Content>
 		</Menu.Root>
 	</Table.Cell>

@@ -33,9 +33,10 @@ test.afterAll(async () => {
 	await mail?.close();
 });
 
-test('a member without roles lands on their household', async ({ page }) => {
+test('a member without roles lands on Home and can open their household', async ({ page }) => {
 	await signInWithForm(page, mail, family.emails.parent);
-	await expect(page).toHaveURL(/\/me$/);
+	await expect(page).toHaveURL(/\/$/);
+	await page.goto('/me');
 	await expect(page.getByRole('heading', { name: 'My household', level: 1 })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });

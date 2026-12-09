@@ -36,6 +36,17 @@ export async function branchPage(actor: Actor, cursor: string | undefined, limit
 	return { items, nextCursor: rows.length > limit ? items[limit - 1].id : null };
 }
 
+export async function branchOptionPage(cursor: string | undefined, limit: number) {
+	const rows = await db
+		.select({ id: branches.id, name: branches.name })
+		.from(branches)
+		.where(and(isNull(branches.deletedAt), cursor ? gt(branches.id, cursor) : undefined))
+		.orderBy(branches.id)
+		.limit(limit + 1);
+	const items = rows.slice(0, limit);
+	return { items, nextCursor: rows.length > limit ? items.at(-1)!.id : null };
+}
+
 export async function insertBranch(tx: Tx, values: BranchFields & { code: string }) {
 	const [row] = await tx
 		.insert(branches)

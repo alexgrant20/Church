@@ -54,10 +54,15 @@ test('me reads current roles and excludes removed branches on every request', as
 	await db.insert(roleAssignments).values({ personId, role: 'superadmin' });
 	const roles = (await (await me()).json()).roles;
 	expect(roles).toHaveLength(2);
-	expect(roles).toContainEqual({ role: 'superadmin', branchId: null, branchName: null });
+	expect(roles).toContainEqual({
+		role: 'superadmin',
+		branchId: null,
+		branchName: null,
+		branchTimezone: null
+	});
 	await db.update(branches).set({ deletedAt: new Date() }).where(eq(branches.id, branchId));
 	expect((await (await me()).json()).roles).toEqual([
-		{ role: 'superadmin', branchId: null, branchName: null }
+		{ role: 'superadmin', branchId: null, branchName: null, branchTimezone: null }
 	]);
 	await db
 		.update(roleAssignments)

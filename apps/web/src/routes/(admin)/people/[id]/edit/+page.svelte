@@ -11,7 +11,7 @@
 
 <svelte:head><title>{m.edit_person()}</title></svelte:head>
 <PageTitle title={m.edit_person()} />
-<PersonRecord id={params.id}>
+<PersonRecord id={params.id} writable>
 	{#snippet loading()}
 		<div
 			role="status"

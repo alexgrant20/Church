@@ -12,14 +12,26 @@ export const api = treaty<App>(location.origin, { parseDate: false }).api;
 
 const errorBody = z.object({
 	code: z.string(),
-	fields: z.record(z.string(), z.string()).optional()
+	fields: z.record(z.string(), z.string()).optional(),
+	clash: z
+		.object({
+			branchName: z.string(),
+			serviceName: z.string(),
+			timezone: z.string(),
+			startsAt: z.string(),
+			endsAt: z.string()
+		})
+		.optional()
 });
+
+export type SpeakerClash = NonNullable<z.infer<typeof errorBody>['clash']>;
 
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
 		readonly code: string,
-		readonly fields?: Record<string, string>
+		readonly fields?: Record<string, string>,
+		readonly clash?: SpeakerClash
 	) {
 		super(code);
 	}
@@ -52,5 +64,10 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
 		await redirecting;
 	}
 	const body = errorBody.safeParse(result.error.value);
-	throw new ApiError(result.status, body.data?.code ?? 'error_unexpected', body.data?.fields);
+	throw new ApiError(
+		result.status,
+		body.data?.code ?? 'error_unexpected',
+		body.data?.fields,
+		body.data?.clash
+	);
 }

@@ -50,7 +50,7 @@
 			personId,
 			email,
 			role,
-			branchId: role === 'branch_admin' ? (branch?.id ?? null) : null
+			branchId: role !== 'superadmin' ? (branch?.id ?? null) : null
 		});
 		if (!parsed.success) {
 			errors = issueFields(parsed.error);
@@ -113,7 +113,7 @@
 			<Radio.Root
 				value={role}
 				onValueChange={(next) => {
-					role = next === 'superadmin' ? 'superadmin' : 'branch_admin';
+					if (next === 'superadmin' || next === 'branch_admin' || next === 'pastor') role = next;
 					changed('role');
 					changed('branchId');
 				}}
@@ -121,11 +121,15 @@
 				aria-invalid={errors.role ? true : undefined}
 				aria-describedby={errors.role ? 'staff-role-error' : undefined}
 			>
-				{#each ['branch_admin', 'superadmin'] as option (option)}
+				{#each ['branch_admin', 'superadmin', 'pastor'] as option (option)}
 					<div class="flex min-h-8 items-center gap-2">
 						<Radio.Item id={'staff-' + option} value={option} />
 						<Label for={'staff-' + option}
-							>{option === 'superadmin' ? m.superadmin() : m.branch_admin()}</Label
+							>{option === 'superadmin'
+								? m.superadmin()
+								: option === 'pastor'
+									? m.pastor()
+									: m.branch_admin()}</Label
 						>
 					</div>
 				{/each}
@@ -134,7 +138,7 @@
 					>{fieldError(errors.role)}</small
 				>{/if}
 		</fieldset>
-		{#if role === 'branch_admin' && actor}
+		{#if role !== 'superadmin' && actor}
 			<Field id="staff-branch" label={m.branch()} error={errors.branchId}>
 				{#snippet children(props)}
 					<BranchSwitcher

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import Search from '@lucide/svelte/icons/search';
+	import { hasAdminRole } from '$lib/api/staff-access';
 	import { api, call } from '$lib/api/api';
 	import { session } from '$lib/api/session.svelte';
 	import DataTable from '$lib/components/DataTable.svelte';
@@ -14,6 +15,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { m } from '$lib/paraglide/messages.js';
 
+	const writable = $derived(hasAdminRole(session.actor?.roles ?? []));
 	const phone = new MediaQuery('max-width: 640px');
 	const desktop = new MediaQuery('min-width: 1100px');
 	const columns = $derived([
@@ -51,9 +53,11 @@
 <svelte:head><title>{m.people()}</title></svelte:head>
 <PageTitle title={m.people()} subtitle={session.currentBranchName ?? m.all_branches()}>
 	{#snippet actions()}
-		<TextLink href="/people/new" class={buttonVariants({ variant: 'primary' }) + ' no-underline'}
-			>{m.add_household()}</TextLink
-		>
+		{#if writable}
+			<TextLink href="/people/new" class={buttonVariants({ variant: 'primary' }) + ' no-underline'}
+				>{m.add_household()}</TextLink
+			>
+		{/if}
 	{/snippet}
 </PageTitle>
 
@@ -83,6 +87,7 @@
 			{person}
 			phone={phone.current}
 			desktop={desktop.current}
+			{writable}
 		/>{/snippet}
 	{#snippet empty()}
 		{#if query}
@@ -91,7 +96,7 @@
 		{:else}
 			<EmptyState
 				text={m.no_people_branch()}
-				action={{ label: m.add_household(), href: '/people/new' }}
+				action={writable ? { label: m.add_household(), href: '/people/new' } : undefined}
 			/>
 		{/if}
 	{/snippet}

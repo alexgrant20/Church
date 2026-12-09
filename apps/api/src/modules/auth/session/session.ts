@@ -47,8 +47,8 @@ export async function sessionActor(token: string) {
 		actor: {
 			personId: session.personId,
 			fullName: rows[0].fullName,
-			roles: rows.flatMap(({ role, branchId, branchName }) =>
-				role && (!branchId || branchName) ? [{ role, branchId, branchName }] : []
+			roles: rows.flatMap(({ role, branchId, branchName, branchTimezone }) =>
+				role && (!branchId || branchName) ? [{ role, branchId, branchName, branchTimezone }] : []
 			)
 		},
 		renewed: session.renewed

@@ -4,7 +4,6 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Pathname } from '$app/types';
 	import { api, ApiError, call } from '$lib/api/api';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
 	import { blankPerson, distributeErrors } from '$lib/features/people/person-form';
@@ -96,7 +95,7 @@
 			return;
 		}
 		toast.success(m.saved());
-		await goto(resolve(('/people/' + id) as Pathname));
+		await goto(resolve('/(admin)/people/[id]', { id }));
 	}
 </script>
 

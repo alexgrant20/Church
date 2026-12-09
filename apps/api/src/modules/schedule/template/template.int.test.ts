@@ -127,3 +127,15 @@ test('the draft start expression follows Sydney’s offset on either side of DST
 		'2027-04-10T22:00:00.000Z'
 	]);
 });
+
+test('template pages select only the requested branch and continue by id', async () => {
+	const { branchId, cookie, id } = await setup();
+	const path = 'branches/' + branchId + '/service-templates';
+	const response = await request('POST', path, cookie, { ...template, name: 'Evening worship' });
+	expect(response.status).toBe(200);
+	const second = await response.json();
+	const first = await (await request('GET', path + '?limit=1', cookie)).json();
+	expect(first).toEqual({ items: [expect.objectContaining({ id })], nextCursor: id });
+	const next = await (await request('GET', path + '?limit=1&cursor=' + id, cookie)).json();
+	expect(next).toEqual({ items: [expect.objectContaining({ id: second.id })], nextCursor: null });
+});

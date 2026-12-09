@@ -16,6 +16,7 @@ test('speaker search finds cross-branch staff and omits members without a live r
 	const response = await host('GET', 'speakers?q=ordan');
 	expect(response.status).toBe(200);
 	expect(await response.json()).toEqual({
+		nextCursor: null,
 		items: [
 			{
 				personId: person.id,
@@ -41,7 +42,13 @@ test('clashes name the other branch while back-to-back services are allowed', as
 	expect(response.status).toBe(409);
 	expect(await response.json()).toEqual({
 		code: 'error_speaker_busy',
-		clash: { branchName: 'East', serviceName: 'Worship', startsAt: '2027-02-07T01:00:00.000Z' }
+		clash: {
+			branchName: 'East',
+			serviceName: 'Worship',
+			startsAt: '2027-02-07T01:00:00.000Z',
+			endsAt: '2027-02-07T03:00:00.000Z',
+			timezone: 'Asia/Jakarta'
+		}
 	});
 	expect(
 		(
@@ -163,3 +170,17 @@ test('publishing a visiting speaker sends no mail', async () => {
 function outbox() {
 	return sql`select to_email, subject, body from email_outbox order by id`;
 }
+
+test('speaker search pages a stable match set across branches', async () => {
+	const { host, hostBranchId, guestBranchId } = await scheduleSetup();
+	const first = await scheduleStaff(guestBranchId, 'Jordan Pastor', 'pastor');
+	const second = await scheduleStaff(hostBranchId, 'Jordan Admin', 'branch_admin');
+	const path = 'speakers?q=Jordan&limit=1';
+	const page = await (await host('GET', path)).json();
+	expect(page).toMatchObject({
+		items: [{ personId: first.person.id }],
+		nextCursor: first.person.id
+	});
+	const next = await (await host('GET', path + '&cursor=' + page.nextCursor)).json();
+	expect(next).toMatchObject({ items: [{ personId: second.person.id }], nextCursor: null });
+});

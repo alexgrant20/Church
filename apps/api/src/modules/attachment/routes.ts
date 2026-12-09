@@ -14,7 +14,7 @@ function photoResponse(
 		headers: {
 			'Content-Type': 'image/webp',
 			'X-Content-Type-Options': 'nosniff',
-			'Cache-Control': visibility + ', max-age=3600',
+			'Cache-Control': visibility === 'private' ? 'private, no-cache' : 'public, max-age=3600',
 			...(visibility === 'private' && { Vary: 'Cookie' }),
 			ETag: '"' + photo.id + '"'
 		}

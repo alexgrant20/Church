@@ -1,9 +1,15 @@
 import { branchParams, rangeQuery, serviceInput, servicePatch, templateInput } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff } from '../../http/actor-plugin';
-import { createTemplate, deleteTemplate, editTemplate, getTemplates } from './template/service';
+import {
+	createTemplate,
+	deleteTemplate,
+	editTemplate,
+	getTemplates,
+	templateListQuery
+} from './template/service';
 
-import { editSermon, myServices, myServicesQuery, sermonPatch } from './sermon/service';
+import { editSermon, getSermon, myServices, myServicesQuery, sermonPatch } from './sermon/service';
 import { publishInput, publishServices } from './service/publish';
 import { createService, deleteService, editService, gridServices } from './service/service';
 
@@ -13,15 +19,23 @@ export const scheduleRoutes = new Elysia({ name: 'schedule' })
 	.use(actorPlugin)
 	.resolve(requireActor)
 	.get('/me/services', ({ actor, query }) => myServices(actor, query), { query: myServicesQuery })
+	.get('/services/:id/sermon', ({ actor, params }) => getSermon(actor, params.id), {
+		params: branchParams
+	})
 	.patch('/services/:id/sermon', ({ actor, params, body }) => editSermon(actor, params.id, body), {
 		params: branchParams,
 		body: sermonPatch
 	})
 	.resolve(requireStaff)
 	.get('/speakers', ({ actor, query }) => searchSpeakers(actor, query), { query: speakerQuery })
-	.get('/branches/:id/service-templates', ({ actor, params }) => getTemplates(actor, params.id), {
-		params: branchParams
-	})
+	.get(
+		'/branches/:id/service-templates',
+		({ actor, params, query }) => getTemplates(actor, params.id, query),
+		{
+			params: branchParams,
+			query: templateListQuery
+		}
+	)
 	.post(
 		'/branches/:id/service-templates',
 		({ actor, params, body }) => createTemplate(actor, params.id, body),

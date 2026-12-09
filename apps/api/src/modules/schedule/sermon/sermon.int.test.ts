@@ -20,6 +20,14 @@ test('a pastor writes their cross-branch sermon but cannot change the service ti
 		biblePassage: 'Ephesians 2'
 	};
 
+	expect((await other.send('GET', path + '/sermon')).status).toBe(404);
+	const details = await pastor.send('GET', path + '/sermon');
+	expect(details.status).toBe(200);
+	expect(await details.json()).toMatchObject({
+		id: service.id,
+		branchName: 'Central',
+		summary: null
+	});
 	expect((await other.send('PATCH', path + '/sermon', body)).status).toBe(404);
 	expect(
 		(await pastor.send('PATCH', path, { updatedAt: service.updatedAt, startTime: '09:00' })).status

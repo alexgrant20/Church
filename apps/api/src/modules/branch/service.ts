@@ -1,4 +1,5 @@
 import { branchInput, branchListQuery, branchParams, branchUpdateInput } from '@grii/shared';
+import { isBranchAdminOrSuper } from '../scope/scope';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
@@ -6,6 +7,7 @@ import type { Actor } from '../scope/actor';
 import { requireSuperadmin } from '../scope/scope';
 import {
 	branchPage,
+	branchOptionPage,
 	findBranchFields,
 	inTransaction,
 	insertBranch,
@@ -16,6 +18,12 @@ import {
 export async function listBranches(actor: Actor, query: unknown = {}) {
 	const { cursor, limit } = branchListQuery.parse(query);
 	return branchPage(actor, cursor, Math.min(limit, 100));
+}
+
+export function listBranchOptions(actor: Actor, query: unknown) {
+	if (!isBranchAdminOrSuper(actor)) throw new NotFoundError();
+	const { cursor, limit } = branchListQuery.parse(query);
+	return branchOptionPage(cursor, limit);
 }
 
 export async function getBranch(actor: Actor, id: string) {

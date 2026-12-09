@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db, type Tx } from '../../../db/client';
-import { branches, people, serviceBranches, services } from '../../../db/schema';
+import { branches, people, serviceBranches, services, serviceTemplates } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
 import { writableBranches } from '../branch-repository';
 
@@ -123,6 +123,11 @@ export function gridRows(
 			updatedAt: services.updatedAt,
 			hostBranchId: branches.id,
 			hostBranchName: branches.name,
+			timezone: branches.timezone,
+			templateName: serviceTemplates.name,
+			templateLocation: serviceTemplates.location,
+			templateWeekday: serviceTemplates.weekday,
+			templateStartTime: serviceTemplates.startTime,
 			personId: services.speakerPersonId,
 			fullName: people.fullName,
 			visitingName: services.visitingSpeakerName,
@@ -132,6 +137,7 @@ export function gridRows(
 		.from(services)
 		.innerJoin(branches, eq(branches.id, services.branchId))
 		.leftJoin(people, eq(people.id, services.speakerPersonId))
+		.leftJoin(serviceTemplates, eq(serviceTemplates.id, services.templateId))
 		.leftJoin(
 			participant,
 			and(
@@ -156,7 +162,7 @@ export function gridRows(
 				sql`${services.startsAt} < (${to}::date + 1)::timestamp at time zone ${timezone}`
 			)
 		)
-		.groupBy(services.id, branches.id, people.id)
+		.groupBy(services.id, branches.id, people.id, serviceTemplates.id)
 		.orderBy(asc(services.startsAt), asc(services.id));
 }
 

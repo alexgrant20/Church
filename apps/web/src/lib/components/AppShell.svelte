@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { page } from '$app/state';
+	import { m } from '$lib/paraglide/messages.js';
 	import type { Me } from '$lib/api/session.svelte';
 	import { signOut } from '$lib/api/sign-out';
 	import Sidebar from './Sidebar.svelte';
@@ -11,7 +12,7 @@
 	let { actor, children }: { actor: Me; children: Snippet } = $props();
 	const desktop = new MediaQuery('min-width: 1100px');
 	const superadmin = $derived(actor.roles.some(({ role }) => role === 'superadmin'));
-	const sections = $derived(staffSections(superadmin));
+	const sections = $derived(staffSections(actor.roles));
 	const active = $derived(
 		sections.find(
 			({ href }) => page.url.pathname === href || page.url.pathname.startsWith(href + '/')
@@ -32,7 +33,7 @@
 		{actor}
 		{superadmin}
 		{sections}
-		active={active.href}
+		active={active?.href ?? ''}
 		desktop={desktop.current}
 		{signingOut}
 		{logout}
@@ -42,7 +43,15 @@
 
 <div class="frame" class:desktop={desktop.current}>
 	{#if desktop.current}<aside data-no-print>{@render sidebar()}</aside>{/if}
-	<TopBar desktop={desktop.current} title={active.label} {signingOut} {logout} children={sidebar} />
+	<TopBar
+		desktop={desktop.current}
+		title={page.route.id === '/(admin)/my-services/[id]'
+			? m.sermon_editor()
+			: (active?.label ?? '')}
+		{signingOut}
+		{logout}
+		children={sidebar}
+	/>
 	<main>{@render children()}</main>
 </div>
 

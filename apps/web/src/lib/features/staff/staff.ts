@@ -9,7 +9,7 @@ export type StaffPerson = Awaited<ReturnType<typeof loadStaff>>['items'][number]
 export type StaffRole = StaffPerson['roles'][number];
 
 export function roleLabel(role: StaffRole) {
-	return role.role === 'superadmin'
-		? m.superadmin()
-		: m.branch_admin_scope({ code: role.branchCode ?? m.missing_value() });
+	const code = role.branchCode ?? m.missing_value();
+	if (role.role === 'pastor') return m.pastor_scope({ code });
+	return role.role === 'superadmin' ? m.superadmin() : m.branch_admin_scope({ code });
 }

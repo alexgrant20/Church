@@ -30,7 +30,12 @@ test('a single-branch admin sees only People, Registrations and their branch', a
 	await openShell(page, branchCookies);
 	const nav = page.getByRole('navigation');
 	await expect(nav.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
-	await expect(nav.getByRole('link')).toHaveText(['People', 'Registrations']);
+	await expect(nav.getByRole('link')).toHaveText([
+		'People',
+		'Registrations',
+		'Services',
+		'Announcements'
+	]);
 	await expect(page.getByRole('combobox')).toHaveCount(0);
 	const sidebar = page.getByRole('complementary');
 	await expect(sidebar.getByText('Second branch', { exact: true })).toBeVisible();

@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import { branches, services, serviceTemplates } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
@@ -10,18 +10,28 @@ type TemplateFields = Pick<
 	'name' | 'weekday' | 'startTime' | 'durationMinutes' | 'language' | 'location'
 >;
 
-export function listTemplates(actor: Actor, branchId: string) {
+export function listTemplates(actor: Actor, branchId: string, limit: number, cursor?: string) {
 	return db
-		.select()
+		.select({
+			id: serviceTemplates.id,
+			name: serviceTemplates.name,
+			weekday: serviceTemplates.weekday,
+			startTime: serviceTemplates.startTime,
+			durationMinutes: serviceTemplates.durationMinutes,
+			language: serviceTemplates.language,
+			location: serviceTemplates.location
+		})
 		.from(serviceTemplates)
 		.where(
 			and(
 				writableBranches(actor, serviceTemplates.branchId),
 				eq(serviceTemplates.branchId, branchId),
-				isNull(serviceTemplates.deletedAt)
+				isNull(serviceTemplates.deletedAt),
+				cursor ? gt(serviceTemplates.id, cursor) : undefined
 			)
 		)
-		.orderBy(serviceTemplates.name, serviceTemplates.id);
+		.orderBy(serviceTemplates.id)
+		.limit(limit + 1);
 }
 
 export async function lockTemplate(tx: Tx, actor: Actor, id: string) {
