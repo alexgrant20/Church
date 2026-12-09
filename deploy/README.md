@@ -19,7 +19,7 @@ Point the public domain at the VPS. Allow inbound TCP ports 80 and 443 for Caddy
    sudo -u grii -e .env
    ```
 
-   Set `NODE_ENV=production`, `MAIL_TRANSPORT=smtp`, and `API_PORT=3000`. Set `DATABASE_URL` to the local `churchapp` database using the role's URL-encoded password. Generate `HMAC_KEY` with `openssl rand -base64 32`. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM` for the sending account. Remove `TEST_DATABASE_URL`.
+   Set `NODE_ENV=production`, `MAIL_TRANSPORT=smtp`, and `API_PORT=3000`. Set `DATABASE_URL` to the local `churchapp` database using the role's URL-encoded password. Generate `HMAC_KEY` with `openssl rand -base64 32`. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM` for the sending account. Remove `TEST_DATABASE_URL`. `IP_CODES_PER_HOUR` (default 60) and `IP_SUBMITS_PER_HOUR` (default 30) cap code requests and form submissions per visitor address; raise them if a registration drive on church Wi-Fi hits the limit, then restart `grii-api`.
 
 3. Install dependencies, build the SPA, and migrate the database. Install the API unit and the static files.
 

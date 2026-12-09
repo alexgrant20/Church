@@ -130,8 +130,11 @@ finished (user, 2026-12-08), so there is no live data to migrate.
   never reveals who is registered and no send is wasted. The code screen
   always shows: "No code? If you are already registered, log in or contact
   the church office." Login Requests follow the same rule.
-- **Submissions are limited per IP address:** at most 5 per hour. Code sends
-  follow the phase 0 rule, 3 per 15 minutes per email.
+- **Submissions are limited per IP address:** at most 30 per hour, and code
+  requests at most 60 per hour (env `IP_SUBMITS_PER_HOUR`,
+  `IP_CODES_PER_HOUR`), set high because church Wi-Fi and mobile carriers put
+  many people behind one address. Code sends also follow the phase 0 rule, 3
+  per 15 minutes per email.
 - **The Registration Link token is stored as plain text** (32 random bytes,
   base64url). It is printed on posters, so it is not a secret, and the admin
   must be able to show the QR code again. **Rotate** replaces it; the old

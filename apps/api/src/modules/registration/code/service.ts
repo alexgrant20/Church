@@ -1,5 +1,6 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
 import { normalizeEmail } from '@grii/shared';
+import { config } from '../../../config';
 import { inTransaction, type Tx } from '../../../db/client';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
 import { codeHash, identifierHash, ipHash, newToken, tokenHash } from '../../auth/identifier';
@@ -15,10 +16,10 @@ import {
 } from './repository';
 
 const minute = 60_000;
-const ipLimits = { code: 10, submit: 5 };
 
 export async function hitIpLimit(tx: Tx, ip: string, action: 'code' | 'submit') {
-	if ((await countIpHit(tx, ipHash(ip), action)) > ipLimits[action])
+	const limit = action === 'code' ? config.IP_CODES_PER_HOUR : config.IP_SUBMITS_PER_HOUR;
+	if ((await countIpHit(tx, ipHash(ip), action)) > limit)
 		throw new TooManyRequestsError();
 }
 

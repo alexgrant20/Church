@@ -6,11 +6,13 @@ const env = {
 	HMAC_KEY: Buffer.alloc(32).toString('base64')
 };
 
-test('development defaults to port 3000, five login attempts and log mail', () => {
+test('development defaults to port 3000, five login attempts, per-IP limits and log mail', () => {
 	const config = parseConfig(env);
 	expect(config).toMatchObject({
 		API_PORT: 3000,
 		LOGIN_MAX_FAILED_ATTEMPTS: 5,
+		IP_CODES_PER_HOUR: 60,
+		IP_SUBMITS_PER_HOUR: 30,
 		MAIL_TRANSPORT: 'log'
 	});
 	expect(Object.isFrozen(config)).toBe(true);

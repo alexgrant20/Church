@@ -12,6 +12,9 @@ const settings = z.object({
 		message: 'HMAC_KEY must decode to at least 32 bytes'
 	}),
 	LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().positive().default(5),
+	// Shared church Wi-Fi and mobile carrier NAT put many people behind one address.
+	IP_CODES_PER_HOUR: z.coerce.number().int().positive().default(60),
+	IP_SUBMITS_PER_HOUR: z.coerce.number().int().positive().default(30),
 	// Behind Caddy the client address is the last X-Forwarded-For entry.
 	TRUST_PROXY: z.stringbool().optional()
 });
