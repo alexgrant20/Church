@@ -6,6 +6,7 @@ import { givePersonEmail } from '../person/service';
 import {
 	consumeVerifiedEmail,
 	requestEmailCode,
+	hitIpLimit,
 	verifyEmailCode
 } from '../registration/code/service';
 import type { Actor } from '../scope/actor';
@@ -31,7 +32,11 @@ export async function requestEmailChange(
 ) {
 	await editable(actor, personId);
 	const email = normalizeEmail(passwordRequestInput.parse({ email: rawEmail }).email);
-	if (!(await isEmailFree(email))) throw unavailable();
+	if (!(await isEmailFree(email))) {
+		// A taken lookup spends a code from the same per-IP allowance, so the register cannot be probed freely.
+		await inTransaction((tx) => hitIpLimit(tx, ip, 'code'));
+		throw unavailable();
+	}
 	return requestEmailCode('email_change', email, ip, async () => true, { personId });
 }
 

@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { accounts, people } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
-import { UnauthorizedError, ValidationError } from '../../errors';
+import { TooManyRequestsError, UnauthorizedError, ValidationError } from '../../errors';
 import * as mail from '../mail/send';
 import { seedHousehold, signIn } from '../person/test-fixtures';
 import { nextIp } from '../registration/test-fixtures';
@@ -77,4 +77,18 @@ test('a child cannot change a parent email', async () => {
 	).rejects.toMatchObject({
 		constructor: { name: 'ForbiddenError' }
 	});
+});
+
+test('looking up taken addresses counts toward the per-IP code limit', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	await seedHousehold(branchId, [{ email: 'taken@mail.id' }]);
+	const ip = nextIp();
+	for (let i = 0; i < 10; i++)
+		await expect(
+			requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', ip)
+		).rejects.toBeInstanceOf(ValidationError);
+	await expect(
+		requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', ip)
+	).rejects.toBeInstanceOf(TooManyRequestsError);
 });

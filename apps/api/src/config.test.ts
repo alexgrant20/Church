@@ -50,3 +50,19 @@ test.each(['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'])
 		expect(() => parseConfig({ ...smtp, [field]: '' })).toThrow(new RegExp(field));
 	}
 );
+
+test('production trusts the proxy unless told otherwise; development does not', () => {
+	const smtp = {
+		MAIL_TRANSPORT: 'smtp',
+		SMTP_HOST: 'smtp.example.test',
+		SMTP_PORT: '587',
+		SMTP_USER: 'user',
+		SMTP_PASSWORD: 'secret',
+		MAIL_FROM: 'church@example.test'
+	};
+	expect(parseConfig({ ...env, ...smtp, NODE_ENV: 'production' }).TRUST_PROXY).toBe(true);
+	expect(
+		parseConfig({ ...env, ...smtp, NODE_ENV: 'production', TRUST_PROXY: 'false' }).TRUST_PROXY
+	).toBe(false);
+	expect(parseConfig(env).TRUST_PROXY).toBe(false);
+});

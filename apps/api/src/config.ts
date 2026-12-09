@@ -13,7 +13,7 @@ const settings = z.object({
 	}),
 	LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().positive().default(5),
 	// Behind Caddy the client address is the last X-Forwarded-For entry.
-	TRUST_PROXY: z.stringbool().default(false)
+	TRUST_PROXY: z.stringbool().optional()
 });
 
 const mail = z.discriminatedUnion('MAIL_TRANSPORT', [
@@ -34,6 +34,8 @@ const configSchema = settings
 		path: ['MAIL_TRANSPORT'],
 		message: 'Production requires SMTP'
 	})
+	// Production always runs behind Caddy; without this every visitor shares one per-IP limit.
+	.transform((env) => ({ ...env, TRUST_PROXY: env.TRUST_PROXY ?? env.NODE_ENV === 'production' }))
 	.readonly();
 
 export function parseConfig(env: Record<string, string | undefined>) {
