@@ -83,6 +83,43 @@ _Avoid_: Kelompok (in code and English copy)
 A **Person** who holds a staff role (superadmin, branch admin, pastor, group admin) on top of being in the register.
 _Avoid_: Admin (alone), user
 
+**Serving Branch**:
+The **Branch** a pastor serves, which may differ from their own **Home Branch**.
+
+## Worship
+
+**Service**:
+One dated worship gathering of a **Branch**, such as Sunday's Kebaktian Umum 1 or a Wednesday prayer meeting.
+_Avoid_: Event (for this), Ibadah (in code and English copy)
+
+**Service Template**:
+A **Branch**'s weekly pattern for a regular **Service**, from which dated **Services** are prepared ahead.
+_Avoid_: Recurring service, schedule (alone)
+
+**Joint Service**:
+A **Service** hosted by one **Branch** that other chosen **Branches** take part in.
+_Avoid_: Ibadah Gabungan (in code and English copy), combined service
+
+**Speaker**:
+The person who preaches at a **Service**: a pastor, other **Staff**, or a **Visiting Speaker**.
+_Avoid_: Preacher, pastor (when a non-pastor may preach)
+
+**Visiting Speaker**:
+A **Speaker** from outside who is not in the register and is known only by name.
+_Avoid_: Guest pastor, guest (for this)
+
+**Sermon Summary**:
+The **Speaker**'s notes or full text of what was preached at one **Service**, readable by everyone.
+_Avoid_: Ringkasan (in code and English copy), notes
+
+**Bulletin**:
+A **Branch**'s current page of **Services** for the week and **Announcements**.
+_Avoid_: Warta (in code and English copy), newsletter
+
+**Announcement**:
+A dated notice written by a **Branch** for its **Bulletin**, and optionally shown on other **Branches**' too.
+_Avoid_: News, post
+
 ## Indonesian terms
 
 Code and English copy use the English word.

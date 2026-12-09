@@ -62,6 +62,15 @@ Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs
 - Members see their household and edit their own record; adults also edit household members under 17. Adding a person goes through approval.
 - Addresses get country, province, and city (Indonesian dropdowns; free text abroad).
 
+**Phase 2: pastors, the church schedule, the bulletin, Home, and photos.** Spec: `docs/specs/2026-12-09-phase-2-design.md`.
+
+- The `pastor` staff role, at a Serving Branch, with read-only access to that branch's register.
+- Branch admins plan Services from weekly Service Templates up to 13 weeks ahead, place a Speaker on each date and publish. A Speaker cannot be booked twice at the same time. Joint Services across chosen branches.
+- Speakers (and branch admins) write the Sermon Summary, public as soon as it is saved.
+- One public Bulletin page per branch (schedule plus Announcements), printable on A4.
+- The Home dashboard for members and guests, with Home, Worship, and Me in the bottom bar.
+- Profile photos, re-encoded, compressed, with a thumbnail, visible to the household and branch staff.
+
 **Not in phase 0:** self-registration and approval, Member IDs, member login and activation, the family tree and its view, export, life changes, the member directory, branch transfer, the `pastor` and `group_admin` roles, a global audit screen, WhatsApp, NIK, photos, the location tables, and UI languages other than English.
 
 ## Feature Scope
@@ -89,7 +98,7 @@ Confirmed by the user on 2026-10-26 and updated on 2026-12-06. Items marked _ope
    - Check-in works two ways: scan a QR code, or pick a worship service that is happening now or coming up.
    - One family member can check in their spouse and children together.
    - The warta (bulletin) and ringkasan (sermon summary) are printed together on one paper sheet today. They move into the app.
-   - _Open:_ whether a pastor or a `branch_admin` writes them.
+   - The `branch_admin` writes the warta's announcements; the schedule part comes from the Services. The Speaker writes the ringkasan of their Service, and the `branch_admin` may write or edit any (decided 2026-12-09).
 4. **Special Services** (prayer and funeral services)
    - Members request a service.
    - A `branch_admin` or `superadmin` approves it.
