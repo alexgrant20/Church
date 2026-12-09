@@ -26,6 +26,27 @@ test('a member sees their household with what they may edit', async () => {
 	expect(teen.people.filter((p) => p.canEdit).map((p) => p.fullName)).toEqual(['Teen']);
 });
 
+test('the household roster pages independently of the signed-in profile', async () => {
+	const { branchId } = await signIn();
+	const { as, householdId, byName } = await seedFamily(branchId);
+	const actor = as('Parent');
+	const first = await getMyHousehold(actor, { limit: 2 });
+	expect(first).toMatchObject({
+		householdId,
+		profile: { id: byName.Parent.id, fullName: 'Parent', photoUrl: null }
+	});
+	expect(first.people).toHaveLength(2);
+	expect(first.nextCursor).not.toBeNull();
+	const next = await getMyHousehold(actor, { limit: 2, cursor: first.nextCursor });
+	expect(next.profile).toEqual(first.profile);
+	expect(next.people).toHaveLength(2);
+	const last = await getMyHousehold(actor, { limit: 2, cursor: next.nextCursor });
+	expect(last.nextCursor).toBeNull();
+	expect(
+		new Set([...first.people, ...next.people, ...last.people].map((item) => item.id)).size
+	).toBe(5);
+});
+
 test('staff opening /me see their own household only', async () => {
 	const { actor, branchId } = await signIn();
 	await seedFamily(branchId);

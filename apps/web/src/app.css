@@ -198,6 +198,30 @@
 		display: block;
 	}
 
+	.member-shell,
+	.member-shell > main {
+		display: block;
+		min-height: 0;
+		max-width: none;
+		padding: 0;
+	}
+
+	.member-shell :is(p, small, [data-print-item]) {
+		font-size: 10.5pt;
+		color: var(--text);
+	}
+
+	.member-shell h1 {
+		font-size: 13pt;
+		break-after: avoid;
+	}
+
+	.member-print[data-print-content] {
+		display: block;
+		columns: 2;
+		column-gap: 8mm;
+	}
+
 	[data-print-item] {
 		break-inside: avoid;
 	}

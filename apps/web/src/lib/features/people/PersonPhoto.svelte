@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { api, call } from '$lib/api/api';
+	import { removePersonPhoto, uploadPersonPhoto } from '$lib/api/person-photo';
 	import { m } from '$lib/paraglide/messages.js';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import ConfirmAction from '$lib/components/ConfirmAction.svelte';
@@ -27,18 +27,14 @@
 	});
 
 	async function save(blob: Blob) {
-		await call(
-			api
-				.people({ id: person.id })
-				.photo.put({ photo: new File([blob], 'photo.jpg', { type: 'image/jpeg' }) })
-		);
+		await uploadPersonPhoto(person.id, blob);
 		if (active) setPreview(URL.createObjectURL(blob));
 		open = false;
 		toast.success(m.photo_saved());
 	}
 
 	async function remove() {
-		await call(api.people({ id: person.id }).photo.delete());
+		await removePersonPhoto(person.id);
 		setPreview(null);
 		toast.success(m.photo_removed());
 	}

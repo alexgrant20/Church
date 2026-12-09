@@ -1,13 +1,28 @@
 <script lang="ts">
 	import { renderMarkdown } from './markdown';
-	let { value }: { value: string } = $props();
+	let { value, excerptLines }: { value: string; excerptLines?: 2 | 3 } = $props();
 	const html = $derived(renderMarkdown(value));
+
+	function excerpt() {
+		const template = document.createElement('template');
+		template.innerHTML = html;
+		for (const lineBreak of template.content.querySelectorAll('br')) lineBreak.replaceWith(' ');
+		for (const item of template.content.querySelectorAll('li')) item.append(' ');
+		return [...template.content.childNodes]
+			.map((node) => node.textContent?.trim())
+			.filter(Boolean)
+			.join(' ');
+	}
 </script>
 
-<div class="markdown min-w-0 wrap-anywhere">
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -- renderMarkdown restricts both elements and link protocols. -->
-	{@html html}
-</div>
+{#if excerptLines}
+	<p class={excerptLines === 2 ? 'line-clamp-2' : 'line-clamp-3'}>{excerpt()}</p>
+{:else}
+	<div class="markdown min-w-0 wrap-anywhere">
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- renderMarkdown restricts both elements and link protocols. -->
+		{@html html}
+	</div>
+{/if}
 
 <style>
 	.markdown {

@@ -26,7 +26,11 @@
 	});
 </script>
 
-<MemberShell title={m.app_name()} signedIn={!!session.actor}>
+<MemberShell
+	title={session.actor?.homeBranchName ?? m.app_name()}
+	signedIn={!!session.actor}
+	showSignOut
+>
 	{#if session.actor}
 		{@render children()}
 	{:else if error}

@@ -1,4 +1,4 @@
-import { api, call } from './api';
+import { api, ApiError, call } from './api';
 
 export type Me = NonNullable<Awaited<ReturnType<typeof api.auth.me.get>>['data']>;
 export type BranchChoice = { id: string; name: string };
@@ -34,11 +34,14 @@ class Session {
 		}
 	}
 
-	async load() {
+	async load(allowGuest = false) {
 		const revision = ++this.revision;
-		const actor = await call(api.auth.me.get());
+		const actor = await call(api.auth.me.get(), allowGuest).catch((error: unknown) => {
+			if (allowGuest && error instanceof ApiError && error.status === 401) return null;
+			throw error;
+		});
 		// A late response must not restore an actor after sign-out.
-		if (revision !== this.revision) return;
+		if (revision !== this.revision || !actor) return;
 		const id = localStorage.getItem('grii-branch');
 		if (actor.roles.some(({ role }) => role === 'superadmin')) {
 			const name = localStorage.getItem('grii-branch-name');

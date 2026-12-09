@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { alias, type SelectedFields } from 'drizzle-orm/pg-core';
 import { db } from '../../db/client';
 import {
@@ -12,12 +12,22 @@ import {
 
 const branchFields = { code: branches.code, name: branches.name };
 
-export function publicBranches() {
+export function publicBranches(limit: number, search?: string, cursor?: [string, string]) {
+	const pattern = search ? '%' + search.replace(/[\\%_]/g, '\\$&') + '%' : undefined;
 	return db
 		.select(branchFields)
 		.from(branches)
-		.where(isNull(branches.deletedAt))
-		.orderBy(asc(branches.name), asc(branches.code));
+		.where(
+			and(
+				isNull(branches.deletedAt),
+				pattern ? or(ilike(branches.name, pattern), ilike(branches.code, pattern)) : undefined,
+				cursor
+					? sql`(${branches.name}, ${branches.code}) > (${cursor[0]}, ${cursor[1]})`
+					: undefined
+			)
+		)
+		.orderBy(asc(branches.name), asc(branches.code))
+		.limit(limit);
 }
 
 export async function publicBranch(code: string) {
@@ -146,7 +156,8 @@ export function worshipRows(branchId: string, { after, before, past, limit, curs
 		page
 	);
 	const order = past ? desc : asc;
-	const rows = publishedRows(sermon, filter, branchId).orderBy(
+	const excerpt = past ? sql<string>`left(${services.summary}, 600)` : sql<null>`null`;
+	const rows = publishedRows({ ...sermon, excerpt }, filter, branchId).orderBy(
 		order(services.startsAt),
 		order(services.id)
 	);

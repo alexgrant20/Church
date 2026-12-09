@@ -74,7 +74,8 @@ function teaser(service: SermonProjection, photos: Set<string>): SummaryTeaser {
 	return {
 		...view(service, photos),
 		sermonTitle: service.sermonTitle,
-		biblePassage: service.biblePassage
+		biblePassage: service.biblePassage,
+		excerpt: service.excerpt
 	};
 }
 
@@ -98,8 +99,26 @@ function weekEnding(today: string) {
 	return { from: today, to: date.toISOString().slice(0, 10) };
 }
 
-export function listPublicBranches() {
-	return publicBranches();
+const branchQuery = z.object({
+	search: z.string('error_invalid').trim().max(255, 'error_invalid').optional(),
+	cursor: z
+		.string('error_invalid')
+		.max(264, 'error_invalid')
+		.regex(/^[A-Z]{2,8}\//, 'error_invalid')
+		.transform((value): [string, string] => {
+			const endOfCode = value.indexOf('/');
+			return [value.slice(endOfCode + 1), value.slice(0, endOfCode)];
+		})
+		.optional(),
+	limit: worshipQuery.shape.limit
+});
+
+export async function listPublicBranches(query: unknown) {
+	const { search, cursor, limit } = branchQuery.parse(query);
+	const rows = await publicBranches(limit + 1, search, cursor);
+	const items = rows.slice(0, limit);
+	const last = items.at(-1);
+	return { items, nextCursor: last && rows.length > limit ? last.code + '/' + last.name : null };
 }
 
 export async function getBulletin(code: string): Promise<Bulletin> {
@@ -143,7 +162,13 @@ export async function getHome(code: string): Promise<BulletinHome> {
 	};
 }
 
-export async function listWorship(code: string, query: unknown) {
+export async function listWorship(
+	code: string,
+	query: unknown
+): Promise<{
+	items: (PublicService | SummaryTeaser)[];
+	nextCursor: string | null;
+}> {
 	const { when, cursor, limit } = worshipQuery.parse(query);
 	const { id } = await branchByCode(code);
 	const now = new Date();
@@ -169,7 +194,9 @@ export async function getPublicService(id: string): Promise<PublicServiceDetail>
 	const { summary, summaryUpdatedAt, ...service } = row;
 	const photos = await speakerPhotos([service], new Date());
 	return {
-		...teaser(service, photos),
+		...view(service, photos),
+		sermonTitle: service.sermonTitle,
+		biblePassage: service.biblePassage,
 		summary,
 		summaryUpdatedAt: summaryUpdatedAt?.toISOString() ?? null
 	};

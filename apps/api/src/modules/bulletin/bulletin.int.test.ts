@@ -88,11 +88,29 @@ test('shared announcements use the viewing branch date and older summaries remai
 		latestSummary: { id: older.id },
 		announcements: [{ title: 'Notice' }]
 	});
-	expect(await (await publicGet('branches')).json()).toEqual([
-		{ code: 'JKT', name: 'Central' },
-		{ code: 'EAST', name: 'East' }
-	]);
+	expect(await (await publicGet('branches')).json()).toEqual({
+		items: [
+			{ code: 'JKT', name: 'Central' },
+			{ code: 'EAST', name: 'East' }
+		],
+		nextCursor: null
+	});
 	expect((await publicGet('branches/NONE/home')).status).toBe(404);
+});
+
+test('public church search pages matches by name and code', async () => {
+	await scheduleSetup();
+	const first = await (await publicGet('branches?search=e&limit=1')).json();
+	expect(first.items).toEqual([{ code: 'JKT', name: 'Central' }]);
+	expect(first.nextCursor).not.toBeNull();
+	const next = await (
+		await publicGet('branches?search=e&limit=1&cursor=' + encodeURIComponent(first.nextCursor))
+	).json();
+	expect(next).toEqual({ items: [{ code: 'EAST', name: 'East' }], nextCursor: null });
+	expect(await (await publicGet('branches?search=JKT')).json()).toEqual({
+		items: [{ code: 'JKT', name: 'Central' }],
+		nextCursor: null
+	});
 });
 
 test('Worship paginates services with matching start times', async () => {

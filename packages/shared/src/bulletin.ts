@@ -22,7 +22,7 @@ export type PublicServiceDetail = PublicService & {
 };
 
 export type SummaryTeaser = PublicService &
-	Pick<PublicServiceDetail, 'sermonTitle' | 'biblePassage'>;
+	Pick<PublicServiceDetail, 'sermonTitle' | 'biblePassage'> & { excerpt: string | null };
 
 export type PublicAnnouncement = {
 	id: string;

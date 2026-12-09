@@ -12,7 +12,7 @@ import { getMyHousehold, getMyPerson } from './household-service';
 export const memberRoutes = new Elysia({ prefix: '/me' })
 	.use(actorPlugin)
 	.resolve(requireActor)
-	.get('/household', ({ actor }) => getMyHousehold(actor))
+	.get('/household', ({ actor, query }) => getMyHousehold(actor, query))
 	.get('/people/:id', ({ actor, params }) => getMyPerson(actor, params.id), {
 		params: personParams
 	})

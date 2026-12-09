@@ -27,6 +27,41 @@ export async function updateMemberFields(
 	return row;
 }
 
+export function findMyHouseholdPage(personId: string, limit: number, cursor?: [string, string]) {
+	const after = cursor
+		? sql`(${people.birthDate}, ${people.id}) > (${cursor[0]}::date, ${cursor[1]}::uuid)`
+		: undefined;
+	return db
+		.select({
+			editor: {
+				personId: me.id,
+				fullName: me.fullName,
+				householdId: me.householdId,
+				birthDate: me.birthDate,
+				email: me.email
+			},
+			timezone: branches.timezone,
+			person: {
+				id: people.id,
+				householdId: people.householdId,
+				memberId: people.memberId,
+				fullName: people.fullName,
+				nickname: people.nickname,
+				birthDate: people.birthDate,
+				householdRelation: people.householdRelation,
+				identityType: people.identityType,
+				identityNumber: people.identityNumber
+			}
+		})
+		.from(me)
+		.innerJoin(households, and(eq(households.id, me.householdId), isNull(households.deletedAt)))
+		.innerJoin(branches, eq(branches.id, me.homeBranchId))
+		.leftJoin(people, and(eq(people.householdId, me.householdId), isNull(people.deletedAt), after))
+		.where(and(eq(me.id, personId), isNull(me.deletedAt)))
+		.orderBy(asc(people.birthDate), asc(people.id))
+		.limit(limit);
+}
+
 // One query: the actor's live household, every live member, and the branch time zone.
 export function findMyHousehold(personId: string, tx?: Tx) {
 	return (tx ?? db)

@@ -47,7 +47,13 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 		{ body: passwordSetInput }
 	)
 	.resolve(requireActor)
-	.get('/me', ({ actor: { personId, fullName, roles } }) => ({ personId, fullName, roles }))
+	.get('/me', ({ actor: { personId, fullName, roles, homeBranchCode, homeBranchName } }) => ({
+		personId,
+		fullName,
+		roles,
+		homeBranchCode,
+		homeBranchName
+	}))
 	.post('/logout', async ({ cookie: { grii_session } }) => {
 		await endSession(cookieToken(grii_session));
 		setAuthCookie(grii_session, '', 0);

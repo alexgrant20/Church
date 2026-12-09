@@ -49,13 +49,14 @@ function signedOut() {
 	return goto(resolve('/login'));
 }
 
-export async function call<T>(request: Promise<Result<T>>): Promise<T> {
+export async function call<T>(request: Promise<Result<T>>, allowGuest = false): Promise<T> {
 	const result = await request.catch(() => {
 		throw new ApiError(0, 'error_connection');
 	});
 	if (!result.error) return result.data;
 	if (
 		result.status === 401 &&
+		!allowGuest &&
 		!/^\/(login|password|register|login-request)(\/|$)/.test(location.pathname)
 	) {
 		redirecting ??= signedOut().finally(() => {

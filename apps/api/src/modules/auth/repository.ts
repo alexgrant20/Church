@@ -1,3 +1,4 @@
+import { alias } from 'drizzle-orm/pg-core';
 import { and, eq, isNotNull, isNull, lt, lte } from 'drizzle-orm';
 import { db, inTransaction, type Tx } from '../../db/client';
 import {
@@ -16,6 +17,7 @@ const liveRole = and(
 	eq(roleAssignments.personId, accounts.personId),
 	isNull(roleAssignments.deletedAt)
 );
+const homeBranch = alias(branches, 'home_branch');
 const assignedBranch = eq(branches.id, roleAssignments.branchId);
 
 // Any active account of a live person can sign in; roles only decide what they see.
@@ -38,6 +40,8 @@ export function findActorRows(personId: string, tx?: Tx) {
 	return (tx ?? db)
 		.select({
 			fullName: people.fullName,
+			homeBranchCode: homeBranch.code,
+			homeBranchName: homeBranch.name,
 			role: roleAssignments.role,
 			branchId: roleAssignments.branchId,
 			branchName: branches.name,
@@ -45,6 +49,7 @@ export function findActorRows(personId: string, tx?: Tx) {
 		})
 		.from(accounts)
 		.innerJoin(people, livePerson)
+		.innerJoin(homeBranch, eq(homeBranch.id, people.homeBranchId))
 		.leftJoin(roleAssignments, liveRole)
 		.leftJoin(branches, and(assignedBranch, isNull(branches.deletedAt)))
 		.where(

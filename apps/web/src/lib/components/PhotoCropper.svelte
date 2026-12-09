@@ -5,7 +5,13 @@
 	import { Button } from './ui/button';
 	import { Label } from './ui/label';
 
-	let { onDone }: { onDone: (blob: Blob) => void | Promise<void> } = $props();
+	let {
+		onDone,
+		uploadError = m.photo_upload_error()
+	}: {
+		onDone: (blob: Blob) => void | Promise<void>;
+		uploadError?: string;
+	} = $props();
 
 	const id = $props.id();
 	let canvas = $state<HTMLCanvasElement>();
@@ -165,7 +171,7 @@
 				? m.photo_too_large()
 				: error === 'decode'
 					? m.photo_decode_error()
-					: m.photo_upload_error()}
+					: uploadError}
 		</p>
 		<Button
 			variant="secondary"

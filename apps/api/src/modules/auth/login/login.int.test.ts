@@ -79,6 +79,8 @@ test('verify sets an opaque session cookie, records the login, and logout revoke
 	expect(await me.json()).toEqual({
 		personId,
 		fullName: 'Budi',
+		homeBranchCode: 'JKT',
+		homeBranchName: 'Central',
 		roles: [
 			{ role: 'branch_admin', branchId, branchName: 'Central', branchTimezone: 'Asia/Jakarta' }
 		]

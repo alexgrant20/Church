@@ -37,7 +37,8 @@ test('a member without roles lands on Home and can open their household', async 
 	await signInWithForm(page, mail, family.emails.parent);
 	await expect(page).toHaveURL(/\/$/);
 	await page.goto('/me');
-	await expect(page.getByRole('heading', { name: 'My household', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Me', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'My household', level: 2 })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
 
@@ -45,7 +46,8 @@ test('staff land on people and can open their own household', async ({ page }) =
 	await signInWithForm(page, mail, email);
 	await expect(page).toHaveURL(/\/people$/);
 	await page.goto('/me');
-	await expect(page.getByRole('heading', { name: 'My household', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Me', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'My household', level: 2 })).toBeVisible();
 });
 
 test('a signed-out visitor is sent to sign in', async ({ page }) => {

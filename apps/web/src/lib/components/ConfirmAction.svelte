@@ -9,7 +9,8 @@
 		description,
 		label,
 		run,
-		errorText
+		errorText,
+		density = 'staff'
 	}: {
 		open?: boolean;
 		title: string;
@@ -17,6 +18,7 @@
 		label: string;
 		run: () => void | Promise<void>;
 		errorText?: string;
+		density?: 'staff' | 'member';
 	} = $props();
 	let busy = $state(false);
 	let failed = $state(false);
@@ -39,7 +41,10 @@
 </script>
 
 <Alert.Root bind:open>
-	<Alert.Content escapeKeydownBehavior={busy ? 'ignore' : 'close'}>
+	<Alert.Content
+		class={density === 'member' ? 'density-member' : undefined}
+		escapeKeydownBehavior={busy ? 'ignore' : 'close'}
+	>
 		<Alert.Title>{title}</Alert.Title>
 		{#if description}<Alert.Description>{description}</Alert.Description>{/if}
 		{#if failed}<BlockError text={errorText ?? m.error_unexpected()} onretry={confirm} />{/if}
