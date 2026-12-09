@@ -1,0 +1,162 @@
+import { branchParams, templateInput } from '@grii/shared';
+import { inTransaction, type Tx } from '../../../db/client';
+import { NotFoundError } from '../../../errors';
+import { createdDiff, diffChanges } from '../../audit/diff';
+import { recordAudit } from '../../audit/record';
+import type { Actor } from '../../scope/actor';
+import { assertBranchInScope } from '../../scope/scope';
+import { activeBranch } from '../branch-repository';
+import { shiftGeneratedUntil } from './dates';
+import {
+	generateDrafts,
+	insertTemplate,
+	listTemplates,
+	lockTemplate,
+	moveDrafts,
+	removeDrafts,
+	updateTemplate
+} from './repository';
+
+async function prepareDrafts(tx: Tx, id?: string, actorPersonId: string | null = null) {
+	const rows = await generateDrafts(tx, id);
+	if (rows.length)
+		await recordAudit(
+			tx,
+			rows.map(({ id, branchId, ...fields }) => ({
+				actorPersonId,
+				action: 'service.created',
+				entityType: 'service',
+				entityId: id,
+				branchId,
+				diff: createdDiff({ ...fields, status: 'draft' })
+			}))
+		);
+	return rows.length;
+}
+
+export function ensureDrafts(templateId?: string) {
+	return inTransaction((tx) => prepareDrafts(tx, templateId));
+}
+
+export async function getTemplates(actor: Actor, branchId: string) {
+	branchParams.parse({ id: branchId });
+	assertBranchInScope(actor, branchId);
+	if (!(await activeBranch(actor, branchId))) throw new NotFoundError();
+	return { items: await listTemplates(actor, branchId) };
+}
+
+export async function createTemplate(actor: Actor, branchId: string, input: unknown) {
+	branchParams.parse({ id: branchId });
+	assertBranchInScope(actor, branchId);
+	const fields = templateInput.parse(input);
+	return inTransaction(async (tx) => {
+		const branch = await activeBranch(actor, branchId, tx);
+		if (!branch) throw new NotFoundError();
+		const template = await insertTemplate(tx, branchId, branch.timezone, {
+			...fields,
+			location: fields.location ?? null
+		});
+		await auditTemplate(tx, actor, template, 'created', createdDiff(fields));
+		await prepareDrafts(tx, template.id, actor.personId);
+		return (await lockTemplate(tx, actor, template.id))!.template;
+	});
+}
+
+export async function editTemplate(actor: Actor, id: string, input: unknown) {
+	branchParams.parse({ id });
+	const fields = templateInput.parse(input);
+	return inTransaction(async (tx) => {
+		const row = await lockTemplate(tx, actor, id);
+		if (!row) throw new NotFoundError();
+		const fieldsToSave = {
+			...fields,
+			location: fields.location ?? null,
+			startTime: fields.startTime + ':00'
+		};
+		const diff = diffChanges(row.template, fieldsToSave);
+		if (Object.keys(diff).length) {
+			const before = row.template;
+			// Keep the last covered week when changing weekdays so the job cannot recreate a moved date.
+			const generatedUntil =
+				before.weekday === fields.weekday
+					? before.generatedUntil
+					: shiftGeneratedUntil(before.generatedUntil, before.weekday, fields.weekday);
+			const after = await updateTemplate(tx, before, { ...fieldsToSave, generatedUntil });
+			const drafts = await moveDrafts(tx, before, after, row.timezone);
+			await auditDrafts(
+				tx,
+				actor,
+				before.branchId,
+				'updated',
+				drafts.map(({ before, after }) => ({ id: after.id, diff: diffChanges(before, after) }))
+			);
+			await auditTemplate(tx, actor, after, 'updated', diff);
+		}
+		await prepareDrafts(tx, id, actor.personId);
+		return (await lockTemplate(tx, actor, id))!.template;
+	});
+}
+
+export async function deleteTemplate(actor: Actor, id: string) {
+	branchParams.parse({ id });
+	return inTransaction(async (tx) => {
+		const row = await lockTemplate(tx, actor, id);
+		if (!row) throw new NotFoundError();
+		const deletedAt = new Date();
+		await updateTemplate(tx, row.template, { deletedAt });
+		const removed = await removeDrafts(tx, row.template, deletedAt);
+		const diff = diffChanges({ deletedAt: null }, { deletedAt });
+		await auditDrafts(
+			tx,
+			actor,
+			row.template.branchId,
+			'removed',
+			removed.map(({ id }) => ({ id, diff }))
+		);
+		await auditTemplate(
+			tx,
+			actor,
+			row.template,
+			'removed',
+			diffChanges(row.template, { deletedAt })
+		);
+		return { ok: true };
+	});
+}
+
+function auditTemplate(
+	tx: Tx,
+	actor: Actor,
+	template: { id: string; branchId: string },
+	action: string,
+	diff: object
+) {
+	return recordAudit(tx, {
+		actorPersonId: actor.personId,
+		entityType: 'service_template',
+		action: 'service_template.' + action,
+		entityId: template.id,
+		branchId: template.branchId,
+		diff
+	});
+}
+
+async function auditDrafts(
+	tx: Tx,
+	actor: Actor,
+	branchId: string,
+	action: string,
+	drafts: { id: string; diff: object }[]
+) {
+	const entries = drafts
+		.filter(({ diff }) => Object.keys(diff).length)
+		.map(({ id, diff }) => ({
+			actorPersonId: actor.personId,
+			action: 'service.' + action,
+			entityType: 'service',
+			entityId: id,
+			branchId,
+			diff
+		}));
+	if (entries.length) await recordAudit(tx, entries);
+}

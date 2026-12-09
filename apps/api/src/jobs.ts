@@ -3,6 +3,8 @@ import { purgeSentMail } from './modules/outbox/repository';
 import { deliverDue } from './modules/outbox/service';
 import { purgeCodes } from './modules/registration/code/repository';
 
+import { ensureDrafts } from './modules/schedule/template/service';
+
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
 
@@ -14,6 +16,11 @@ async function purge() {
 		await purgeSentMail(new Date(now.getTime() - 30 * day));
 	} catch (error) {
 		console.error('Daily data purge failed', error);
+	}
+	try {
+		await ensureDrafts();
+	} catch (error) {
+		console.error('Service draft run failed', error);
 	}
 }
 

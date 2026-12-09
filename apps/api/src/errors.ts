@@ -9,6 +9,12 @@ export class ConflictError extends Error {
 		super(code);
 	}
 }
+export class SpeakerBusyError extends ConflictError {
+	constructor(readonly clash: { branchName: string; serviceName: string; startsAt: string }) {
+		super('error_speaker_busy');
+	}
+}
+
 export class TooManyRequestsError extends Error {}
 
 export class ValidationError extends Error {

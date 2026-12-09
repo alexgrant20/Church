@@ -50,6 +50,13 @@
       "when": 1796823003263,
       "tag": "0006_phase_2_pastor",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796824052421,
+      "tag": "0007_phase_2_schedule",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { memberRoutes } from './modules/member/routes';
 import { personRoutes } from './modules/person/routes';
 import { registerRoutes } from './modules/registration/public-routes';
 import { registrationRoutes } from './modules/registration/routes';
+import { scheduleRoutes } from './modules/schedule/routes';
 import { staffRoutes } from './modules/staff/routes';
 
 export function createApp() {
@@ -22,5 +23,6 @@ export function createApp() {
 		.use(personRoutes)
 		.use(registerRoutes)
 		.use(registrationRoutes)
-		.use(staffRoutes);
+		.use(staffRoutes)
+		.use(scheduleRoutes);
 }

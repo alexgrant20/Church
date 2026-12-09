@@ -2,9 +2,10 @@ import { and, eq, inArray, lt, lte, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { emailOutbox } from '../../db/schema';
 
-export async function insertMail(tx: Tx, toEmails: string[], subject: string, body: string) {
-	if (!toEmails.length) return;
-	await tx.insert(emailOutbox).values(toEmails.map((toEmail) => ({ toEmail, subject, body })));
+export type OutboxMessage = Pick<typeof emailOutbox.$inferInsert, 'toEmail' | 'subject' | 'body'>;
+
+export async function insertMail(tx: Tx, messages: OutboxMessage[]) {
+	if (messages.length) await tx.insert(emailOutbox).values(messages);
 }
 
 // The lease pushes the next attempt out, so a crash mid-send retries once it ends.

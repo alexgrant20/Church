@@ -7,3 +7,4 @@ export * from './audit';
 export * from './registration';
 export * from './outbox';
 export * from './login-request';
+export * from './schedule';

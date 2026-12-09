@@ -249,3 +249,45 @@ test('an addition registration names its household', async () => {
 		values (${branchId}, 'addition', '{}', 'a@x.id')
 	`).rejects.toMatchObject({ code: '23514', constraint_name: 'registrations_target_for_addition' });
 });
+
+async function scheduledService() {
+	const household = await createHousehold();
+	const speaker = await insertPersonId(household, 'head');
+	return (
+		start: string,
+		end: string,
+		options: { published?: boolean; noSpeaker?: boolean; removed?: boolean } = {}
+	) => sql`
+		insert into services (branch_id, name, starts_at, ends_at, language, status, speaker_person_id, deleted_at)
+		values (${household.branchId}, 'Worship', ${start + 'Z'}, ${end + 'Z'}, 'en',
+			${options.published ? 'published' : 'draft'}, ${options.noSpeaker ? null : speaker},
+			${options.removed ? new Date().toISOString() : null})
+		returning id
+	`;
+}
+
+test('overlapping live services exclude the same speaker while touching ranges are allowed', async () => {
+	const insert = await scheduledService();
+	await insert('2027-02-07T10:00', '2027-02-07T12:00');
+	await expect(insert('2027-02-07T11:00', '2027-02-07T13:00')).rejects.toMatchObject({
+		code: '23P01',
+		constraint_name: 'services_speaker_no_overlap'
+	});
+	expect(await insert('2027-02-07T12:00', '2027-02-07T13:00')).toHaveLength(1);
+});
+
+test('removed services leave room for overlapping bookings', async () => {
+	const insert = await scheduledService();
+	await insert('2027-02-07T10:00', '2027-02-07T12:00', { removed: true });
+	expect(await insert('2027-02-07T11:00', '2027-02-07T13:00')).toHaveLength(1);
+});
+
+test('published services require a speaker', async () => {
+	const insert = await scheduledService();
+	await expect(
+		insert('2027-02-07T10:00', '2027-02-07T12:00', { published: true, noSpeaker: true })
+	).rejects.toMatchObject({
+		code: '23514',
+		constraint_name: 'services_published_has_speaker'
+	});
+});

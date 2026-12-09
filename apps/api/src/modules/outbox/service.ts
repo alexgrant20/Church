@@ -1,11 +1,20 @@
 import { inTransaction, type Tx } from '../../db/client';
 import { sendMail } from '../mail/send';
-import { claimDue, insertMail, markFailed, markSent } from './repository';
+import { claimDue, insertMail, markFailed, markSent, type OutboxMessage } from './repository';
 import { nextAttemptAt } from './schedule';
 
 // Notices are written in the caller's transaction, so a failed send never undoes a decision.
-export function enqueueMail(tx: Tx, to: string | string[], subject: string, text: string) {
-	return insertMail(tx, Array.isArray(to) ? to : [to], subject, text);
+export function enqueueMail(
+	tx: Tx,
+	...args: [messages: OutboxMessage[]] | [to: string | string[], subject: string, text: string]
+) {
+	if (args.length === 1) return insertMail(tx, args[0]);
+	const [to, subject, body] = args;
+	const addresses = Array.isArray(to) ? to : [to];
+	return insertMail(
+		tx,
+		addresses.map((toEmail) => ({ toEmail, subject, body }))
+	);
 }
 
 const lease = 10 * 60_000;
