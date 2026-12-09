@@ -138,10 +138,11 @@ their name.
   admin removed or moved never comes back.
 - **"Changed by hand"** means any edit to a draft in the grid, including
   setting a speaker or worship leader. Editing a template (time, weekday,
-  room, language, length) soft-deletes its future drafts that are neither
-  published nor changed by hand and creates them again from the new pattern.
-  Removing a template does the same soft-delete and creates nothing more.
-  Published or hand-changed services are never touched by a template.
+  room, language, length) updates its future drafts that are neither
+  published nor changed by hand **in place** (a weekday change moves each to
+  the new day of the same week), so dates the admin removed stay removed.
+  Removing a template soft-deletes those drafts. Published or hand-changed
+  services are never touched by a template.
 - **13 weeks ahead**, created by the existing scheduled-job runner once a day
   and right after a template is created or changed.
 - **Clashes count drafts too:** any non-removed service with a staff speaker,
