@@ -63,3 +63,31 @@ These two are built from GRII's own work, not from a dashboard template.
 
 - **Live check-in count** (Worship). During a service, the title row shows "214 checked in" at 28px, with the comparison in words ("last Sunday at this time: 198"). The check-in list sits below with the search focused. Typing filters the list, Enter checks in the selected person, and a family can be checked in with one action. Each check-in shows a quiet toast, never a dialog.
 - **Serving cover** (Ministry). A matrix with ministries down the left (choir, ushers, offering collectors), each with its minimum ("needs 6"), and services across. Each cell shows signed slack against the minimum (+2, 0, −1). Cells with room stay plain; cells at or under the minimum tint toward `--negative`. The headcount appears on hover or tap. Services that will be short are the finding in the title row, next to an Assign button.
+
+## 7. Planning grid
+
+- Start with the 13-week range picker, defaulting to this week and the following 12. Dates are rows, formatted as “Sun 8 Feb” in the branch time zone. Service templates and one-offs are columns.
+- Keep the date column sticky. Service columns are 12rem wide and wrap names, rooms, and speakers. Scroll horizontally inside the grid frame. Keep the page and its footer within the viewport.
+- Each cell shows the speaker first (Avatar 32 and name, or Visiting Speaker name and a Visiting pill), then the worship leader and Draft, Published or Joint pill. An existing draft without a speaker offers Add speaker. A slot with no service shows a dash. Joint services hosted elsewhere are read-only.
+- An editable cell opens a service form in a side Sheet. Show a clash under the speaker field with branch, service, and time. The sticky footer shows the ready draft count and one primary publish action. Disable it at zero ready drafts.
+- Keep the grid frame while loading, show an empty state when the range contains no services, and retry errors within the grid.
+- Copy keys include `planning_grid`, `planning_range`, `add_speaker`, `service_draft`, `service_published`, `service_joint`, `speaker_clash`, `drafts_ready`, and `publish_services`.
+
+## 8. Sermon editor
+
+- Show the service context, then Sermon title, Bible passage and the full-width staff MarkdownEditor, with one Save button below. Use the field error below the affected input. A save in progress preserves the action width. On success show “Saved — visible on the bulletin”.
+- Use field skeletons while loading, an empty editor for a service without a sermon, and inline Retry on load error.
+- Copy keys include `sermon_editor`, `sermon_title`, `bible_passage`, `sermon_summary`, `save`, and `sermon_saved`.
+
+## 9. My services
+
+- Show Upcoming and Past as separate, keyset-paged lists. A 48px row shows date, time, branch, and service name, with a Summary missing warning pill for a past service without a summary. At phone width, wrap the context beneath the service name.
+- Keep each list heading and frame for loading, empty, and failed states, with retry scoped to its list.
+- Copy keys include `my_services`, `services_upcoming`, `services_past`, and `summary_missing`.
+
+## 10. Templates, announcements, and person photos
+
+- Service templates use the staff list and detail layouts. Show name, weekday and time, room, and language. Open the edit form in the same side Sheet as an individual service.
+- Announcements use the staff list and detail layouts. Show title, publication window, and optional event date. The edit form uses the staff MarkdownEditor, with the branch sharing choices below the body and one Save action.
+- The person detail header uses an Avatar beside the visible name. Change photo opens the PhotoCropper in a Sheet. Removing a photo uses the shared AlertDialog.
+- Apply the existing list, form, and component states. Heading and action keys include `service_templates`, `bulletin_announcements`, and `change_photo`.

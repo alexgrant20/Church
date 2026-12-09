@@ -41,7 +41,7 @@
 {/snippet}
 
 <div class="frame" class:desktop={desktop.current}>
-	{#if desktop.current}<aside>{@render sidebar()}</aside>{/if}
+	{#if desktop.current}<aside data-no-print>{@render sidebar()}</aside>{/if}
 	<TopBar desktop={desktop.current} title={active.label} {signingOut} {logout} children={sidebar} />
 	<main>{@render children()}</main>
 </div>

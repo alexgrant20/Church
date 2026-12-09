@@ -22,7 +22,7 @@
 	} = $props();
 </script>
 
-<header class="bg-ground flex min-h-12 min-w-0 items-center justify-end gap-2 px-2">
+<header data-no-print class="bg-ground flex min-h-12 min-w-0 items-center justify-end gap-2 px-2">
 	{#if !desktop}
 		<BrandTile height={40} /><span class="min-w-0 flex-1 truncate font-semibold" {title}
 			>{title}</span

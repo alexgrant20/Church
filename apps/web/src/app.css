@@ -158,3 +158,52 @@
 		transition: none !important;
 	}
 }
+
+.print-only {
+	display: none;
+}
+
+@page {
+	size: A4 portrait;
+	margin: 15mm;
+}
+
+@media print {
+	:root,
+	:root[data-theme='dark'] {
+		color-scheme: light;
+		--surface: white;
+		--ground: var(--surface);
+		--raised: var(--surface);
+		--text: black;
+		--muted: var(--text);
+		--border: var(--control);
+		--rule: var(--control);
+		--control: #cdcbca;
+	}
+
+	body,
+	.density-member {
+		color: var(--text);
+		background: var(--surface);
+		font-size: 10.5pt;
+	}
+
+	[data-no-print],
+	button {
+		display: none !important;
+	}
+
+	.print-only {
+		display: block;
+	}
+
+	[data-print-item] {
+		break-inside: avoid;
+	}
+
+	[data-print-content] :is(h1, h2, h3) {
+		font-size: 13pt;
+		break-after: avoid;
+	}
+}

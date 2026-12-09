@@ -7,6 +7,9 @@
 	import * as Select from '$lib/components/ui/select';
 	import { Label } from '$lib/components/ui/label';
 	import GuideControls from './GuideControls.svelte';
+	import GuidePublishing from './GuidePublishing.svelte';
+	import GuideSchedule from './GuideSchedule.svelte';
+	import GuideShell from './GuideShell.svelte';
 	import GuideOverlays from './GuideOverlays.svelte';
 	import GuideData from './GuideData.svelte';
 	import GuideForms from './GuideForms.svelte';
@@ -29,7 +32,16 @@
 		tabs: m.tabs,
 		table: m.table,
 		states: m.states,
-		pills: m.pills
+		pills: m.pills,
+		avatar: m.avatar_example,
+		'bottom-bar': m.member_navigation,
+		'print-header': m.print_header_example,
+		'markdown-editor': m.markdown_editor_example,
+		'markdown-view': m.markdown_view_example,
+		'photo-cropper': m.photo_cropper_example,
+		'service-card': m.service_card_example,
+		'announcement-card': m.announcement_card_example,
+		'grid-cell': m.planning_grid
 	};
 	function reset() {
 		preview = 'default';
@@ -53,6 +65,7 @@
 			{#snippet actions()}<ThemeSwitch />{/snippet}
 		</PageTitle>
 		<div class="guide-toolbar">
+			<TextLink href="/styleguide/screens">{m.design_gallery()}</TextLink>
 			<Label for="preview-state">{m.preview_state()}</Label>
 			<Select.Root
 				type="single"
@@ -73,6 +86,9 @@
 			<GuideForms {preview} {reset} />
 			<GuideOverlays {preview} {reset} />
 			<GuideData {preview} {reset} />
+			<GuideShell />
+			<GuidePublishing />
+			<GuideSchedule />
 		{/key}
 	</div>
 </main>
