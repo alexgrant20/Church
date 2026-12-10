@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { password } from './auth-account';
-import type { startAuthApi } from './auth-mail';
+import { readCode, type startAuthApi } from './auth-mail';
 import { jakarta, nik } from './identity';
 
 type Mail = Awaited<ReturnType<typeof startAuthApi>>;
@@ -63,9 +63,9 @@ export async function seedMemberFamily(staff: APIRequestContext, mail: Mail, bra
 	return { names, emails, ids: { parent, spouse, child, teen, toddler } };
 }
 
-async function setPassword(request: APIRequestContext, mail: Mail, email: string) {
+export async function setPassword(request: APIRequestContext, mail: Mail, email: string) {
 	expect((await request.post('/api/auth/password', { data: { email } })).ok()).toBe(true);
-	const code = await mail.code(email);
+	const code = await readCode(mail, email);
 	const verified = await request.post('/api/auth/password/verify', { data: { code, password } });
 	expect(verified.ok()).toBe(true);
 }
@@ -75,6 +75,6 @@ export async function signInWithForm(page: Page, mail: Mail, email: string) {
 	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Password', { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await page.getByLabel('Email code').fill(await mail.code(email));
+	await page.getByLabel('Email code').fill(await readCode(mail, email));
 	await page.getByRole('button', { name: 'Sign in' }).click();
 }

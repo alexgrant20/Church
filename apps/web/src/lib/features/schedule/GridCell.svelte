@@ -6,6 +6,7 @@
 		editable: boolean;
 		speaker: ServiceSpeaker | null;
 		worshipLeader: string | null;
+		headCount?: number;
 	};
 </script>
 
@@ -14,6 +15,7 @@
 	import StatusPill from '$lib/components/StatusPill.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 
 	let { cell, open }: { cell: ServiceGridCell | null; open?: () => void } = $props();
 </script>
@@ -43,6 +45,13 @@
 			/>
 		{:else}<StatusPill tone="neutral" label={m.service_draft()} />{/if}
 	</span>
+	{#if service.status === 'published' && service.headCount !== undefined}
+		<span class="text-muted text-xs tabular-nums"
+			>{m.attendance_came({
+				count: new Intl.NumberFormat(getLocale()).format(service.headCount)
+			})}</span
+		>
+	{/if}
 {/snippet}
 
 {#if cell}

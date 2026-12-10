@@ -117,6 +117,8 @@ export function gridRows(
 			language: services.language,
 			location: services.location,
 			worshipLeader: services.worshipLeader,
+			preCheckIn: services.preCheckIn,
+			preCheckInClosesAt: services.preCheckInClosesAt,
 			status: services.status,
 			edited: services.edited,
 			templateId: services.templateId,

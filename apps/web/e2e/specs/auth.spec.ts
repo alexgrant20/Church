@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { email, password } from '../support/auth-account';
-import { startAuthApi } from '../support/auth-mail';
+import { readCode, startAuthApi } from '../support/auth-mail';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
 async function credentials(page: Page, secret: string) {
@@ -32,12 +32,12 @@ test.describe('staff authentication', () => {
 		await page.clock.install();
 		await credentials(page, password);
 		await expect(page).toHaveURL(/\/login\/verify$/);
-		await mail.code();
+		await readCode(mail);
 		const resend = page.getByText('Resend code', { exact: true });
 		await expect(resend).toBeHidden();
 		await page.clock.fastForward(60_000);
 		await resend.click();
-		await page.getByLabel('Email code').fill(await mail.code());
+		await page.getByLabel('Email code').fill(await readCode(mail));
 		await page.getByRole('button', { name: 'Sign in' }).click();
 		await expect(page).toHaveURL(/\/people$/);
 		const second = await context.newPage();
@@ -59,7 +59,7 @@ test.describe('staff authentication', () => {
 		await page.getByRole('button', { name: 'Send code' }).click();
 		await expect(page).toHaveURL(/\/password\/verify$/);
 		await page.reload();
-		await page.getByLabel('Email code').fill(await mail.code());
+		await page.getByLabel('Email code').fill(await readCode(mail));
 		const field = page.getByLabel('New password', { exact: true });
 		await field.fill('short');
 		await page.getByRole('button', { name: 'Set password' }).click();
@@ -69,7 +69,7 @@ test.describe('staff authentication', () => {
 		await expect(page).toHaveURL(/\/login$/);
 		await credentials(page, password + ' changed');
 		await expect(page).toHaveURL(/\/login\/verify$/);
-		await page.getByLabel('Email code').fill(await mail.code());
+		await page.getByLabel('Email code').fill(await readCode(mail));
 		// The challenge is already consumed if loading the actor fails after verification.
 		await page.route('**/api/auth/me', (route) => route.abort(), { times: 1 });
 		const signIn = page.getByRole('button', { name: 'Sign in' });

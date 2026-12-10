@@ -16,12 +16,19 @@
 
 	let { person }: { person: PersonDetail } = $props();
 	let draft = $state<PersonDraft>(untrack(() => person));
+	let savedIdentity = $state(untrack(() => identityOf(person)));
 	let version = $state(untrack(() => person.updatedAt));
 	let errors = $state<FieldErrors>({});
 	let busy = $state(false);
 	let conflict = $state(false);
 	let message = $state('');
 	let form: HTMLFormElement;
+
+	function identityOf({ identityType, identityMasked }: PersonDetail) {
+		return identityType && identityMasked
+			? { type: identityType, masked: identityMasked }
+			: undefined;
+	}
 
 	function showErrors(fields: FieldErrors) {
 		[errors] = distributeErrors(fields, [draft]);
@@ -35,6 +42,7 @@
 		try {
 			const latest = await getPerson(person.id);
 			draft = latest;
+			savedIdentity = identityOf(latest);
 			version = latest.updatedAt;
 			conflict = false;
 			message = '';
@@ -53,7 +61,13 @@
 		event.preventDefault();
 		if (busy || conflict) return;
 		message = '';
-		const parsed = personUpdateInput.safeParse({ ...draft, updatedAt: version });
+		const { identityType, identityNumber, ...fields } = draft;
+		const remove = identityType === null && identityNumber === null && savedIdentity;
+		const typeChanged = identityType !== (savedIdentity?.type ?? null);
+		if (typeChanged && !remove && !identityNumber?.trim())
+			return showErrors({ identityNumber: 'error_required' });
+		const identity = remove || identityNumber?.trim() ? { identityType, identityNumber } : {};
+		const parsed = personUpdateInput.safeParse({ ...fields, ...identity, updatedAt: version });
 		if (!parsed.success) return showErrors(issueFields(parsed.error));
 		busy = true;
 		try {
@@ -76,6 +90,7 @@
 	<fieldset disabled={busy}>
 		<PersonFields
 			value={draft}
+			{savedIdentity}
 			{errors}
 			onchange={(value, remaining) => {
 				draft = value;

@@ -14,9 +14,9 @@
 	const superadmin = $derived(actor.roles.some(({ role }) => role === 'superadmin'));
 	const sections = $derived(staffSections(actor.roles));
 	const active = $derived(
-		sections.find(
-			({ href }) => page.url.pathname === href || page.url.pathname.startsWith(href + '/')
-		) ?? sections[0]
+		sections.find(({ href }) => page.url.pathname === href) ??
+			sections.find(({ href }) => page.url.pathname.startsWith(href + '/')) ??
+			sections[0]
 	);
 	let signingOut = $state(false);
 

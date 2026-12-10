@@ -167,6 +167,10 @@ test('the same family is compared and only the baby is added', async ({ page, co
 	await page.getByRole('link', { name: 'Known Parent Renamed' }).click();
 	await expect(page.getByText(/Matches Known Parent GRII-/)).toBeVisible();
 	const compare = page.getByRole('table', { name: /Known Parent/ });
+	await expect(compare.getByRole('row').filter({ hasText: 'Identity number' })).toContainText(
+		'•'.repeat(12) + number.slice(-4)
+	);
+	expect(await page.content()).not.toContain(number);
 	await expect(compare.getByRole('row').filter({ hasText: 'Full name' })).toContainText(
 		'Known Parent Renamed'
 	);

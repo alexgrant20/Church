@@ -52,6 +52,7 @@ export type OpenService = {
 	startsAt: string;
 	endsAt: string;
 	branchName: string;
+	timezone: string;
 	opensAt: string;
 	closesAt: string;
 };

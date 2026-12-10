@@ -26,8 +26,15 @@ import { memberBranchId, memberHousehold } from './repository';
 import { verifyHousehold } from './household';
 import { recordCheckIns } from './write';
 
-function serviceView({ id, name, startsAt, endsAt, branchName }: AttendanceService) {
-	return { id, name, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), branchName };
+function serviceView({ id, name, startsAt, endsAt, branchName, timezone }: AttendanceService) {
+	return {
+		id,
+		name,
+		startsAt: startsAt.toISOString(),
+		endsAt: endsAt.toISOString(),
+		branchName,
+		timezone
+	};
 }
 
 function windowView({ opensAt, closesAt }: Awaited<ReturnType<typeof serviceWindow>>) {

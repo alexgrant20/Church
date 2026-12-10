@@ -4,6 +4,7 @@
 	import BlockError from '$lib/components/BlockError.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
+	import TextLink from '$lib/components/TextLink.svelte';
 	import { serviceDay } from '$lib/components/service-format';
 	import SermonForm from '$lib/features/schedule/SermonForm.svelte';
 	import { getSermon } from '$lib/features/schedule/sermons';
@@ -31,6 +32,7 @@
 				date: serviceDay(service.startsAt, service.branchTimezone, true)
 			})}
 		/>
+		<TextLink href={'/services/' + service.id + '/attendance'}>{m.attendance()}</TextLink>
 		{#key service.id}<SermonForm {service} />{/key}
 	{:catch error}
 		<PageTitle title={m.sermon_editor()} />

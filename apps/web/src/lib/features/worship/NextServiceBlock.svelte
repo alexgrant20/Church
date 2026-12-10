@@ -3,13 +3,16 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import ServiceCard from '$lib/components/ServiceCard.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
+	import HomeCheckIn from '$lib/features/check-in/HomeCheckIn.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import HomeBlock from './HomeBlock.svelte';
 
 	let {
 		request,
-		load
-	}: { request: Promise<BulletinHome> | null; load: () => Promise<BulletinHome> } = $props();
+		load,
+		member
+	}: { request: Promise<BulletinHome> | null; load: () => Promise<BulletinHome>; member: boolean } =
+		$props();
 </script>
 
 <HomeBlock
@@ -27,7 +30,9 @@
 		>
 	{/snippet}
 	{#snippet children({ nextService })}
-		{#if nextService}
+		{#if member}
+			<HomeCheckIn {nextService} />
+		{:else if nextService}
 			<ServiceCard service={nextService} timeZone={nextService.timezone} density="member" />
 		{:else}
 			<div class="border-border rounded-xl border px-4">

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { branchEmail, password } from '../support/auth-account';
-import { signIn, startAuthApi } from '../support/auth-mail';
+import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedPeople } from '../support/people-list-fixture';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
@@ -51,7 +51,7 @@ test('a keyboard-picked person gains branch access and keeps only a member login
 	await expect(row.getByText('Branch admin · JKT', { exact: true })).toBeVisible();
 
 	expect((await request.post('/api/auth/password', { data: { email } })).ok()).toBe(true);
-	const code = await mail.code(email);
+	const code = await readCode(mail, email);
 	expect((await request.post('/api/auth/password/verify', { data: { code, password } })).ok()).toBe(
 		true
 	);

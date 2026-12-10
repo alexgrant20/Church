@@ -86,6 +86,8 @@ test('editing the address records the actor, field and values in history', async
 	);
 	await page.getByRole('link', { name: 'Back to person' }).click();
 	await page.getByRole('link', { name: 'Edit', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Change', exact: true })).toBeVisible();
+	await expect(page.getByLabel('Identity number', { exact: true })).toBeHidden();
 	await expect(page.getByLabel('Address', { exact: true })).toHaveValue('12 Test Street');
 	await expect(page.getByLabel('Nickname (optional)')).toHaveValue('2000-01-02');
 	await page.getByLabel('Address', { exact: true }).fill('9 Bandung Road');

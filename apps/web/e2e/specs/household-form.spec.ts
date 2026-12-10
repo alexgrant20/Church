@@ -209,7 +209,7 @@ test('a household with a NIK shows the Member ID and a masked number', async ({ 
 	await main.getByRole('button', { name: 'Save household' }).click();
 	await expect(page.getByRole('heading', { name: 'Nik Holder' })).toBeVisible();
 	await expect(page.getByRole('main').getByText(/^GRII-\d{6}$/)).toBeVisible();
-	const masked = number.slice(0, 4) + '•'.repeat(8) + number.slice(-4);
+	const masked = '•'.repeat(12) + number.slice(-4);
 	await expect(page.getByText(masked)).toBeVisible();
 	await expect(page.getByText('1 Test Street, Kota Administrasi Jakarta Pusat')).toBeVisible();
 });

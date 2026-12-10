@@ -6,6 +6,8 @@
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
 	import { fieldError } from '$lib/utils/field-error';
 	import { session } from '$lib/api/session.svelte';
+	import { hasAdminRole, hasPastorRole } from '$lib/api/staff-access';
+	import { m } from '$lib/paraglide/messages.js';
 
 	let { children }: { children: Snippet } = $props();
 	let error = $state('');
@@ -24,11 +26,12 @@
 	});
 </script>
 
-{#if session.actor}
+{#if session.actor && (hasAdminRole(session.actor.roles) || hasPastorRole(session.actor.roles))}
 	<AppShell actor={session.actor} {children} />
 {:else}
 	<main class="p-4">
-		{#if error}<BlockError text={error} onretry={load} />
+		{#if session.actor}<BlockError text={m.page_not_found_message()} />
+		{:else if error}<BlockError text={error} onretry={load} />
 		{:else}<SkeletonRows rows={1} columns={['10rem']} />{/if}
 	</main>
 {/if}

@@ -11,6 +11,7 @@
 		actor,
 		superadmin,
 		allowAll = true,
+		allLabel = m.all_branches(),
 		selection,
 		onchoose = (branch) => session.chooseBranch(branch),
 		...control
@@ -18,6 +19,7 @@
 		actor: Me;
 		superadmin: boolean;
 		allowAll?: boolean;
+		allLabel?: string;
 		selection?: BranchChoice | null;
 		onchoose?: (branch: BranchChoice | null) => void;
 		id?: string;
@@ -41,13 +43,13 @@
 				)
 	);
 	const items = $derived([
-		...(superadmin && allowAll ? [{ value: 'all', label: m.all_branches() }] : []),
+		...(superadmin && allowAll ? [{ value: 'all', label: allLabel }] : []),
 		...branches.map(({ id, name }) => ({ value: id, label: name }))
 	]);
 	const label = $derived(
 		branches.find(({ id }) => id === selectedId)?.name ??
 			selectedName ??
-			(allowAll ? m.all_branches() : m.choose_branch())
+			(allowAll ? allLabel : m.choose_branch())
 	);
 
 	async function loadPage() {
@@ -89,9 +91,9 @@
 	<BlockError text={error} onretry={loadPage} />
 {:else if busy && !pages.length}
 	<div role="status" aria-label={m.loading()}><Skeleton class="h-10 w-full" /></div>
-{:else if allowAll && branches.length < 2 && !cursor}
+{:else if allowAll && branches.length < 2 && !cursor && !superadmin}
 	<p class="px-3 py-2 font-medium wrap-anywhere">
-		{(session.currentBranchId && branches[0]?.name) || m.all_branches()}
+		{(session.currentBranchId && branches[0]?.name) || allLabel}
 	</p>
 {:else}
 	<Select.Root

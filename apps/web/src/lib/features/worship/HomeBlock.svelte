@@ -23,7 +23,10 @@
 	let retry = $state<Promise<T> | null>(null);
 </script>
 
-<section class={['grid min-w-0 gap-2', framed && 'border-border bg-surface rounded-xl border p-4']}>
+<section
+	aria-label={title}
+	class={['grid min-w-0 gap-2', framed && 'border-border bg-surface rounded-xl border p-4']}
+>
 	{#if action}
 		<div class="flex flex-wrap items-center justify-between gap-x-2">
 			<h2 class="font-semibold">{title}</h2>

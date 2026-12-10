@@ -44,10 +44,19 @@ test('Joint Service attendance is readable by host and participant staff and spl
 	expect((await request('PUT', expectedPath, participant, { count: 4 })).status).toBe(404);
 	expect((await request('PUT', expectedPath, host, { count: 4 })).status).toBe(200);
 	const expected = {
+		service: {
+			id: service.id,
+			name: service.name,
+			branchId: c.id,
+			branchName: c.name,
+			timezone: 'Asia/Jakarta',
+			startsAt: service.startsAt.toISOString()
+		},
 		checkedIn: 3,
 		walkIns: 2,
 		total: 5,
 		expected: 7,
+		expectedWalkIns: 4,
 		byHomeBranch: [a, b, d].map(({ id, name }) => ({ branchId: id, branchName: name, count: 1 }))
 	};
 	for (const cookie of [host, participant, pastor]) {

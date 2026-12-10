@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { email } from '../support/auth-account';
-import { signIn, startAuthApi } from '../support/auth-mail';
+import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedMemberFamily, signInWithForm } from '../support/member';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
@@ -119,7 +119,7 @@ test('a member changes their email with a code', async ({ page }) => {
 	const next = `teen-new${Date.now()}@example.test`;
 	await page.getByLabel('Email').fill(next);
 	await page.getByRole('button', { name: 'Send code' }).click();
-	await page.getByLabel('Email code').fill(await mail.code(next));
+	await page.getByLabel('Email code').fill(await readCode(mail, next));
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByText('Email saved. You can now sign in with it.')).toBeVisible();
 	await expect(page.getByText(next)).toBeVisible();

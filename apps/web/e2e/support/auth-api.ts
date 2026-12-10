@@ -49,5 +49,8 @@ await db.transaction(async (tx) => {
 	]);
 });
 const { createApp } = await import('../../../api/src/app');
-createApp().listen({ hostname: '127.0.0.1', port: apiPort });
+const { testHooks, drainTestMail } = await import('./test-hooks');
+const app = createApp();
+testHooks(app).listen({ hostname: '127.0.0.1', port: apiPort });
+await drainTestMail();
 console.log('ready');

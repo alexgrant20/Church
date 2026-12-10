@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext } from '@playwright/test';
-import type { startAuthApi } from './auth-mail';
+import { readCode, type startAuthApi } from './auth-mail';
 import { jakarta, nik } from './identity';
 
 type Mail = Awaited<ReturnType<typeof startAuthApi>>;
@@ -39,7 +39,7 @@ export async function submitFamily(
 	expect(
 		(await publicRequest.post(`/api/register/${token}/code`, { data: { email }, headers })).status()
 	).toBe(202);
-	const code = await mail.code(email);
+	const code = await readCode(mail, email);
 	expect(
 		(
 			await publicRequest.post(`/api/register/${token}/code/verify`, { data: { code }, headers })
@@ -63,7 +63,7 @@ export async function requestLogin(
 	expect((await publicRequest.post('/api/login-requests/code', { data: { email } })).status()).toBe(
 		202
 	);
-	const code = await mail.code(email);
+	const code = await readCode(mail, email);
 	await publicRequest.post('/api/login-requests/code/verify', { data: { code } });
 	expect(
 		(await publicRequest.post('/api/login-requests', { data: { memberId, birthDate } })).status()

@@ -5,8 +5,11 @@ import Inbox from '@lucide/svelte/icons/inbox';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
 import CalendarCheck from '@lucide/svelte/icons/calendar-check';
 import Megaphone from '@lucide/svelte/icons/megaphone';
+import DoorOpen from '@lucide/svelte/icons/door-open';
+import Settings from '@lucide/svelte/icons/settings';
+import CreditCard from '@lucide/svelte/icons/credit-card';
 import { m } from '$lib/paraglide/messages.js';
-import { hasAdminRole, type RoleName } from '$lib/api/staff-access';
+import { hasAdminRole, hasUsherRole, type RoleName } from '$lib/api/staff-access';
 
 export function staffSections(roles: RoleName[]) {
 	const pastor = roles.some(({ role }) => role === 'pastor');
@@ -14,6 +17,7 @@ export function staffSections(roles: RoleName[]) {
 	const superadmin = roles.some(({ role }) => role === 'superadmin');
 	return [
 		...(pastor ? [{ href: '/my-services', label: m.my_services(), icon: CalendarCheck }] : []),
+		...(pastor && hasUsherRole(roles) ? [{ href: '/door', label: m.door(), icon: DoorOpen }] : []),
 		...(pastor || admin ? [{ href: '/people', label: m.people(), icon: Users }] : []),
 		...(admin
 			? [
@@ -27,6 +31,15 @@ export function staffSections(roles: RoleName[]) {
 					{ href: '/branches', label: m.branches(), icon: Church },
 					{ href: '/staff', label: m.staff(), icon: Contact }
 				]
+			: []),
+		...(admin
+			? [
+					{ href: '/settings', label: m.settings(), icon: Settings },
+					{ href: '/ushers', label: m.ushers(), icon: DoorOpen }
+				]
+			: []),
+		...(superadmin
+			? [{ href: '/settings/payment-accounts', label: m.payment_accounts(), icon: CreditCard }]
 			: [])
 	];
 }

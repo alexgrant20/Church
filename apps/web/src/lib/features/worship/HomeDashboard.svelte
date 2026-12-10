@@ -16,7 +16,7 @@
 			<h1 class="text-2xl font-semibold">{m.nav_home()}</h1>
 			{#if code}
 				{#key code}
-					<NextServiceBlock {request} {load} />
+					<NextServiceBlock {request} {load} member={!!actor} />
 					<BulletinCard {request} {load} />
 					<LatestSummaryCard {request} {load} />
 				{/key}

@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { signIn, startAuthApi } from '../support/auth-mail';
+import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { fillJakarta, nik } from '../support/identity';
 import { linkToken } from '../support/registration';
 
@@ -41,7 +41,7 @@ test('a family verifies their email and reaches the people step', async ({ page 
 	await expect(
 		page.getByText('No code? If you are already registered, log in or contact the church office.')
 	).toBeVisible();
-	const code = await mail.code(email);
+	const code = await readCode(mail, email);
 	await page.getByLabel('Email code').fill(code === '000000' ? '111111' : '000000');
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByLabel('Email code')).toHaveAccessibleDescription(
@@ -59,7 +59,7 @@ test('a family verifies their email and reaches the people step', async ({ page 
 
 test('reloading after the code step starts again at the email step', async ({ page }) => {
 	const email = await sendCode(page, await linkToken(staff, jktId));
-	await mail.code(email);
+	await readCode(mail, email);
 	await page.reload();
 	await expect(page.getByText('Step 1 of 4')).toBeVisible();
 	await expect(page.getByLabel('Email')).toHaveValue('');
@@ -77,7 +77,7 @@ test('a rotated link shows the invalid-link page', async ({ page }) => {
 
 async function reachPeople(page: Page) {
 	const email = await sendCode(page, await linkToken(staff, jktId));
-	await page.getByLabel('Email code').fill(await mail.code(email));
+	await page.getByLabel('Email code').fill(await readCode(mail, email));
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByText('Step 3 of 4')).toBeVisible();
 	return email;

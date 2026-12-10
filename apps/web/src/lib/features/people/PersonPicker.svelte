@@ -9,7 +9,11 @@
 	import SkeletonRows from '../../components/SkeletonRows.svelte';
 	import * as Sheet from '../../components/ui/sheet';
 
-	let { error, onchange }: { error?: string; onchange: (id: string) => void } = $props();
+	let {
+		branchId,
+		error,
+		onchange
+	}: { branchId?: string; error?: string; onchange: (id: string) => void } = $props();
 	const id = $props.id();
 	const phone = new MediaQuery('max-width: 640px');
 	let sheet = $state(false);
@@ -46,7 +50,9 @@
 	}
 
 	function load(cursor: string | null) {
-		return call(api.people.get({ query: { q: query, cursor: cursor ?? undefined, limit: 50 } }));
+		return call(
+			api.people.get({ query: { branchId, q: query, cursor: cursor ?? undefined, limit: 50 } })
+		);
 	}
 </script>
 

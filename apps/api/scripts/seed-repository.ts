@@ -5,6 +5,7 @@ import { accounts, households, people, roleAssignments } from '../src/db/schema'
 import { createdDiff } from '../src/modules/audit/diff';
 import { recordAudit } from '../src/modules/audit/record';
 import { insertBranch } from '../src/modules/branch/repository';
+import { sealPersonFields } from '../src/modules/person/identity';
 
 type Branch = z.input<typeof branchInput>;
 type Family = z.input<typeof householdInput>['people'];
@@ -31,7 +32,7 @@ export async function insertBranchFamilies(tx: Tx, input: Branch, families: Fami
 		.returning({ id: households.id });
 	const members = families.flatMap((family, i) =>
 		householdInput.parse({ branchId, people: family }).people.map((person) => ({
-			...person,
+			...sealPersonFields(person),
 			homeBranchId: branchId,
 			householdId: homes[i].id
 		}))

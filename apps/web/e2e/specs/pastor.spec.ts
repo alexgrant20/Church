@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { branchEmail, password } from '../support/auth-account';
-import { signIn, startAuthApi } from '../support/auth-mail';
+import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedPeople } from '../support/people-list-fixture';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
@@ -40,7 +40,7 @@ test('a superadmin grants Pastor and that pastor lands on My services', async ({
 	expect(
 		(
 			await request.post('/api/auth/password/verify', {
-				data: { code: await mail.code(pastorEmail), password }
+				data: { code: await readCode(mail, pastorEmail), password }
 			})
 		).ok()
 	).toBe(true);
@@ -49,7 +49,7 @@ test('a superadmin grants Pastor and that pastor lands on My services', async ({
 	await page.getByLabel('Email').fill(pastorEmail);
 	await page.getByLabel('Password', { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await page.getByLabel('Email code').fill(await mail.code(pastorEmail));
+	await page.getByLabel('Email code').fill(await readCode(mail, pastorEmail));
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await expect(page).toHaveURL(/\/my-services$/);
 });
@@ -83,7 +83,7 @@ test('a pastor writes and previews a cross-branch summary and has read-only regi
 	expect(
 		(
 			await request.post('/api/auth/password/verify', {
-				data: { code: await mail.code(recipient), password }
+				data: { code: await readCode(mail, recipient), password }
 			})
 		).ok()
 	).toBe(true);

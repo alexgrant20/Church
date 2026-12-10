@@ -20,12 +20,14 @@
 		value,
 		errors,
 		emailReadonly = false,
+		savedIdentity,
 		hidden = [],
 		onchange
 	}: {
 		value: PersonDraft;
 		errors: FieldErrors;
 		emailReadonly?: boolean;
+		savedIdentity?: { type: 'nik' | 'passport'; masked: string };
 		hidden?: ('birthDate' | 'householdRelation' | 'email' | 'identityNumber')[];
 		onchange: (person: PersonDraft, errors: FieldErrors) => void;
 	} = $props();
@@ -128,6 +130,8 @@
 	{#if !hidden.includes('email')}{@render textField('email')}{/if}
 	{#if !hidden.includes('identityNumber')}
 		<IdentityFields
+			saved={savedIdentity}
+			onremove={() => onchange({ ...value, identityType: null, identityNumber: null }, {})}
 			bind:type={() => value.identityType ?? null, (next) => change('identityType', next)}
 			bind:number={() => value.identityNumber ?? '', (next) => change('identityNumber', next)}
 			{errors}

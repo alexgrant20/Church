@@ -4,6 +4,8 @@ import { staffSections } from './staff-sections';
 
 test('login opens the workspace allowed by the roles', () => {
 	expect(landingPath([{ role: 'pastor' }])).toBe('/my-services');
+	expect(landingPath([{ role: 'pastor' }, { role: 'usher' }])).toBe('/my-services');
+	expect(landingPath([{ role: 'usher' }])).toBe('/door');
 	expect(landingPath([{ role: 'pastor' }, { role: 'superadmin' }])).toBe('/people');
 	expect(landingPath([])).toBe('/');
 });
@@ -18,5 +20,25 @@ test('pastor navigation starts with My services and shows People', () => {
 test('a pastor who administers a branch gets both sets of sections', () => {
 	expect(
 		staffSections([{ role: 'pastor' }, { role: 'branch_admin' }]).map(({ href }) => href)
-	).toEqual(['/my-services', '/people', '/registrations', '/services', '/announcements']);
+	).toEqual([
+		'/my-services',
+		'/people',
+		'/registrations',
+		'/services',
+		'/announcements',
+		'/settings',
+		'/ushers'
+	]);
+});
+
+test('settings and usher management follow staff role scope', () => {
+	const links = (role: string) => staffSections([{ role }]).map(({ href }) => href);
+	expect(links('branch_admin')).toContain('/settings');
+	expect(links('branch_admin')).toContain('/ushers');
+	expect(links('branch_admin')).not.toContain('/settings/payment-accounts');
+	expect(links('superadmin')).toContain('/settings/payment-accounts');
+	expect(links('usher')).toEqual([]);
+	expect(staffSections([{ role: 'pastor' }, { role: 'usher' }]).map(({ href }) => href)).toContain(
+		'/door'
+	);
 });

@@ -28,10 +28,19 @@ export async function serviceAttendance(actor: Actor, id: string) {
 	const checkedIn = byHomeBranch.reduce((total, row) => total + row.count, 0);
 	const walkIns = service.walkInCount;
 	return {
+		service: {
+			id,
+			name: service.name,
+			branchId: service.branchId,
+			branchName: service.branchName,
+			timezone: service.timezone,
+			startsAt: service.startsAt.toISOString()
+		},
 		checkedIn,
 		walkIns,
 		total: checkedIn + walkIns,
 		expected: picks === null ? null : picks + service.expectedWalkInCount,
+		expectedWalkIns: service.expectedWalkInCount,
 		byHomeBranch
 	};
 }

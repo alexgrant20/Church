@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { signIn, startAuthApi } from '../support/auth-mail';
+import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedMemberFamily } from '../support/member';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
@@ -33,7 +33,7 @@ async function request(page: Page, birthDate: string[]) {
 	const email = `seeker${Date.now()}${visitors}@example.test`;
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('button', { name: 'Send code' }).click();
-	await page.getByLabel('Email code').fill(await mail.code(email));
+	await page.getByLabel('Email code').fill(await readCode(mail, email));
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByText('Step 3 of 3')).toBeVisible();
 	await page.getByLabel('Member ID').fill(spouse.memberId);

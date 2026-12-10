@@ -1,23 +1,23 @@
 <script lang="ts">
-	import { api, ApiError, call } from '$lib/api/api';
+	import { ApiError } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, type FieldErrors } from '$lib/utils/form';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import ChoiceField from '$lib/components/ChoiceField.svelte';
-	import ConfirmAction from '$lib/components/ConfirmAction.svelte';
-	import DateField from '$lib/components/DateField.svelte';
 	import StaffSheet from '$lib/components/StaffSheet.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import TextField from '$lib/components/TextField.svelte';
-	import { serviceDay, staffServiceHours } from '$lib/components/service-format';
-	import { Button } from '$lib/components/ui/button';
+	import { serviceClock, serviceDay, staffServiceHours } from '$lib/components/service-format';
 	import { toast } from '$lib/components/ui/sonner';
 	import type { Branch } from '../branches/branch';
 	import JointBranchesField from './JointBranchesField.svelte';
 	import SpeakerField, { type SpeakerChoice } from './SpeakerField.svelte';
 	import ServiceDetails from './ServiceDetails.svelte';
-	import { saveServiceDraft, serviceTimes } from './service-draft';
+	import { preCheckInClose, saveServiceDraft, serviceTimes } from './service-draft';
+	import { branchDate } from './schedule';
+	import ServiceTimingFields from './ServiceTimingFields.svelte';
+	import ServiceSheetActions from './ServiceSheetActions.svelte';
 	import type { GridService } from './schedule-api';
 	import { languageOptions } from './service-options';
 
@@ -51,14 +51,20 @@
 	let errors = $state<FieldErrors>({}),
 		failure = $state(''),
 		clash = $state('');
-	let busy = $state(false),
-		removing = $state(false);
+	let busy = $state(false);
 	let form = $state<HTMLFormElement | null>(null);
+	let preCheckIn = $state(false),
+		closeDate = $state(''),
+		closeTime = $state('');
 
 	$effect.pre(() => {
 		if (!open) return;
 		name = service?.name ?? '';
 		({ date, startTime, endTime } = initialTimes);
+		preCheckIn = service?.preCheckIn ?? false;
+		const close = service?.preCheckInClosesAt;
+		closeDate = close ? branchDate(close, timezone) : '';
+		closeTime = close ? serviceClock(close, timezone) : '';
 		language = service?.language ?? 'id';
 		location = service?.location ?? '';
 		worshipLeader = service?.worshipLeader ?? '';
@@ -76,6 +82,10 @@
 	});
 
 	async function persist() {
+		if (preCheckIn && closeDate && !closeTime) {
+			errors = { preCheckInClosesAt: 'error_required' };
+			return;
+		}
 		const fields = {
 			name,
 			date,
@@ -87,7 +97,14 @@
 			speakerPersonId: visiting ? null : (staff?.value ?? null),
 			visitingSpeakerName: visiting ? visitorName.trim() : null,
 			visitingSpeakerChurch: visiting ? visitorChurch.trim() || null : null,
-			...(!service && { jointBranchIds })
+			...(service
+				? {
+						preCheckIn,
+						preCheckInClosesAt: preCheckIn
+							? preCheckInClose(closeDate || date, closeTime, timezone)
+							: null
+					}
+				: { jointBranchIds })
 		};
 		const invalid = await saveServiceDraft(branch.id, service, fields);
 		if (invalid) {
@@ -127,13 +144,6 @@
 		}
 	}
 
-	async function remove() {
-		if (!service) return;
-		await call(api.services({ id: service.id }).delete());
-		open = false;
-		toast.success(m.service_removed());
-		saved();
-	}
 	const context = $derived(
 		service
 			? m.service_date_time({
@@ -147,6 +157,9 @@
 <StaffSheet bind:open title={service?.name ?? m.new_service()} description={context}>
 	{#if !editable && service}
 		<ServiceDetails {service} />
+		<TextLink href={'/services/' + service.id + '/attendance'} onclick={() => (open = false)}
+			>{m.attendance()}</TextLink
+		>
 	{:else if open}
 		<form class="grid gap-4" bind:this={form} novalidate onsubmit={submit}>
 			<fieldset disabled={busy} class="grid min-w-0 gap-4">
@@ -165,21 +178,16 @@
 					error={errors.worshipLeader}
 				/>
 				<TextField label={m.service_name()} bind:value={name} error={errors.name} />
-				<DateField label={m.service_date()} bind:value={date} error={errors.date} />
-				<div class="grid grid-cols-2 gap-3">
-					<TextField
-						type="time"
-						label={m.service_start()}
-						bind:value={startTime}
-						error={errors.startTime}
-					/>
-					<TextField
-						type="time"
-						label={m.service_end()}
-						bind:value={endTime}
-						error={errors.endTime}
-					/>
-				</div>
+				<ServiceTimingFields
+					existing={!!service}
+					bind:date
+					bind:startTime
+					bind:endTime
+					bind:preCheckIn
+					bind:closeDate
+					bind:closeTime
+					{errors}
+				/>
 				<ChoiceField
 					label={m.service_language()}
 					bind:value={language}
@@ -195,28 +203,15 @@
 					/>{/if}
 			</fieldset>
 			{#if failure}<BlockError text={failure} onretry={() => form?.requestSubmit()} />{/if}
-			<div class="flex flex-wrap justify-between gap-2">
-				<Button type="submit" loading={busy}>{m.save()}</Button>
-				{#if service}<Button
-						variant="danger-outline"
-						disabled={busy}
-						onclick={() => (removing = true)}>{m.remove_service_date()}</Button
-					>{/if}
-				{#if service && new Date(service.startsAt).getTime() < Date.now()}
-					<TextLink href={'/my-services/' + service.id} onclick={() => (open = false)}
-						>{m.write_summary()}</TextLink
-					>
-				{/if}
-			</div>
+			<ServiceSheetActions
+				{service}
+				{busy}
+				onclose={() => (open = false)}
+				onremoved={() => {
+					open = false;
+					saved();
+				}}
+			/>
 		</form>
 	{/if}
 </StaffSheet>
-<ConfirmAction
-	bind:open={removing}
-	title={m.remove_service_date_title({
-		name: service?.name ?? '',
-		date: service ? serviceDay(service.startsAt, timezone, true) : ''
-	})}
-	label={m.remove_service_date()}
-	run={remove}
-/>
