@@ -57,7 +57,7 @@ export async function lockRoleHolder(tx: Tx, actor: Actor, roleId: string) {
 		.select(roleFields)
 		.from(roleAssignments)
 		.innerJoin(people, eq(people.id, roleAssignments.personId))
-		.where(and(eq(roleAssignments.id, roleId), liveRoles(actor), livePeople(actor)))
+		.where(and(eq(roleAssignments.id, roleId), liveRoles(actor), isNull(people.deletedAt)))
 		.for('no key update', { of: people });
 	return role;
 }

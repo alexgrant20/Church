@@ -19,11 +19,12 @@ test('staff endpoints require a signed-in superadmin including for an in-branch 
 	] as const) {
 		for (const response of [
 			await request('POST', 'staff', session, grant),
-			await request('GET', 'staff', session),
-			await request('DELETE', 'staff/roles/' + crypto.randomUUID(), session)
+			await request('GET', 'staff', session)
 		])
 			expect(response.status).toBe(status);
 	}
+	expect((await request('DELETE', 'staff/roles/' + crypto.randomUUID())).status).toBe(401);
+	expect((await request('DELETE', 'staff/roles/' + crypto.randomUUID(), cookie)).status).toBe(404);
 	expect(await db.$count(auditLogs)).toBe(0);
 });
 

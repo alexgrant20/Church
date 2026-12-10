@@ -66,7 +66,14 @@ function validateService(value: Partial<z.output<typeof serviceFields>>, ctx: z.
 export const serviceInput = serviceFields.superRefine(validateService);
 export const servicePatch = serviceFields
 	.partial()
-	.extend({ updatedAt })
+	.extend({
+		updatedAt,
+		preCheckIn: z.boolean('error_invalid').optional(),
+		preCheckInClosesAt: z.iso
+			.datetime({ offset: true, error: 'error_invalid' })
+			.nullable()
+			.optional()
+	})
 	.superRefine(validateService);
 
 export const sermonInput = z.object({

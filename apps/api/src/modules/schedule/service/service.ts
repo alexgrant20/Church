@@ -2,6 +2,7 @@ import { branchParams, rangeQuery, serviceInput, servicePatch } from '@grii/shar
 import { inTransaction, type Tx } from '../../../db/client';
 import { NotFoundError, ValidationError } from '../../../errors';
 import { peopleWithReadablePhotos, personPhotoUrl } from '../../attachment/service';
+import { gridHeadCounts } from '../../attendance/report/service';
 import { createdDiff, diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
 import type { Actor } from '../../scope/actor';
@@ -35,12 +36,20 @@ export async function gridServices(actor: Actor, branchId: string, query: unknow
 	const branch = await activeBranch(actor, branchId);
 	if (!branch) throw new NotFoundError();
 	const rows = await gridRows(actor, branchId, branch.timezone, from, to);
-	const photos = await peopleWithReadablePhotos(
-		actor,
-		rows.flatMap(({ personId }) => (personId ? [personId] : []))
-	);
+	const [photos, counts] = await Promise.all([
+		peopleWithReadablePhotos(
+			actor,
+			rows.flatMap(({ personId }) => (personId ? [personId] : []))
+		),
+		gridHeadCounts(
+			actor,
+			branchId,
+			rows.map(({ id }) => id)
+		)
+	]);
 	const items = rows.map(({ personId, fullName, visitingName, church, ...row }) => ({
 		...row,
+		headCount: counts.get(row.id) ?? 0,
 		editable: row.hostBranchId === branchId,
 		speaker:
 			personId && fullName
@@ -115,11 +124,19 @@ export async function applyServicePatch(tx: Tx, actor: Actor, id: string, patch:
 	const auditDiff = { ...diff, ...jointDiff };
 	if (!booking && !Object.keys(auditDiff).length) return { before, after: before };
 	const after = await writeBooking(tx, booking, checkRole, () =>
-		saveService(tx, before, { ...changes, edited: true })
+		// Pre-check-in is planning, not an edit; it keeps the service tied to its template.
+		saveService(tx, before, {
+			...changes,
+			edited: onlyPreCheckIn(auditDiff) ? before.edited : true
+		})
 	);
 	await auditService(tx, actor, after, 'updated', auditDiff);
 	await notifyServiceChange(tx, before, after, row);
 	return { before, after };
+}
+
+function onlyPreCheckIn(diff: object) {
+	return Object.keys(diff).every((key) => key === 'preCheckIn' || key === 'preCheckInClosesAt');
 }
 
 export async function editService(actor: Actor, id: string, input: unknown) {

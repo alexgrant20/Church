@@ -3,7 +3,7 @@ import { check, index, pgEnum, pgTable, timestamp, uniqueIndex, uuid } from 'dri
 import { branches } from './branch';
 import { people } from './person';
 
-export const staffRole = pgEnum('staff_role', ['superadmin', 'branch_admin', 'pastor']);
+export const staffRole = pgEnum('staff_role', ['superadmin', 'branch_admin', 'pastor', 'usher']);
 
 export const roleAssignments = pgTable(
 	'role_assignments',

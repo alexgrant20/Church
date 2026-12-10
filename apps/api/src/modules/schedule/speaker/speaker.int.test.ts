@@ -1,5 +1,6 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { db } from '../../../db/client';
+import { roleAssignments } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import { seedHousehold } from '../../person/test-fixtures';
 import * as services from '../service/repository';
@@ -39,12 +40,18 @@ test('a second exclusion race returns the winning service as a speaker clash', a
 	expect(await response.json()).toEqual({ code: 'error_speaker_busy', clash });
 });
 
-test('speaker search finds cross-branch staff and omits members without a live role', async () => {
+test('speaker search finds cross-branch staff and excludes members and usher-only actors', async () => {
 	const { host, hostBranchId, guestBranchId } = await scheduleSetup();
 	const { person } = await scheduleStaff(guestBranchId, 'Jordan Pastor', 'pastor');
 	const {
 		people: [member]
 	} = await seedHousehold(hostBranchId, [{ fullName: 'Jordan Member' }]);
+	const {
+		people: [usher]
+	} = await seedHousehold(hostBranchId, [{ fullName: 'Jordan Usher' }]);
+	await db
+		.insert(roleAssignments)
+		.values({ personId: usher.id, role: 'usher', branchId: hostBranchId });
 	const response = await host('GET', 'speakers?q=ordan');
 	expect(response.status).toBe(200);
 	expect(await response.json()).toEqual({
@@ -57,12 +64,14 @@ test('speaker search finds cross-branch staff and omits members without a live r
 			}
 		]
 	});
-	const invalid = await host('POST', 'branches/' + hostBranchId + '/services', {
-		...oneOff,
-		speakerPersonId: member.id
-	});
-	expect(invalid.status).toBe(400);
-	expect(await invalid.json()).toMatchObject({ fields: { speakerPersonId: 'error_invalid' } });
+	for (const speakerPersonId of [member.id, usher.id]) {
+		const invalid = await host('POST', 'branches/' + hostBranchId + '/services', {
+			...oneOff,
+			speakerPersonId
+		});
+		expect(invalid.status).toBe(400);
+		expect(await invalid.json()).toMatchObject({ fields: { speakerPersonId: 'error_invalid' } });
+	}
 });
 
 test('clashes name the other branch while back-to-back services are allowed', async () => {

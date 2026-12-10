@@ -11,3 +11,4 @@ export * from './schedule';
 export * from './announcement';
 export * from './attachment';
 export * from './setting';
+export * from './attendance';

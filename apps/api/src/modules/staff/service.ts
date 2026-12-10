@@ -1,11 +1,11 @@
 import { grantRoleInput, staffListQuery, staffRoleParams, type GrantRoleInput } from '@grii/shared';
 import type { Tx } from '../../db/client';
-import { NotFoundError, ValidationError } from '../../errors';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
 import { ensureAccount } from '../account/service';
 import { recordAudit } from '../audit/record';
 import type { Actor } from '../scope/actor';
-import { requireSuperadmin } from '../scope/scope';
+import { assertBranchInScope, isBranchAdminOrSuper, requireSuperadmin } from '../scope/scope';
 import { staffPage } from './list-repository';
 import { givePersonEmail } from '../person/service';
 import {
@@ -54,9 +54,11 @@ function auditRoleChange(
 }
 
 export async function grantRole(actor: Actor, input: unknown) {
-	requireSuperadmin(actor);
+	if (!isBranchAdminOrSuper(actor)) throw new ForbiddenError();
 	const { email, ...assignment } = grantRoleInput.parse(input);
 	const { personId, branchId } = assignment;
+	if (assignment.role !== 'usher') requireSuperadmin(actor);
+	else if (branchId) assertBranchInScope(actor, branchId);
 	return inTransaction(async (tx) => {
 		const person = await lockGrantTarget(tx, actor, personId);
 		if (!person) throw new NotFoundError();
@@ -70,11 +72,12 @@ export async function grantRole(actor: Actor, input: unknown) {
 }
 
 export async function removeRole(actor: Actor, roleId: string) {
-	requireSuperadmin(actor);
+	if (!isBranchAdminOrSuper(actor)) throw new ForbiddenError();
 	staffRoleParams.parse({ id: roleId });
 	return inTransaction(async (tx) => {
 		const role = await lockRoleHolder(tx, actor, roleId);
 		if (!role) throw new NotFoundError();
+		if (role.role !== 'usher') requireSuperadmin(actor);
 		if (role.role === 'superadmin' && (await isLastSuperadmin(tx, actor, roleId)))
 			throw new ValidationError({ role: 'error_last_superadmin' });
 		const deletedAt = new Date();

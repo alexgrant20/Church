@@ -86,7 +86,7 @@ function speakerPhotos(rows: (ServiceProjection | undefined)[], now: Date) {
 	);
 }
 
-async function branchByCode(code: string) {
+export async function branchByCode(code: string) {
 	const row = await publicBranch(code);
 	if (!row) throw new NotFoundError();
 	const { id, ...branch } = row;

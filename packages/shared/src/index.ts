@@ -11,3 +11,4 @@ export * from './bulletin';
 export * from './photo';
 export * from './settings';
 export * from './money';
+export * from './attendance';

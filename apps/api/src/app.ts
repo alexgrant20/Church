@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import { errorPlugin } from './http/error-plugin';
 import { announcementRoutes } from './modules/announcement/routes';
+import { attendanceRoutes } from './modules/attendance/routes';
 import { photoRoutes, publicPhotoRoutes } from './modules/attachment/routes';
 import { authRoutes } from './modules/auth/routes';
 import { branchRoutes } from './modules/branch/routes';
@@ -13,7 +14,7 @@ import { registerRoutes } from './modules/registration/public-routes';
 import { registrationRoutes } from './modules/registration/routes';
 import { scheduleRoutes } from './modules/schedule/routes';
 import { settingsRoutes } from './modules/settings/routes';
-import { staffRoutes } from './modules/staff/routes';
+import { staffRoutes, usherStaffRoutes } from './modules/staff/routes';
 
 export function createApp() {
 	return new Elysia({ prefix: '/api' })
@@ -28,8 +29,10 @@ export function createApp() {
 		.use(registerRoutes)
 		.use(registrationRoutes)
 		.use(staffRoutes)
+		.use(usherStaffRoutes)
 		.use(settingsRoutes)
 		.use(scheduleRoutes)
+		.use(attendanceRoutes)
 		.use(announcementRoutes)
 		.use(bulletinRoutes)
 		.use(photoRoutes)

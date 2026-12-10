@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import { ForbiddenError, UnauthorizedError } from '../errors';
 import { sessionActor, sessionLifetimeSeconds } from '../modules/auth/session/session';
+import { getCheckInBranchIds } from '../modules/scope/scope';
 import { cookieToken, setAuthCookie } from './auth-cookie';
 
 export const actorPlugin = new Elysia({ name: 'actor' }).derive(
@@ -22,6 +23,11 @@ export function requireActor({ actor }: { actor: SessionIdentity['actor'] | null
 
 // Members sign in too; staff routes resolve this after requireActor.
 export function requireStaff({ actor }: { actor: SessionIdentity['actor'] }) {
-	if (!actor.roles.length) throw new ForbiddenError();
+	if (!actor.roles.some(({ role }) => role !== 'usher')) throw new ForbiddenError();
+	return { actor };
+}
+
+export function requireUsher({ actor }: { actor: SessionIdentity['actor'] }) {
+	if (!getCheckInBranchIds(actor).length) throw new ForbiddenError();
 	return { actor };
 }

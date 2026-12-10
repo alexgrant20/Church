@@ -4,15 +4,16 @@ import { branches, people, roleAssignments, services } from '../../../db/schema'
 
 export type Booking = { personId: string; startsAt: Date; endsAt: Date; exceptServiceId?: string };
 
+function speakerRole() {
+	return and(isNull(roleAssignments.deletedAt), ne(roleAssignments.role, 'usher'));
+}
+
 export function matchingSpeakers(q: string, limit: number, cursor?: string) {
 	const pattern = '%' + q.replace(/[\\%_]/g, (character) => '\\' + character) + '%';
 	return db
 		.select({ personId: people.id, fullName: people.fullName })
 		.from(people)
-		.innerJoin(
-			roleAssignments,
-			and(eq(roleAssignments.personId, people.id), isNull(roleAssignments.deletedAt))
-		)
+		.innerJoin(roleAssignments, and(eq(roleAssignments.personId, people.id), speakerRole()))
 		.where(
 			and(
 				isNull(people.deletedAt),
@@ -34,7 +35,7 @@ export function speakerRoles(ids: string[]) {
 		})
 		.from(roleAssignments)
 		.leftJoin(branches, eq(branches.id, roleAssignments.branchId))
-		.where(and(inArray(roleAssignments.personId, ids), isNull(roleAssignments.deletedAt)))
+		.where(and(inArray(roleAssignments.personId, ids), speakerRole()))
 		.orderBy(roleAssignments.role, branches.name);
 }
 
@@ -43,7 +44,7 @@ export async function hasStaffRole(tx: Tx, personId: string) {
 		.select({ id: roleAssignments.id })
 		.from(roleAssignments)
 		.innerJoin(people, and(eq(people.id, roleAssignments.personId), isNull(people.deletedAt)))
-		.where(and(eq(roleAssignments.personId, personId), isNull(roleAssignments.deletedAt)))
+		.where(and(eq(roleAssignments.personId, personId), speakerRole()))
 		.limit(1);
 	return Boolean(role);
 }

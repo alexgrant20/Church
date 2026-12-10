@@ -1,5 +1,5 @@
 import type { SettingKey } from '@grii/shared';
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { settings } from '../../db/schema';
 
@@ -14,8 +14,14 @@ const columns = {
 	value: settings.value
 };
 
-export function readSettings(branchId: string | null, key?: SettingKey): Promise<SettingRow[]> {
+export function readSettings(
+	branchId: string | string[] | null,
+	key?: SettingKey
+): Promise<SettingRow[]> {
 	const church = isNull(settings.branchId);
+	const branch = Array.isArray(branchId)
+		? inArray(settings.branchId, branchId)
+		: eq(settings.branchId, branchId ?? '');
 	return db
 		.select(columns)
 		.from(settings)
@@ -23,7 +29,7 @@ export function readSettings(branchId: string | null, key?: SettingKey): Promise
 			and(
 				isNull(settings.deletedAt),
 				key === undefined ? undefined : eq(settings.key, key),
-				branchId === null ? church : or(church, eq(settings.branchId, branchId))
+				branchId === null ? church : or(church, branch)
 			)
 		);
 }

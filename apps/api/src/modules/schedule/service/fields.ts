@@ -73,5 +73,16 @@ export async function resolvePatch(
 			: {};
 	const speaker = speakerFields(patch, before);
 	const status = speaker.speakerPersonId || speaker.visitingSpeakerName ? before.status : 'draft';
-	return { ...editableFields(patch), ...times, ...speaker, status };
+	return {
+		...editableFields(patch),
+		...times,
+		...speaker,
+		status,
+		...(patch.preCheckIn === undefined ? {} : { preCheckIn: patch.preCheckIn }),
+		...(patch.preCheckInClosesAt === undefined
+			? {}
+			: {
+					preCheckInClosesAt: patch.preCheckInClosesAt ? new Date(patch.preCheckInClosesAt) : null
+				})
+	};
 }

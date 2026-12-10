@@ -4,6 +4,7 @@ import {
 	check,
 	date,
 	index,
+	integer,
 	pgEnum,
 	pgTable,
 	primaryKey,
@@ -71,6 +72,10 @@ export const services = pgTable(
 		summaryUpdatedAt: timestampWithZone(),
 		status: serviceStatus().default('draft').notNull(),
 		edited: boolean().default(false).notNull(),
+		preCheckIn: boolean().default(false).notNull(),
+		preCheckInClosesAt: timestampWithZone(),
+		walkInCount: integer().default(0).notNull(),
+		expectedWalkInCount: integer().default(0).notNull(),
 		createdAt: timestampWithZone().defaultNow().notNull(),
 		updatedAt: updatedAt(),
 		deletedAt: timestampWithZone()
@@ -79,7 +84,10 @@ export const services = pgTable(
 		index().on(t.branchId, t.startsAt, t.id),
 		index().on(t.speakerPersonId, t.startsAt, t.id),
 		index().on(t.templateId),
+		index().on(t.endsAt),
 		check('services_time_order', sql`${t.endsAt} > ${t.startsAt}`),
+		check('services_walk_in_count_nonnegative', sql`${t.walkInCount} >= 0`),
+		check('services_expected_walk_in_count_nonnegative', sql`${t.expectedWalkInCount} >= 0`),
 		check(
 			'services_one_speaker_kind',
 			sql`${t.speakerPersonId} is null or ${t.visitingSpeakerName} is null`

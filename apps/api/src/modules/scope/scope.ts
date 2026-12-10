@@ -15,6 +15,20 @@ export function assertBranchInScope(actor: Actor, branchId: string): void {
 	if (accessible !== 'all' && !accessible.includes(branchId)) throw new NotFoundError();
 }
 
+export function getCheckInBranchIds(actor: Actor): 'all' | string[] {
+	const writable = getAccessibleBranchIds(actor);
+	if (writable === 'all') return 'all';
+	const usher = actor.roles.flatMap(({ role, branchId }) =>
+		role === 'usher' && branchId !== null ? [branchId] : []
+	);
+	return [...new Set([...usher, ...writable])];
+}
+
+export function assertCheckInBranch(actor: Actor, branchIds: string[]): void {
+	const scope = getCheckInBranchIds(actor);
+	if (scope !== 'all' && !branchIds.some((id) => scope.includes(id))) throw new NotFoundError();
+}
+
 export function getReadableBranchIds(actor: Actor): 'all' | string[] {
 	const writable = getAccessibleBranchIds(actor);
 	if (writable === 'all') return 'all';

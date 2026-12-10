@@ -48,6 +48,17 @@ export async function getSetting<K extends SettingKey>(
 	return resolveSetting(key, await readSettings(branchId, key)).value;
 }
 
+export async function getSettingsByBranch<K extends SettingKey>(key: K, branchIds: string[]) {
+	const ids = [...new Set(branchIds)];
+	if (ids.length === 0) return new Map<string, SettingValue<K>>();
+	const rows = await readSettings(ids, key);
+	const byBranch = Map.groupBy(rows, ({ branchId }) => branchId);
+	const church = byBranch.get(null) ?? [];
+	return new Map(
+		ids.map((id) => [id, resolveSetting(key, [...(byBranch.get(id) ?? []), ...church]).value])
+	);
+}
+
 export async function getSettings(branchId: string | null): Promise<ResolvedSettings> {
 	const rows = await readSettings(branchId);
 	return Object.fromEntries(

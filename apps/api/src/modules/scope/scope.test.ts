@@ -4,10 +4,24 @@ import type { Actor } from './actor';
 import {
 	assertBranchInScope,
 	assertBranchReadable,
+	assertCheckInBranch,
 	getAccessibleBranchIds,
+	getCheckInBranchIds,
 	getReadableBranchIds,
 	isBranchAdminOrSuper
 } from './scope';
+
+test('usher branches extend check-in scope only', () => {
+	const usher = { role: 'usher', branchId: 'A' } as const;
+	expect(getCheckInBranchIds(actor(usher))).toEqual(['A']);
+	expect(getAccessibleBranchIds(actor(usher))).toEqual([]);
+	expect(() => assertCheckInBranch(actor(usher), ['B', 'A'])).not.toThrow();
+	expect(() => assertCheckInBranch(actor(usher), ['B', 'C'])).toThrow(NotFoundError);
+	expect(getCheckInBranchIds(actor(usher, { role: 'branch_admin', branchId: 'B' }))).toEqual([
+		'A',
+		'B'
+	]);
+});
 
 function actor(...roles: Actor['roles']): Actor {
 	return { personId: 'staff', roles };

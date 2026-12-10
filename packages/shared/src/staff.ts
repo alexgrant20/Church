@@ -9,7 +9,7 @@ export const grantRoleInput = z
 		{
 			personId: z.uuid('error_invalid'),
 			email: loginInput.shape.email,
-			role: z.enum(['superadmin', 'branch_admin', 'pastor'], 'error_invalid'),
+			role: z.enum(['superadmin', 'branch_admin', 'pastor', 'usher'], 'error_invalid'),
 			branchId: z.uuid('error_invalid').nullable()
 		},
 		'error_invalid'

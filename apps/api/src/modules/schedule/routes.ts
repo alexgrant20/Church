@@ -18,6 +18,7 @@ import { searchSpeakers, speakerQuery } from './speaker/service';
 export const scheduleRoutes = new Elysia({ name: 'schedule' })
 	.use(actorPlugin)
 	.resolve(requireActor)
+	.resolve(requireStaff)
 	.get('/me/services', ({ actor, query }) => myServices(actor, query), { query: myServicesQuery })
 	.get('/services/:id/sermon', ({ actor, params }) => getSermon(actor, params.id), {
 		params: branchParams
@@ -26,7 +27,6 @@ export const scheduleRoutes = new Elysia({ name: 'schedule' })
 		params: branchParams,
 		body: sermonPatch
 	})
-	.resolve(requireStaff)
 	.get('/speakers', ({ actor, query }) => searchSpeakers(actor, query), { query: speakerQuery })
 	.get(
 		'/branches/:id/service-templates',
