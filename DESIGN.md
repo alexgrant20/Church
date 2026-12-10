@@ -142,7 +142,7 @@ The brand red never goes on numbers, chart marks, or status. Red on a figure mea
 
 Never hand-build a number or date string.
 
-- **Money** is rupiah with `.` as the thousands separator and no decimals, in every locale: `Rp 1.250.000`. Always format with the `id-ID` locale, whatever the UI language, because `en` and `zh` print `IDR 1,250,000`:
+- **Money** is in the branch's currency (`payments.currency`, IDR by default) and never summed across currencies. Rupiah has `.` as the thousands separator and no decimals, in every locale: `Rp 1.250.000`. Always format rupiah with the `id-ID` locale, whatever the UI language, because `en` and `zh` print `IDR 1,250,000`. Other currencies use the currency table in `packages/shared` (e.g. SGD and AUD with 2 decimals). For rupiah:
   ```ts
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
   ```

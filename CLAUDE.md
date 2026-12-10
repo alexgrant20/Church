@@ -89,6 +89,8 @@ Services may call other modules' services, never other modules' repositories.
 
 Staff see and change only their own branch's data. `getAccessibleBranchIds(actor)` returns `'all'` for `superadmin` or the branch ids of the actor's `branch_admin` roles. A person or household outside those branches is answered with 404, never 403.
 
+One exception (user, 2026-12-10): the check-in register search and attendance name lists are church-wide, so visiting members can be checked in. They return only name, Member ID, Home Branch, household name and age. Everything else about a person stays branch-scoped.
+
 ## Database rules
 
 - **No N+1 queries.** Never query inside a loop or per row. Load related data with a `JOIN`, or with one `inArray()` query per list, then group the result in memory.

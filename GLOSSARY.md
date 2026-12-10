@@ -72,7 +72,7 @@ _Avoid_: Sign-up, claim
 ## Organization
 
 **Branch**:
-One GRII congregation; staff see only their own branch's data.
+One GRII congregation; staff see only their own branch's data, except the names, Member IDs, Home Branch, household and age that **Check-in** and attendance show across branches.
 _Avoid_: Cabang (in code and English copy), church (alone)
 
 **Group**:
@@ -80,8 +80,12 @@ A sub-unit inside a **Branch**, such as one Sunday school class, led by a group 
 _Avoid_: Kelompok (in code and English copy)
 
 **Staff**:
-A **Person** who holds a staff role (superadmin, branch admin, pastor, group admin) on top of being in the register.
+A **Person** who holds a staff role (superadmin, branch admin, pastor, usher, group admin) on top of being in the register.
 _Avoid_: Admin (alone), user
+
+**Usher**:
+**Staff** at a **Branch** who checks people in at the door and makes **Bookings** at the church counter, and nothing else.
+_Avoid_: Penerima Tamu (in code and English copy), door staff
 
 **Serving Branch**:
 The **Branch** a pastor serves, which may differ from their own **Home Branch**.
@@ -120,6 +124,56 @@ _Avoid_: Warta (in code and English copy), newsletter
 A dated notice written by a **Branch** for its **Bulletin**, and optionally shown on other **Branches**' too.
 _Avoid_: News, post
 
+**Check-in**:
+The record that one **Person** attended one **Service** (or **Event Session**), made by themselves, a member of their **Household**, or an **Usher**.
+_Avoid_: Attendance (for one record), absensi (in code and English copy)
+
+**Walk-in**:
+Someone counted at the door of a **Service** without a record; only the number is kept.
+_Avoid_: Guest, visitor
+
+**Pre-check-in**:
+A **Member** saying beforehand which **Persons** of their **Household** will come to a **Service**, used only to estimate numbers.
+_Avoid_: RSVP, reservation
+
+## Events
+
+**Event**:
+A **Branch**'s gathering that people book places for, such as a retreat, seminar, or concert; not a **Service**.
+_Avoid_: Acara (in code and English copy), activity
+
+**Event Session**:
+One dated occurrence of an **Event** with its own capacity; a three-day retreat is one **Event Session**. Not a login session.
+_Avoid_: Session (alone), slot
+
+**Booking**:
+One request for places at an **Event Session** for one or more people, with its tickets, add-ons, answers, and payments.
+_Avoid_: Registration (that word means a **Household** joining), order, ticket (for the whole)
+
+**Booker**:
+The **Member** or **Booking Guest** who makes a **Booking**, or for whom an **Usher** makes one at the counter.
+_Avoid_: Registrant (for this), buyer
+
+**Booking Guest**:
+A non-member named on a **Booking**, who has no **Person** record.
+_Avoid_: Guest (alone), visitor
+
+**Ticket Type**:
+A priced kind of place at an **Event**, such as "Room for 4" or "Child under 2", with its own quota and age range.
+_Avoid_: Category, tier
+
+**Add-on**:
+An optional priced extra picked per person on a **Booking**, such as the church bus or a T-shirt.
+_Avoid_: Extra, upsell
+
+**Waitlist**:
+The queue of **Bookings** that do not fit an **Event**'s limits, offered places in order of arrival.
+_Avoid_: Daftar Tunggu (in code and English copy), queue
+
+**Hold**:
+The short time a pending **Booking** keeps its places before it is paid, confirmed, or released.
+_Avoid_: Reservation
+
 ## Indonesian terms
 
 Code and English copy use the English word.
@@ -152,3 +206,9 @@ Code and English copy use the English word.
 | Perpustakaan            | library               |
 | Jadwal                  | schedule              |
 | Sidi                    | confirmation          |
+| Acara                   | event                 |
+| Pendaftaran Acara       | booking               |
+| Daftar Tunggu           | waitlist              |
+| Penerima Tamu           | usher                 |
+| Absensi, Presensi       | attendance            |
+| Tamu                    | walk-in               |

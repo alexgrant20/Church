@@ -16,7 +16,7 @@ Members use phones, and many are older or less used to apps. Design every screen
 
 - 16px side margins. No sidebar at any width.
 - **Top bar,** 48px on `--ground`: a `#8c0001` logo tile 40px tall (logo 24px), the screen title, the theme switch, and at most one action.
-- **Bottom bar** with Home, Worship, and Me (Sign in for guests). Each destination has a 24px icon over a 15px label. It is at least 64px tall plus the safe-area inset. The active destination uses `--text`; the others use `--muted`.
+- **Bottom bar** with Home, Worship, Events, and Me (Sign in for guests). Each destination has a 24px icon over a 15px label. It is at least 64px tall plus the safe-area inset. The active destination uses `--text`; the others use `--muted`.
 - **Wider than 640px:** the same layout in a centred column of at most 640px. The bottom bar stays.
 
 ## 3. Home
@@ -32,7 +32,7 @@ Guests see the same blocks with the chosen church and Change church in the top b
 - One task per screen. A long form is split into short steps with a "Step 2 of 3" line in words.
 - The back button always returns to where the member came from, at the same scroll position.
 - After an action, the screen says what happened in a toast, in plain words ("You are checked in for Sunday Service 09:00").
-- Check-in for a family: one screen lists the member, their spouse, and their children, all selected by default, with one Check in button.
+- Check-in for a family: one screen lists the member, their spouse, and their children, all selected by default, with one Check in button. On Home, the next-service card shows Check in while check-in is open, and "At another church?" opens the same family list after picking the church and its open service. A toast confirms.
 - Never ask a member to type something the app already knows.
 
 ## 5. Worship

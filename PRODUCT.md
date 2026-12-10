@@ -13,7 +13,7 @@ Built for one church organization, GRII (Gereja Reformed Injili Indonesia), with
 - **Members (jemaat)**: congregants of all ages, including older and less tech-savvy people, using the installable PWA mostly on their phones. They register, check their profile and family data, sign up for events, and see schedules.
 - **Staff**: branch admins, group admins, pastors, and superadmins doing desk work. They manage branches and members, run bulk worship check-in, schedule serving teams, and handle finance.
 
-Roles: `superadmin`, `pastor`, `branch_admin`, `group_admin`, `member`. One person can hold several roles across branches.
+Roles: `superadmin`, `pastor`, `branch_admin`, `usher`, `group_admin`, `member`. One person can hold several roles across branches.
 
 ## Product Purpose
 
@@ -36,7 +36,7 @@ Built for one Reformed Evangelical church and its own branch structure, roles, a
 - Stack: a Bun monorepo with a separate frontend and backend. `apps/web` is a SvelteKit SPA (Svelte 5, Tailwind 4) for both admin `(admin)` and member `(member)` views. `apps/api` is an Elysia API with Drizzle and Postgres 18. They share zod schemas from `packages/shared`. There is no native app; the PWA is the mobile experience.
 - Hosting: one Rumahweb VPS KVM (Ubuntu) running Caddy, the Bun API, and Postgres.
 - Built in small phases (see Phases below). The code was reset on 2026-12-06; the earlier build is kept at git tag `v1-archive`.
-- Data is scoped by branch through `role_assignments`. Staff must never see data from another branch.
+- Data is scoped by branch through `role_assignments`. Staff must never see data from another branch, with one exception decided on 2026-12-10: for check-in and attendance, staff and ushers at any branch see a member's name, Member ID, Home Branch, household and age, so visiting members can be checked in. Phone, email, address, NIK, history, photos and edits stay with the person's own branch.
 - Expected scale is 20,000+ registered users, not concurrent.
 - Code identifiers are English only. Indonesian domain terms map to English names through the table in the foundation spec.
 - **UI languages:** Indonesian, English, and Chinese (Simplified and Traditional). Users can switch. Layouts must handle the different text lengths and CJK glyphs. Current UI copy is English only; i18n has not been built yet.
@@ -70,6 +70,12 @@ Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs
 - One public Bulletin page per branch (schedule plus Announcements), printable on A4.
 - The Home dashboard for members and guests, with Home, Worship, and Me in the bottom bar.
 - Profile photos, re-encoded, compressed, with a thumbnail, visible to the household and branch staff.
+
+**Phase 3: check-in, events and bookings, settings, and NIK encryption.** Spec: `docs/specs/2026-12-10-phase-3-design.md`.
+
+- Members check in their household from Home, at their own branch or any branch they visit. The `usher` staff role runs a fast door screen and counts walk-ins. Branch admins can switch on pre-check-in for a service to estimate numbers.
+- Branch admins create events with sessions, ticket types, add-ons, questions, quotas and a waitlist. Members and guests book online and pay through Midtrans; ushers book and take cash or QRIS at the church counter.
+- Church-wide settings with per-branch overrides, a currency per branch, and NIK and passport numbers encrypted at rest.
 
 **Not in phase 0:** self-registration and approval, Member IDs, member login and activation, the family tree and its view, export, life changes, the member directory, branch transfer, the `pastor` and `group_admin` roles, a global audit screen, WhatsApp, NIK, photos, the location tables, and UI languages other than English.
 
@@ -147,7 +153,7 @@ Confirmed by the user on 2026-10-26 and updated on 2026-12-06. Items marked _ope
 
 ## Product Principles
 
-1. **Branch isolation is non-negotiable.** Every view and action stays inside the user's accessible branches.
+1. **Branch isolation is non-negotiable.** Every view and action stays inside the user's accessible branches. The one exception is the check-in and attendance view of a member's name, Member ID, Home Branch, household and age (2026-12-10).
 2. **A phone-first member experience that works for older congregants.** Use plain flows, big targets, and no assumed tech fluency.
 3. **Staff speed for repetitive work.** Bulk check-in and scheduling should take as few steps as possible.
 4. **Trilingual by design.** No string or layout may assume one language or one script.
