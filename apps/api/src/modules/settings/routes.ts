@@ -1,11 +1,10 @@
-import { setSettingInput, settingKey } from '@grii/shared';
+import { paymentAccountInput, setSettingInput, settingKey } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
 import { actorPlugin, requireActor, requireStaff } from '../../http/actor-plugin';
 import { getSettingsForStaff, resetSetting, setSetting } from './service';
 import {
 	listPaymentAccounts,
-	paymentAccountInput,
 	removePaymentAccount,
 	setPaymentAccount
 } from './payment-account-service';

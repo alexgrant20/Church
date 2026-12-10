@@ -6,6 +6,7 @@
 		editable: boolean;
 		speaker: ServiceSpeaker | null;
 		worshipLeader: string | null;
+		startsAt?: string | Date;
 		headCount?: number;
 	};
 </script>
@@ -45,7 +46,7 @@
 			/>
 		{:else}<StatusPill tone="neutral" label={m.service_draft()} />{/if}
 	</span>
-	{#if service.status === 'published' && service.headCount !== undefined}
+	{#if service.status === 'published' && service.headCount !== undefined && service.startsAt !== undefined && new Date(service.startsAt).getTime() <= Date.now()}
 		<span class="text-muted text-xs tabular-nums"
 			>{m.attendance_came({
 				count: new Intl.NumberFormat(getLocale()).format(service.headCount)

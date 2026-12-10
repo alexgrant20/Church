@@ -36,7 +36,7 @@ test('a phone usher can check in a family, correct counts and safely retry failu
 	await page.goto('/people');
 	await expect(page.getByText('The page could not be found.')).toBeVisible();
 	await page.goto('/door');
-	await page.getByRole('button', { name: /Kelapa Gading Service/ }).click();
+	await page.getByRole('link', { name: /Kelapa Gading Service/ }).click();
 	await expect(page).toHaveURL(new RegExp('/door\\?serviceId=' + serviceId));
 	const search = page.getByLabel('Search by name or Member ID');
 	await search.fill('wija');
@@ -113,7 +113,7 @@ test('leaving the service cancels an Enter that is waiting for search results', 
 	page
 }) => {
 	await usherLogin(page, mail);
-	await page.getByRole('button', { name: /Kelapa Gading Service/ }).click();
+	await page.getByRole('link', { name: /Kelapa Gading Service/ }).click();
 	const search = page.getByLabel('Search by name or Member ID');
 	const endpoint = '/api/door/services/' + serviceId + '/counts';
 	const before = await (await page.request.get(endpoint)).json();
@@ -134,7 +134,7 @@ test('leaving the service cancels an Enter that is waiting for search results', 
 	const reply = page.waitForResponse((res) => new URL(res.url()).searchParams.get('q') === 'Aaa');
 	abandoned.resolve();
 	await reply;
-	await page.getByRole('button', { name: /Kelapa Gading Service/ }).click();
+	await page.getByRole('link', { name: /Kelapa Gading Service/ }).click();
 	await expect(page.getByText('Checked in ' + before.now, { exact: true })).toBeVisible();
 	expect(await (await page.request.get(endpoint)).json()).toEqual(before);
 });

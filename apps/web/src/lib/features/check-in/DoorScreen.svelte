@@ -40,7 +40,6 @@
 						<li>
 							<TextLink
 								href={'/door?' + new URLSearchParams({ serviceId: item.id })}
-								role="button"
 								class={[
 									buttonVariants({ variant: 'secondary' }),
 									'min-h-12 w-full whitespace-normal no-underline'

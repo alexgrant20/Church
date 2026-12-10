@@ -48,7 +48,12 @@
 			<li class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
 				<div class="min-w-0 wrap-anywhere">
 					<p class="font-medium">{person.fullName}</p>
-					<p class="text-muted text-xs">{person.homeBranchName} · {methods[person.method]()}</p>
+					<p class="text-muted text-xs">
+						{m.attendance_person_context({
+							branch: person.homeBranchName,
+							method: methods[person.method]()
+						})}
+					</p>
 				</div>
 				<time datetime={person.checkedInAt} class="text-muted text-xs tabular-nums"
 					>{m.service_date_time({

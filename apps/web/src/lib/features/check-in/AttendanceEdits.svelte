@@ -53,7 +53,7 @@
 			void save('person');
 		}}
 	>
-		{#key picker}<PersonPicker onchange={(id) => (personId = id)} />{/key}
+		{#key picker}<PersonPicker {serviceId} onchange={(id) => (personId = id)} />{/key}
 		<Button type="submit" variant="secondary" disabled={!personId || busy}
 			>{m.attendance_add()}</Button
 		>

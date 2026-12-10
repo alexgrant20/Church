@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { paymentAccountInput } from '@grii/shared';
 	import { untrack } from 'svelte';
 	import { api, ApiError, call } from '$lib/api/api';
 	import Checkbox from '$lib/components/Checkbox.svelte';
@@ -10,7 +11,7 @@
 	import { toast } from '$lib/components/ui/sonner';
 	import { m } from '$lib/paraglide/messages.js';
 	import type { BranchChoice } from '$lib/api/session.svelte';
-	import type { FieldErrors } from '$lib/utils/form';
+	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
 	import type { PaymentAccount } from './settings';
 
 	let { branch, account }: { branch: BranchChoice | null; account?: PaymentAccount } = $props();
@@ -28,17 +29,20 @@
 		event.preventDefault();
 		if (busy) return;
 		failed = false;
-		errors = {};
+		const parsed = paymentAccountInput.safeParse({
+			branchId: branch?.id ?? null,
+			clientKey,
+			serverKey,
+			isProduction
+		});
+		errors = parsed.success ? {} : issueFields(parsed.error);
+		if (!parsed.success) {
+			await focusFirstInvalid(event.currentTarget as HTMLFormElement);
+			return;
+		}
 		busy = true;
 		try {
-			saved = await call(
-				api['payment-accounts'].put({
-					branchId: branch?.id ?? null,
-					clientKey,
-					serverKey,
-					isProduction
-				})
-			);
+			saved = await call(api['payment-accounts'].put(parsed.data));
 			clientKey = saved.clientKey;
 			serverKey = '';
 			toast.success(m.saved());

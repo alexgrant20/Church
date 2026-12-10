@@ -1,13 +1,14 @@
 import {
 	attendancePeopleInput,
 	branchParams,
+	doorSearchQuery,
 	expectedWalkInsInput,
 	staffListQuery,
 	undoCheckInInput
 } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff } from '../../../http/actor-plugin';
-import { setExpectedWalkIns, staffCheckIn, staffUndo } from './corrections';
+import { attendanceSearch, setExpectedWalkIns, staffCheckIn, staffUndo } from './corrections';
 import { attendanceNames, serviceAttendance } from './service';
 
 export const attendanceReportRoutes = new Elysia({
@@ -29,6 +30,14 @@ export const attendanceReportRoutes = new Elysia({
 		{
 			params: branchParams,
 			query: staffListQuery
+		}
+	)
+	.get(
+		'/attendance/search',
+		({ actor, params, query }) => attendanceSearch(actor, params.id, query),
+		{
+			params: branchParams,
+			query: doorSearchQuery.omit({ serviceId: true })
 		}
 	)
 	.post(

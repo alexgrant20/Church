@@ -127,6 +127,27 @@ test('host staff can add and undo attendance after the window, with audits', asy
 	]);
 });
 
+test('host staff search the whole church for a closed service; participant staff get 404', async () => {
+	const host = await signIn();
+	const joint = await makeBranch('JOINT');
+	const participant = await staffCookie(joint.id, 'branch_admin');
+	const service = await makeService(
+		host.branchId,
+		{ startsAt: new Date(Date.now() - 180_000), endsAt: new Date(Date.now() - 60_000) },
+		[joint.id]
+	);
+	const {
+		personIds: [personId]
+	} = await member(joint.id);
+	const path = 'services/' + service.id + '/attendance/search?q=alex';
+	expect((await request('GET', path, participant)).status).toBe(404);
+	const result = await request('GET', path, host.cookie);
+	expect(result.status).toBe(200);
+	const body = await result.json();
+	expect(body.items.map((item: { personId: string }) => item.personId)).toContain(personId);
+	expect(body.items[0]).not.toHaveProperty('email');
+});
+
 test('the grid loads 30 head counts in one grouped query', async () => {
 	const { branchId, cookie, personId } = await signIn();
 	const rows = await db

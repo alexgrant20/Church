@@ -1,9 +1,11 @@
 import { serviceInput, servicePatch } from '@grii/shared';
 import type { z } from 'zod';
 import { parseDateTime } from '@internationalized/date';
-import { api, call } from '$lib/api/api';
-import { serviceClock } from '$lib/components/service-format';
-import { issueFields } from '$lib/utils/form';
+import { api, ApiError, call } from '$lib/api/api';
+import { serviceClock, serviceDay, staffServiceHours } from '$lib/components/service-format';
+import { m } from '$lib/paraglide/messages.js';
+import { fieldError } from '$lib/utils/field-error';
+import { issueFields, type FieldErrors } from '$lib/utils/form';
 import { branchDate } from './schedule';
 import type { GridService } from './schedule-api';
 
@@ -53,4 +55,25 @@ export async function saveServiceDraft(
 	});
 	if (!parsed.success) return issueFields(parsed.error);
 	await call(api.services({ id: service.id }).patch(parsed.data));
+}
+
+export function serviceSaveProblem(
+	error: unknown,
+	branchZone: string
+): { errors?: FieldErrors; clash?: string; failure?: string } {
+	if (error instanceof ApiError && error.clash) {
+		const { branchName, serviceName, startsAt, endsAt, timezone } = error.clash;
+		const time = staffServiceHours(startsAt, endsAt, timezone, branchZone);
+		return { clash: m.speaker_clash({ branch: branchName, service: serviceName, time }) };
+	}
+	if (error instanceof ApiError && error.fields) return { errors: error.fields };
+	const conflict = error instanceof ApiError && error.status === 409;
+	return { failure: conflict ? fieldError(error.code) : m.service_save_error() };
+}
+
+export function serviceContext(service: GridService, timezone: string, branchZone: string) {
+	return m.service_date_time({
+		date: serviceDay(service.startsAt, timezone, true),
+		time: staffServiceHours(service.startsAt, service.endsAt, timezone, branchZone)
+	});
 }

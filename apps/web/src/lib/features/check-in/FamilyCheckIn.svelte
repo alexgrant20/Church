@@ -2,8 +2,10 @@
 	import type { MemberServiceCheckIn } from '@grii/shared';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { ApiError } from '$lib/api/api';
 	import { toast } from '$lib/components/ui/sonner';
 	import { m } from '$lib/paraglide/messages.js';
+	import { fieldError } from '$lib/utils/field-error';
 	import { checkIn, defaultSelection, type CheckInMethod } from './check-in';
 
 	let {
@@ -14,7 +16,7 @@
 		$props();
 	let unchecked = $state<string[]>([]);
 	let busy = $state(false);
-	let failed = $state(false);
+	let problem = $state('');
 	const remaining = $derived(defaultSelection(card.household));
 	const selected = $derived(remaining.filter((id) => !unchecked.includes(id)));
 
@@ -25,14 +27,20 @@
 	async function save() {
 		if (busy || !card.open || !selected.length) return;
 		busy = true;
-		failed = false;
+		problem = '';
 		try {
 			const result = await checkIn(card.service.id, selected, method);
 			const count = result.checkedIn.length;
 			toast.success(count ? m.people_checked_in({ count }) : m.checked_in());
 			await onDone();
-		} catch {
-			failed = true;
+		} catch (error) {
+			if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) {
+				problem = m.check_in_save_error();
+				return;
+			}
+			// The API refused (e.g. the window closed): retrying cannot help, so re-read the card.
+			problem = fieldError(error.code);
+			await onDone();
 		} finally {
 			busy = false;
 		}
@@ -64,7 +72,7 @@
 			</li>
 		{/each}
 	</ul>
-	{#if failed}<p role="alert" class="text-negative">{m.check_in_save_error()}</p>{/if}
+	{#if problem}<p role="alert" class="text-negative">{problem}</p>{/if}
 	<Button
 		class="min-h-14 w-full whitespace-normal"
 		onclick={save}

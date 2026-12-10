@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { api, ApiError, call } from '$lib/api/api';
 	import { session } from '$lib/api/session.svelte';
 	import { canManageBranch } from '$lib/api/staff-access';
@@ -7,25 +8,51 @@
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
 	import { serviceDay } from '$lib/components/service-format';
 	import { m } from '$lib/paraglide/messages.js';
+	import { toast } from '$lib/components/ui/sonner';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import AttendanceEdits from './AttendanceEdits.svelte';
 	import AttendanceNames from './AttendanceNames.svelte';
 
 	let { serviceId }: { serviceId: string } = $props();
+	const fetchReport = (id: string) => call(api.services({ id }).attendance.get());
+	let report = $state<Awaited<ReturnType<typeof fetchReport>>>();
+	let failure = $state<unknown>();
 	let revision = $state(0);
-	const report = $derived.by(() => {
-		void revision;
-		return call(api.services({ id: serviceId }).attendance.get());
-	});
+	let sequence = 0;
 	const number = new Intl.NumberFormat(getLocale());
-	const refresh = () => revision++;
+
+	// After the first load the page keeps showing the last report while it refreshes.
+	async function load(id: string) {
+		const mine = ++sequence;
+		try {
+			const next = await fetchReport(id);
+			if (mine === sequence) [report, failure] = [next, undefined];
+		} catch (error) {
+			if (mine !== sequence) return;
+			if (report) toast.error(m.check_in_load_error());
+			else failure = error;
+		}
+	}
+	$effect(() => {
+		const id = serviceId;
+		untrack(() => {
+			[report, failure] = [undefined, undefined];
+			void load(id);
+		});
+	});
+	function refresh() {
+		revision++;
+		void load(serviceId);
+	}
+	function retry() {
+		failure = undefined;
+		void load(serviceId);
+	}
 </script>
 
 <div class="grid gap-5">
-	{#await report}
-		<PageTitle title={m.attendance()} />
-		<SkeletonRows rows={3} columns={['minmax(0, 1fr)']} />
-	{:then { service, total, expected, expectedWalkIns, walkIns, byHomeBranch }}
+	{#if report}
+		{@const { service, total, expected, expectedWalkIns, walkIns, byHomeBranch } = report}
 		{@const writable = canManageBranch(session.actor?.roles ?? [], service.branchId)}
 		<PageTitle
 			title={m.attendance_title({ service: service.name })}
@@ -68,11 +95,14 @@
 			{revision}
 			ondone={refresh}
 		/>
-	{:catch error}
+	{:else if failure}
 		<PageTitle title={m.attendance()} />
-		{#if error instanceof ApiError && error.status === 404}<BlockError
+		{#if failure instanceof ApiError && failure.status === 404}<BlockError
 				text={m.page_not_found_message()}
 			/>
-		{:else}<BlockError text={m.check_in_load_error()} onretry={refresh} />{/if}
-	{/await}
+		{:else}<BlockError text={m.check_in_load_error()} onretry={retry} />{/if}
+	{:else}
+		<PageTitle title={m.attendance()} />
+		<SkeletonRows rows={3} columns={['minmax(0, 1fr)']} />
+	{/if}
 </div>

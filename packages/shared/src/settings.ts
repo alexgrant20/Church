@@ -42,3 +42,19 @@ export const setSettingInput = z.object({ value: z.unknown() });
 export function settingValue<K extends SettingKey>(key: K): z.ZodType<SettingValue<K>> {
 	return typedDefinitions[key].schema;
 }
+
+export const paymentAccountInput = z.object({
+	branchId: z.uuid('error_invalid').nullable(),
+	isProduction: z.boolean('error_invalid'),
+	clientKey: z
+		.string()
+		.trim()
+		.min(1, 'error_required')
+		.max(200, 'error_invalid')
+		.regex(/^[^\0]*$/, 'error_invalid'),
+	serverKey: z
+		.string()
+		.trim()
+		.refine((key) => key === '' || /^[\x21-\x7e]{5,200}$/.test(key), 'error_invalid')
+		.optional()
+});

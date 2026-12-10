@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { preCheckInInput, type MemberServiceCheckIn } from '@grii/shared';
-	import { untrack } from 'svelte';
 	import { api, call } from '$lib/api/api';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import { serviceClock, serviceDay } from '$lib/components/service-format';
@@ -32,6 +31,7 @@
 					['pre-check-in'].put(preCheckInInput.parse({ personIds: picks }))
 			);
 			toast.success(m.pre_check_in_saved());
+			changes = {};
 			ondone();
 		} catch {
 			failed = true;
@@ -39,14 +39,6 @@
 			busy = false;
 		}
 	}
-	$effect(() => {
-		const saved = card.preCheckIn.picked;
-		changes = Object.fromEntries(
-			Object.entries(untrack(() => changes)).filter(
-				([id, checked]) => saved.includes(id) !== checked
-			)
-		);
-	});
 </script>
 
 <section aria-label={m.who_is_coming()} class="border-border grid gap-2 rounded-xl border p-4">

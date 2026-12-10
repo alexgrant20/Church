@@ -1,6 +1,7 @@
 import {
 	attendancePeopleInput,
 	branchParams,
+	doorSearchQuery,
 	expectedWalkInsInput,
 	undoCheckInInput
 } from '@grii/shared';
@@ -12,6 +13,7 @@ import type { Actor } from '../../scope/actor';
 import { getAccessibleBranchIds } from '../../scope/scope';
 import { recordCheckIns, removeCheckIn } from '../check-in/write';
 import { registerPeople } from '../door/repository';
+import { doorPeoplePage } from '../door/search';
 import { findService } from '../service-repository';
 import { writeExpectedWalkIns } from './repository';
 
@@ -30,6 +32,18 @@ async function writableService(
 	});
 	if (!service) throw new NotFoundError();
 	return service;
+}
+
+// Same church-wide search as the door, but for any service the admin can correct, open or not.
+export async function attendanceSearch(actor: Actor, id: string, input: unknown, now = new Date()) {
+	const { q, cursor } = doorSearchQuery.omit({ serviceId: true }).parse(input);
+	const service = await findService(id, {
+		scope: getAccessibleBranchIds(actor),
+		published: false,
+		hostOnly: true
+	});
+	if (!service) throw new NotFoundError();
+	return doorPeoplePage(service, q, cursor, now);
 }
 
 export async function staffCheckIn(actor: Actor, input: unknown) {

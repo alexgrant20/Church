@@ -1,20 +1,24 @@
 <script lang="ts">
-	import { ApiError } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, type FieldErrors } from '$lib/utils/form';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import ChoiceField from '$lib/components/ChoiceField.svelte';
 	import StaffSheet from '$lib/components/StaffSheet.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import TextField from '$lib/components/TextField.svelte';
-	import { serviceClock, serviceDay, staffServiceHours } from '$lib/components/service-format';
+	import { serviceClock } from '$lib/components/service-format';
 	import { toast } from '$lib/components/ui/sonner';
 	import type { Branch } from '../branches/branch';
 	import JointBranchesField from './JointBranchesField.svelte';
 	import SpeakerField, { type SpeakerChoice } from './SpeakerField.svelte';
 	import ServiceDetails from './ServiceDetails.svelte';
-	import { preCheckInClose, saveServiceDraft, serviceTimes } from './service-draft';
+	import {
+		preCheckInClose,
+		saveServiceDraft,
+		serviceContext,
+		serviceSaveProblem,
+		serviceTimes
+	} from './service-draft';
 	import { branchDate } from './schedule';
 	import ServiceTimingFields from './ServiceTimingFields.svelte';
 	import ServiceSheetActions from './ServiceSheetActions.svelte';
@@ -125,19 +129,7 @@
 		try {
 			await persist();
 		} catch (error) {
-			if (error instanceof ApiError && error.clash) {
-				const { branchName, serviceName, startsAt, endsAt, timezone: otherZone } = error.clash;
-				clash = m.speaker_clash({
-					branch: branchName,
-					service: serviceName,
-					time: staffServiceHours(startsAt, endsAt, otherZone, branch.timezone)
-				});
-			} else if (error instanceof ApiError && error.fields) errors = error.fields;
-			else
-				failure =
-					error instanceof ApiError && error.status === 409
-						? fieldError(error.code)
-						: m.service_save_error();
+			({ errors = {}, clash = '', failure = '' } = serviceSaveProblem(error, branch.timezone));
 		} finally {
 			busy = false;
 			if (form && Object.keys(errors).length) await focusFirstInvalid(form);
@@ -145,12 +137,7 @@
 	}
 
 	const context = $derived(
-		service
-			? m.service_date_time({
-					date: serviceDay(service.startsAt, timezone, true),
-					time: staffServiceHours(service.startsAt, service.endsAt, timezone, branch.timezone)
-				})
-			: undefined
+		service ? serviceContext(service, timezone, branch.timezone) : undefined
 	);
 </script>
 

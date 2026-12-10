@@ -11,9 +11,16 @@
 
 	let {
 		branchId,
+		serviceId,
 		error,
 		onchange
-	}: { branchId?: string; error?: string; onchange: (id: string) => void } = $props();
+	}: {
+		branchId?: string;
+		/** Search the whole church for this service's attendance instead of the branch register. */
+		serviceId?: string;
+		error?: string;
+		onchange: (id: string) => void;
+	} = $props();
 	const id = $props.id();
 	const phone = new MediaQuery('max-width: 640px');
 	let sheet = $state(false);
@@ -49,10 +56,30 @@
 		sheet = false;
 	}
 
-	function load(cursor: string | null) {
-		return call(
-			api.people.get({ query: { branchId, q: query, cursor: cursor ?? undefined, limit: 50 } })
+	type Page = {
+		items: { id: string; fullName: string; branchName: string }[];
+		nextCursor: string | null;
+	};
+
+	async function load(cursor: string | null): Promise<Page> {
+		if (!serviceId)
+			return call(
+				api.people.get({ query: { branchId, q: query, cursor: cursor ?? undefined, limit: 50 } })
+			);
+		// The church-wide search refuses names under 3 letters; a Member ID has digits.
+		if ((query.match(/\p{L}/gu)?.length ?? 0) < 3 && !/\d/.test(query))
+			return { items: [], nextCursor: null };
+		const page = await call(
+			api.services({ id: serviceId }).attendance.search.get({
+				query: { q: query, cursor: cursor ?? undefined }
+			})
 		);
+		const items = page.items.map(({ personId, fullName, homeBranchName }) => ({
+			id: personId,
+			fullName,
+			branchName: homeBranchName
+		}));
+		return { items, nextCursor: page.nextCursor };
 	}
 </script>
 

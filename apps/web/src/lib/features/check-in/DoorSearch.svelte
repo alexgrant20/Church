@@ -15,6 +15,7 @@
 	let input = $state<HTMLInputElement | null>(null);
 	let query = $state('');
 	let count = $state(0);
+	let more = $state(false);
 	let ready = $state(false);
 	let sequence = 0;
 	let pendingEnter: number | undefined;
@@ -41,6 +42,7 @@
 		first = undefined;
 		checked.clear();
 		count = 0;
+		more = false;
 		ready = false;
 		query = text;
 	}
@@ -56,6 +58,7 @@
 		);
 		if (started !== sequence) return page;
 		count += page.items.length;
+		more = page.nextCursor !== null;
 		if (cursor) return page;
 		first = page.items[0];
 		ready = true;
@@ -118,7 +121,9 @@
 	{/snippet}
 </Field>
 <div aria-live="polite">
-	{#if searchable && ready}<p class="text-muted">{m.door_results({ count })}</p>{/if}
+	{#if searchable && ready}<p class="text-muted">
+			{more ? m.door_results_more({ count }) : m.door_results({ count })}
+		</p>{/if}
 </div>
 {#if searchable}
 	<InfiniteList

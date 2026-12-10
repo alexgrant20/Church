@@ -5,15 +5,13 @@ import { familyEmail, phase3Family, seedPhase3 } from '../support/phase-3';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
 let fixture: Awaited<ReturnType<typeof seedPhase3>>;
-let visitorId: string;
 const pastorEmail = 'attendance-pastor@example.test';
 
 test.beforeAll(async ({ request }) => {
 	mail = await startAuthApi();
 	await signIn(request, mail);
 	fixture = await seedPhase3(request, mail);
-	const [visitor] = await phase3Family(request, fixture.pi, ['Pondok Indah Visitor']);
-	visitorId = visitor.id;
+	await phase3Family(request, fixture.pi, ['Pondok Indah Visitor']);
 	const [pastor] = await phase3Family(request, fixture.kg, ['Attendance Pastor']);
 	const grant = await request.post('/api/staff', {
 		data: { personId: pastor.id, branchId: fixture.kg, role: 'pastor', email: pastorEmail }
@@ -88,13 +86,24 @@ test('pre-check-in estimates remain separate from attendance and pastors have re
 	}
 
 	const report = '/services/' + fixture.kgService + '/attendance';
-	const add = await page.request.post('/api' + report, { data: { personIds: [visitorId] } });
-	expect(add.ok(), await add.text()).toBe(true);
-	await page.reload();
+	// The visitor's Home Branch is not this branch: the picker searches the whole church.
+	const picker = page.getByRole('combobox', { name: 'Person', exact: true });
+	await picker.click();
+	await page.keyboard.type('Pondok Indah Visitor');
+	await page.getByRole('option', { name: /Pondok Indah Visitor/ }).click();
+	await page.getByRole('button', { name: 'Add check-in' }).click();
 	await expect(page.getByText('GRII Kelapa Gading 2', { exact: true })).toBeVisible();
 	await expect(page.getByText('GRII Pondok Indah 1', { exact: true })).toBeVisible();
 	await expect(page.getByText('Came 3', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(3);
+	await expect(picker).toHaveValue('');
+
+	const walkIns = page.getByRole('textbox', { name: 'Expected walk-ins' });
+	await walkIns.fill('4');
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(walkIns).toHaveValue('4');
 
 	const pastor = await browser.newPage({ baseURL });
 	try {

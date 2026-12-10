@@ -294,6 +294,7 @@
 			"match": { "category=one": "{formatted} result", "category=*": "{formatted} results" }
 		}
 	],
+	"door_results_more": "{count}+ results",
 	"door_family": "Family ({count})",
 	"door_person_context": "Age {age} · Home Branch: {branch}",
 	"door_undo_title": "Undo check-in for {name}?",
@@ -316,6 +317,7 @@
 	"attendance_by_branch": "Attendance by Home Branch",
 	"attendance_branch_count": "{branch} {count}",
 	"attendance_names": "People checked in",
+	"attendance_person_context": "{branch} · {method}",
 	"attendance_empty": "No one has checked in yet.",
 	"attendance_add": "Add check-in",
 	"expected_walk_ins": "Expected walk-ins",

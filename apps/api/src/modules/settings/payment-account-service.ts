@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { paymentAccountInput } from '@grii/shared';
 import type { Tx } from '../../db/client';
 import { ValidationError } from '../../errors';
 import { decryptValue, encryptValue } from '../../lib/crypto';
@@ -17,22 +17,6 @@ import {
 	readPaymentAccounts
 } from './payment-account-repository';
 import { inTransaction, lockSetting } from './repository';
-
-export const paymentAccountInput = z.object({
-	branchId: z.uuid().nullable(),
-	isProduction: z.boolean(),
-	clientKey: z
-		.string()
-		.trim()
-		.min(1, 'error_required')
-		.max(200, 'error_invalid')
-		.regex(/^[^\0]*$/, 'error_invalid'),
-	serverKey: z
-		.string()
-		.trim()
-		.refine((key) => key === '' || /^[\x21-\x7e]{5,200}$/.test(key), 'error_invalid')
-		.optional()
-});
 
 const lockName = 'payment_accounts:midtrans:';
 
