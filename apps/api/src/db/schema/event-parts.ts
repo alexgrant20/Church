@@ -69,6 +69,12 @@ export const eventSessions = pgTable(
 	},
 	(t) => [
 		index().on(t.eventId, t.startsAt),
+		index()
+			.on(t.startsAt, t.id)
+			.where(sql`${t.deletedAt} is null`),
+		index()
+			.on(t.endsAt)
+			.where(sql`${t.deletedAt} is null`),
 		check('event_sessions_time_order', sql`${t.endsAt} > ${t.startsAt}`)
 	]
 );

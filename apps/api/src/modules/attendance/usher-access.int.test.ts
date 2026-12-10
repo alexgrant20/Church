@@ -6,6 +6,7 @@ import { resetDb, withTestApp } from '../../db/test-setup';
 import { request, seedHousehold, signIn } from '../person/test-fixtures';
 import { eventFields, makeEvent, sessionFields } from '../event/setup/test-fixtures';
 import { makeService } from './test-fixtures';
+import { pendingBooking, usherCookie } from '../payment/test-fixtures';
 
 beforeEach(resetDb);
 
@@ -128,3 +129,27 @@ async function expectDenied(path: string, response: Response) {
 	expect([403, 404], path).toContain(response.status);
 	expect(await response.json(), path).toEqual({ code: expect.any(String) });
 }
+
+test('an usher alone has no access to another Booker’s payment or staff payment routes', async () => {
+	const f = await pendingBooking();
+	const cookie = await usherCookie(f.admin.branchId);
+	const booking = 'bookings/' + f.id;
+	for (const [path, body] of [
+		[booking + '/pay', undefined],
+		['public/' + booking + '/pay', undefined],
+		[booking + '/adjust', { amount: 0, reason: 'Change' }],
+		[booking + '/refunded', { note: 'Refund sent' }],
+		[booking + '/payments', { method: 'cash', amount: 1 }]
+	] as const)
+		await expectDenied(path, await request('POST', path, cookie, body));
+	const notify = 'payments/midtrans/notify';
+	await expectDenied(
+		notify,
+		await request('POST', notify, cookie, {
+			order_id: f.id,
+			status_code: '200',
+			gross_amount: '1.00',
+			signature_key: '0'.repeat(128)
+		})
+	);
+});

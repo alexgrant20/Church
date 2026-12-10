@@ -61,6 +61,12 @@ test('production requires an explicit booking public origin', () => {
 	);
 });
 
+test('production booking callbacks must use HTTPS', () => {
+	expect(() =>
+		parseConfig({ ...smtp, BOOKING_PUBLIC_ORIGIN: 'http://bookings.example.org' })
+	).toThrow(/BOOKING_PUBLIC_ORIGIN/);
+});
+
 test('accepts complete production mail settings', () => {
 	expect(parseConfig(smtp)).toMatchObject({ MAIL_TRANSPORT: 'smtp', SMTP_PORT: 587 });
 });

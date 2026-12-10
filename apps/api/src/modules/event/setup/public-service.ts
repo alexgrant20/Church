@@ -5,6 +5,7 @@ import { hasPaymentAccount } from '../../settings/payment-account-service';
 import { getSetting } from '../../settings/service';
 import { publicEventRow, publicEventRows, publicExtras, publicSchedule } from './public-repository';
 import { placesLeft, summarizeEvent, ticketPrice } from './public-view';
+import type { EventScope } from './repository';
 
 export async function listPublicBranchEvents(code: string, query: unknown) {
 	return listPublicEvents((await branchByCode(code)).id, query);
@@ -48,8 +49,8 @@ export async function getPublicEvent(id: string, now = new Date()): Promise<Even
 	return publicEventDetail(await readPublicEvent(id), now);
 }
 
-export async function readPublicEvent(id: string) {
-	const event = await publicEventRow(id);
+export async function readPublicEvent(id: string, scope?: EventScope) {
+	const event = await publicEventRow(id, scope);
 	if (!event) throw new NotFoundError();
 	const { branchId } = event;
 	const [schedule, { addOns, questions }, onlinePayment, counterInstructions] = await Promise.all([

@@ -1,0 +1,90 @@
+import {
+	counterBookingInput,
+	eventUuid,
+	recordPaymentInput,
+	type RecordPaymentInput
+} from '@grii/shared';
+import { z } from 'zod';
+import type { Tx } from '../../db/client';
+import { ConflictError, ForbiddenError, ValidationError } from '../../errors';
+import { createdDiff } from '../audit/diff';
+import { recordAudit } from '../audit/record';
+import { placeCounterBooking, prepareCounterBooking } from '../event/booking/counter-service';
+import { sendBookingEmail } from '../event/booking/guest-link';
+import { bookingBalance, type LockedBooking } from '../event/booking/payment-service';
+import type { Actor } from '../scope/actor';
+import { getAccessibleBranchIds, getCheckInBranchIds } from '../scope/scope';
+import { supersedeSnap, withAdminBooking } from './adjust-service';
+import { applyPaid } from './apply-paid';
+import { insertPayment } from './repository';
+import { takingsRows } from './takings-repository';
+
+async function recordCounter(
+	tx: Tx,
+	{ event, booking }: LockedBooking,
+	actor: Actor,
+	input: RecordPaymentInput,
+	paid: boolean
+) {
+	const fields = {
+		...input,
+		bookingId: booking.id,
+		provider: 'counter',
+		status: paid ? 'paid' : 'pending',
+		recordedByPersonId: actor.personId,
+		paidAt: paid ? new Date() : null
+	} as const;
+	const row = await insertPayment(tx, fields);
+	await recordAudit(tx, {
+		actorPersonId: actor.personId,
+		branchId: event.branchId,
+		entityId: row.id,
+		entityType: 'payment',
+		action: 'payment.recorded',
+		diff: createdDiff(fields)
+	});
+	return row;
+}
+
+export async function counterBooking(
+	actor: Actor,
+	eventId: string,
+	body: unknown,
+	now = new Date()
+) {
+	const input = counterBookingInput.parse(body);
+	eventUuid.parse(eventId);
+	const { price, branchId } = await prepareCounterBooking(actor, eventId, input, now);
+	const { payment } = input;
+	const staffScope = getAccessibleBranchIds(actor);
+	if (payment?.method === 'transfer' && staffScope !== 'all' && !staffScope.includes(branchId))
+		throw new ForbiddenError();
+	if ((payment?.amount ?? 0) !== price.total)
+		throw new ValidationError({ amount: 'error_not_amount_due' });
+	return placeCounterBooking(actor, eventId, input, price, now, async (tx, locked) => {
+		if (payment) await recordCounter(tx, locked, actor, payment, true);
+		await sendBookingEmail(tx, locked.booking, 'confirmed');
+		return { bookingId: locked.booking.id, ticketCode: locked.booking.ticketCode };
+	});
+}
+
+export function recordPayment(actor: Actor, bookingId: string, body: unknown) {
+	const input = recordPaymentInput.parse(body);
+	return withAdminBooking(actor, bookingId, async (tx, locked) => {
+		const { booking } = locked;
+		if (booking.status !== 'pending') throw new ConflictError('error_booking_expired');
+		const { due } = await bookingBalance(tx, booking);
+		if (input.amount > due) throw new ValidationError({ amount: 'error_not_amount_due' });
+		await supersedeSnap(tx, locked, actor);
+		const row = await recordCounter(tx, locked, actor, input, false);
+		const result = await applyPaid(tx, row.id);
+		return { paymentId: row.id, amountDue: due - input.amount, result };
+	});
+}
+
+export function myTakings(actor: Actor, input: unknown) {
+	const date = z.iso.date('error_invalid').parse(input);
+	const scope = getCheckInBranchIds(actor);
+	if (!scope.length) throw new ForbiddenError();
+	return takingsRows(actor.personId, scope, date);
+}

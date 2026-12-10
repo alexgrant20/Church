@@ -10,6 +10,7 @@ const settings = z.object({
 	DATABASE_URL: postgresUrl,
 	TEST_DATABASE_URL: postgresUrl.optional(),
 	API_PORT: port.default(3000),
+	PAYMENT_PROVIDER: z.enum(['midtrans', 'fake']).default('midtrans'),
 	BOOKING_PUBLIC_ORIGIN: z
 		.url({ protocol: /^https?$/ })
 		.transform((url) => new URL(url).origin)
@@ -49,10 +50,13 @@ const configSchema = settings
 		path: ['MAIL_TRANSPORT'],
 		message: 'Production requires SMTP'
 	})
-	.refine((env) => env.NODE_ENV !== 'production' || env.BOOKING_PUBLIC_ORIGIN !== undefined, {
-		path: ['BOOKING_PUBLIC_ORIGIN'],
-		message: 'Production requires a booking public origin'
-	})
+	.refine(
+		(env) => env.NODE_ENV !== 'production' || env.BOOKING_PUBLIC_ORIGIN?.startsWith('https://'),
+		{
+			path: ['BOOKING_PUBLIC_ORIGIN'],
+			message: 'Production requires an HTTPS booking public origin'
+		}
+	)
 	// Production always runs behind Caddy; without this every visitor shares one per-IP limit.
 	.transform((env) => ({
 		...env,

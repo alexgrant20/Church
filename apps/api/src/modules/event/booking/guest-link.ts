@@ -7,6 +7,7 @@ import { enqueueMail } from '../../outbox/service';
 import { bookingEmailDetails, bookingTicketLines, rotateGuestTokens } from './mail-repository';
 import { placeMoves } from './place-moves';
 import { lockEventAndBooking, type BookingRow } from './repository';
+import type { LockedBooking } from './payment-service';
 
 export type BookingEmail = 'confirmed' | 'confirm_link' | 'offer' | 'waitlisted';
 const subjects: Record<BookingEmail, string> = {
@@ -111,7 +112,13 @@ export async function confirmBooking(
 	tx: Tx,
 	bookingId: string
 ): Promise<'confirmed' | 'already' | 'gone'> {
-	const { event, booking } = await lockEventAndBooking(tx, bookingId);
+	return confirmLockedBooking(tx, await lockEventAndBooking(tx, bookingId));
+}
+
+export async function confirmLockedBooking(
+	tx: Tx,
+	{ event, booking }: LockedBooking
+): Promise<'confirmed' | 'already' | 'gone'> {
 	if (booking.status === 'confirmed') return 'already';
 	if (booking.status !== 'pending') return 'gone';
 	const confirmed = await placeMoves.confirm(tx, event, booking);

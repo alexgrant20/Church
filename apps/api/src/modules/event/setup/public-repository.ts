@@ -10,6 +10,7 @@ import {
 	eventSessions,
 	ticketTypes
 } from '../../../db/schema';
+import { branchScope, type EventScope } from './repository';
 
 const liveEvent = and(eq(events.status, 'published'), isNull(events.deletedAt));
 const liveBranch = and(eq(branches.id, events.branchId), isNull(branches.deletedAt));
@@ -70,7 +71,7 @@ export function publicEventRows(
 		.limit(limit);
 }
 
-export async function publicEventRow(id: string) {
+export async function publicEventRow(id: string, scope: EventScope = 'all') {
 	const [row] = await db
 		.select({
 			...summaryFields,
@@ -88,7 +89,7 @@ export async function publicEventRow(id: string) {
 			and(eq(eventSessions.eventId, events.id), isNull(eventSessions.deletedAt))
 		)
 		.leftJoin(attachments, liveCover)
-		.where(and(eq(events.id, id), liveEvent))
+		.where(and(eq(events.id, id), liveEvent, branchScope(scope)))
 		.groupBy(events.id);
 	return row;
 }

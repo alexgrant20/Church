@@ -30,6 +30,7 @@ export const payments = pgTable(
 		amount: bigint({ mode: 'number' }).notNull(),
 		status: paymentStatus().notNull(),
 		providerRef: text(),
+		snapToken: text(),
 		redirectUrl: text(),
 		note: text(),
 		recordedByPersonId: uuid().references(() => people.id),
@@ -39,6 +40,11 @@ export const payments = pgTable(
 	(t) => [
 		index().on(t.bookingId),
 		index().on(t.recordedByPersonId, t.paidAt),
+		uniqueIndex('payments_open_midtrans')
+			.on(t.bookingId)
+			.where(
+				sql`${t.provider} = 'midtrans' and ${t.status} = 'pending' and ${t.deletedAt} is null`
+			),
 		uniqueIndex()
 			.on(t.providerRef)
 			.where(sql`${t.providerRef} is not null and ${t.deletedAt} is null`)

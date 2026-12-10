@@ -48,13 +48,22 @@ export async function findExactPaymentAccount(tx: Tx, branchId: string | null) {
 	return row;
 }
 
-export async function findPaymentAccount(branchId: string) {
-	const [row] = await db
+export async function findPaymentAccount(branchId: string, conn: Tx | typeof db = db) {
+	const [row] = await conn
 		.select(resolvedColumns)
 		.from(paymentAccounts)
 		.where(withFallback(branchId))
 		.orderBy(sql`${paymentAccounts.branchId} nulls last`)
 		.limit(1);
+	return row;
+}
+
+export async function findPaymentAccountById(id: string, conn: Tx | typeof db = db) {
+	// A retired key may still authenticate notifications for orders created with it.
+	const [row] = await conn
+		.select(resolvedColumns)
+		.from(paymentAccounts)
+		.where(and(eq(paymentAccounts.id, id), eq(paymentAccounts.provider, 'midtrans')));
 	return row;
 }
 

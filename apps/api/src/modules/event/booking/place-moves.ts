@@ -1,4 +1,4 @@
-import { insertOnlineBooking, type NewBooking } from './insert-repository';
+import { insertBooking, type NewBooking } from './insert-repository';
 import { scheduledPlaceMoves } from './scheduled-place-moves';
 import { offerFreed } from '../waitlist/offer';
 import type { Needs } from '@grii/shared';
@@ -67,14 +67,7 @@ export const placeMoves = {
 		const updates = holdsPlaces(row.status)
 			? counterUpdates(event.id, bookingCapacity(needs), 1)
 			: [];
-		return insertOnlineBooking(
-			tx,
-			event.id,
-			event.branchId,
-			event.oneBookingPerPerson,
-			row,
-			updates
-		);
+		return insertBooking(tx, event.id, event.branchId, event.oneBookingPerPerson, row, updates);
 	},
 	async take(
 		tx: Tx,
@@ -83,7 +76,10 @@ export const placeMoves = {
 		needs: Needs,
 		status: 'pending' | 'confirmed',
 		holdUntil: Date | null,
-		offered = false
+		{
+			offered = false,
+			actorPersonId = offered ? null : booking.bookerPersonId
+		}: { offered?: boolean; actorPersonId?: string | null } = {}
 	) {
 		if (holdsPlaces(booking.status)) throw new ConflictError();
 		await changeCounters(tx, booking, needs, 1);
@@ -95,7 +91,7 @@ export const placeMoves = {
 			booking,
 			{ status, holdUntil },
 			offered ? 'offered' : status,
-			offered ? null : booking.bookerPersonId
+			actorPersonId
 		);
 	},
 	async release(

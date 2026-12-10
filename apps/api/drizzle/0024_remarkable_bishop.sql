@@ -1,0 +1,2 @@
+ALTER TABLE "payments" ADD COLUMN "snap_token" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "payments_open_midtrans" ON "payments" USING btree ("booking_id") WHERE "payments"."provider" = 'midtrans' and "payments"."status" = 'pending' and "payments"."deleted_at" is null;

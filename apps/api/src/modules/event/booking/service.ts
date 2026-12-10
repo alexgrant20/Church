@@ -1,5 +1,3 @@
-import { randomInt } from 'node:crypto';
-import postgres from 'postgres';
 import { bookingInput, eventUuid, type BookingInput } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { ConflictError, NotFoundError, TooManyRequestsError } from '../../../errors';
@@ -16,11 +14,8 @@ import type { NewBooking } from './insert-repository';
 import { fits, placeMoves } from './place-moves';
 import { prepareBooking } from './prepare';
 import { readBooking } from './repository';
+import { withTicketCode } from './ticket-code';
 import { bookingTransaction } from './transaction';
-
-const alphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const makeTicketCode = () =>
-	Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join('');
 
 type Create = Awaited<ReturnType<typeof prepareBooking>> & {
 	eventId: string;
@@ -120,20 +115,10 @@ function bookingNotice(
 	);
 }
 
-async function book(create: Create) {
-	const run = (code: string) =>
-		bookingTransaction(create.eventId, (tx, acquired) => place(tx, create, code, acquired));
-	try {
-		return await run(makeTicketCode());
-	} catch (error) {
-		const cause = error instanceof Error ? error.cause : undefined;
-		if (
-			!(cause instanceof postgres.PostgresError) ||
-			cause.constraint_name !== 'bookings_ticket_code_live'
-		)
-			throw error;
-		return run(makeTicketCode());
-	}
+function book(create: Create) {
+	return withTicketCode((code) =>
+		bookingTransaction(create.eventId, (tx, acquired) => place(tx, create, code, acquired))
+	);
 }
 
 export async function createBooking(

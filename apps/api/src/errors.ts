@@ -13,6 +13,15 @@ export class ConflictError extends Error {
 		super(code);
 	}
 }
+export class WrongEventError extends ConflictError {
+	constructor(
+		readonly eventTitle: string,
+		readonly sessionName: string
+	) {
+		super('error_wrong_event');
+	}
+}
+
 export class SpeakerBusyError extends ConflictError {
 	constructor(
 		readonly clash: {

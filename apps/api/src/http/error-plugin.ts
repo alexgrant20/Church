@@ -8,7 +8,8 @@ import {
 	SpeakerBusyError,
 	TooManyRequestsError,
 	UnauthorizedError,
-	ValidationError
+	ValidationError,
+	WrongEventError
 } from '../errors';
 
 function fieldMessages(issues: { path: PropertyKey[] | string; message: string }[]) {
@@ -49,6 +50,12 @@ export const errorPlugin = new Elysia({ name: 'errors' }).onError(
 			return status(400, { code: 'error_invalid', fields: fieldMessages(error.all) });
 		if (error instanceof SpeakerBusyError)
 			return status(409, { code: 'error_speaker_busy', clash: error.clash });
+		if (error instanceof WrongEventError)
+			return status(409, {
+				code: error.code,
+				eventTitle: error.eventTitle,
+				sessionName: error.sessionName
+			});
 		if (error instanceof ConflictError) return status(409, { code: error.code });
 		if (error instanceof UnauthorizedError) return status(401, { code: error.code });
 		if (error instanceof TooManyRequestsError) return status(429, { code: error.code });

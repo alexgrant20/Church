@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Tx } from '../../db/client';
 import { ValidationError } from '../../errors';
 import { decryptValue, encryptValue } from '../../lib/crypto';
 import { createdDiff, diffChanges } from '../audit/diff';
@@ -10,6 +11,7 @@ import {
 	deletePaymentAccount,
 	findExactPaymentAccount,
 	findPaymentAccount,
+	findPaymentAccountById,
 	insertPaymentAccount,
 	paymentAccountExists,
 	readPaymentAccounts
@@ -53,11 +55,18 @@ export function hasPaymentAccount(branchId: string) {
 	return paymentAccountExists(branchId);
 }
 
-export async function resolvePaymentAccount(branchId: string) {
-	const row = await findPaymentAccount(branchId);
+function resolvedAccount(row: Awaited<ReturnType<typeof findPaymentAccount>> | undefined) {
 	if (!row) return null;
 	const { id, isProduction, clientKey, serverKeyCipher } = row;
 	return { id, isProduction, clientKey, serverKey: decryptValue(serverKeyCipher, 'secrets') };
+}
+
+export async function resolvePaymentAccount(branchId: string, tx?: Tx) {
+	return resolvedAccount(await findPaymentAccount(branchId, tx));
+}
+
+export async function readPaymentAccountById(id: string, tx?: Tx) {
+	return resolvedAccount(await findPaymentAccountById(id, tx));
 }
 
 export async function setPaymentAccount(actor: Actor, input: unknown) {

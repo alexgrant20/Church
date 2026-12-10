@@ -50,10 +50,14 @@ export async function getSetting<K extends SettingKey>(
 	return resolveSetting(key, await readSettings(branchId, key, tx)).value;
 }
 
-export async function getSettingsByBranch<K extends SettingKey>(key: K, branchIds: string[]) {
+export async function getSettingsByBranch<K extends SettingKey>(
+	key: K,
+	branchIds: string[],
+	tx?: Tx
+) {
 	const ids = [...new Set(branchIds)];
 	if (ids.length === 0) return new Map<string, SettingValue<K>>();
-	const rows = await readSettings(ids, key);
+	const rows = await readSettings(ids, key, tx);
 	const byBranch = Map.groupBy(rows, ({ branchId }) => branchId);
 	const church = byBranch.get(null) ?? [];
 	return new Map(

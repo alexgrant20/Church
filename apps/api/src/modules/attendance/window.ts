@@ -1,4 +1,5 @@
 import { settingDefinitions } from '@grii/shared';
+import type { Tx } from '../../db/client';
 import { ConflictError } from '../../errors';
 import { getSetting, getSettingsByBranch } from '../settings/service';
 
@@ -30,12 +31,14 @@ export async function assertOpen(service: ServiceTime & { branchId: string }, no
 
 export async function openWithWindows<T extends ServiceTime & { branchId: string }>(
 	rows: T[],
-	now: Date
+	now: Date,
+	tx?: Tx
 ) {
 	const key = 'checkIn.opensMinutes';
 	const minutes = await getSettingsByBranch(
 		key,
-		rows.map(({ branchId }) => branchId)
+		rows.map(({ branchId }) => branchId),
+		tx
 	);
 	return rows
 		.map((service) => ({

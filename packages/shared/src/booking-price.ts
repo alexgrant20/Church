@@ -22,7 +22,11 @@ export function bookingTicketPrice(
 	return ticket.regularPrice ?? ticket.price;
 }
 
-export function priceBooking(event: EventDetail, input: BookingInput, now: Date) {
+export function priceBooking(
+	event: EventDetail,
+	input: Pick<BookingInput, 'sessionId' | 'people'>,
+	now: Date
+) {
 	const needs: Needs = {
 		sessionId: input.sessionId,
 		people: input.people.length,

@@ -33,7 +33,7 @@ export function checkPeople(
 		ticketTypes: Ticket[];
 		addOns: EventDetail['addOns'];
 	},
-	input: BookingInput,
+	input: Pick<BookingInput, 'sessionId' | 'people'>,
 	household: RegisterPerson[],
 	who: Booker,
 	timeZone: string
@@ -97,7 +97,10 @@ function validateAnswers(questions: Question[], answers: BookingInput['answers']
 		if (required && !seen.has(id)) fail(field + id, 'error_required');
 }
 
-export function checkAnswers(event: { questions: Question[] }, input: BookingInput) {
+export function checkAnswers(
+	event: { questions: Question[] },
+	input: Pick<BookingInput, 'people' | 'answers'>
+) {
 	validateAnswers(
 		event.questions.filter(({ perPerson }) => !perPerson),
 		input.answers,

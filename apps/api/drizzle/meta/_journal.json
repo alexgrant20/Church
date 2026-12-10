@@ -169,6 +169,20 @@
       "when": 1796896272699,
       "tag": "0023_lonely_pride",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796902306452,
+      "tag": "0024_remarkable_bishop",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796903056784,
+      "tag": "0025_lying_blue_blade",
+      "breakpoints": true
     }
   ]
 }

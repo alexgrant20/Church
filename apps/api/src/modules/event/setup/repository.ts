@@ -154,7 +154,7 @@ export async function eventHasLiveBookings(tx: Tx, id: string) {
 	return !!row;
 }
 
-export async function lockEventForBooking(tx: Tx, id: string) {
-	const [found] = await eventQuery(tx, id, 'all', true).for('update', { of: events }).execute();
+export async function lockEventForBooking(tx: Tx, id: string, scope: EventScope = 'all') {
+	const [found] = await eventQuery(tx, id, scope, true).for('update', { of: events }).execute();
 	return found;
 }

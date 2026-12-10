@@ -12,18 +12,18 @@ import {
 } from '../../../db/schema';
 import { NotFoundError } from '../../../errors';
 import type { priceBooking } from '@grii/shared';
-import { lockEvent } from '../setup/repository';
+import { branchScope, lockEvent, type EventScope } from '../setup/repository';
 
 export type BookingRow = typeof bookings.$inferSelect;
 export type Pricing = ReturnType<typeof priceBooking>;
 
-export async function lockEventAndBooking(tx: Tx, bookingId: string) {
+export async function lockEventAndBooking(tx: Tx, bookingId: string, scope: EventScope = 'all') {
 	const [ref] = await tx
 		.select({ eventId: bookings.eventId })
 		.from(bookings)
 		.where(and(eq(bookings.id, bookingId), isNull(bookings.deletedAt)));
 	if (!ref) throw new NotFoundError();
-	const event = await lockEvent(tx, ref.eventId, 'all');
+	const event = await lockEvent(tx, ref.eventId, scope);
 	if (!event) throw new NotFoundError();
 	const [booking] = await tx
 		.select()
@@ -36,12 +36,19 @@ export async function lockEventAndBooking(tx: Tx, bookingId: string) {
 	return { event, booking };
 }
 
-export async function bookingBranch(eventId: string) {
+export async function bookingBranch(eventId: string, scope: EventScope = 'all') {
 	const [row] = await db
 		.select({ branchId: branches.id, timeZone: branches.timezone })
 		.from(events)
 		.innerJoin(branches, eq(events.branchId, branches.id))
-		.where(and(eq(events.id, eventId), isNull(events.deletedAt), isNull(branches.deletedAt)));
+		.where(
+			and(
+				eq(events.id, eventId),
+				branchScope(scope),
+				isNull(events.deletedAt),
+				isNull(branches.deletedAt)
+			)
+		);
 	if (!row) throw new NotFoundError();
 	return row;
 }

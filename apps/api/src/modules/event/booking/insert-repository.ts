@@ -1,5 +1,10 @@
 import { sql, type SQL } from 'drizzle-orm';
-import type { BookingInput, BookingStatus } from '@grii/shared';
+import type {
+	BookingChannel,
+	BookingInput,
+	BookingStatus,
+	CounterBookingInput
+} from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { recordAudit } from '../../audit/record';
 import type { OutboxMessage } from '../../outbox/repository';
@@ -9,19 +14,21 @@ export type NewBooking = {
 	id: string;
 	sessionId: string;
 	personId?: string;
+	channel?: BookingChannel;
+	createdByPersonId?: string;
 	status: BookingStatus;
 	holdUntil: Date | null;
-	guest?: BookingInput['guest'];
+	guest?: BookingInput['guest'] | CounterBookingInput['guest'];
 	guestIpHash?: Buffer | null;
 	accessTokenHash?: Buffer;
 	ticketCode: string;
-	input: BookingInput;
+	input: Pick<BookingInput, 'people' | 'answers'>;
 	price: Pricing;
 	mail?: OutboxMessage;
 	audit: { created: object; moved: object };
 };
 
-function lineData(input: BookingInput, price: Pricing) {
+function lineData(input: NewBooking['input'], price: Pricing) {
 	return price.lines.map((line) => {
 		const person = input.people[line.index];
 		return {
@@ -83,11 +90,11 @@ function insertBookingRow(eventId: string, booking: NewBooking) {
 			hold_until timestamptz, lines jsonb, answers jsonb)
 	), booked as (
 		insert into bookings (id, event_id, session_id, booker_person_id, guest_name, guest_email, guest_phone,
-			guest_address, consent_at, guest_ip_hash, access_token_hash, channel, status, total, ticket_code,
+			guest_address, consent_at, guest_ip_hash, access_token_hash, channel, created_by_person_id, status, total, ticket_code,
 			hold_until, created_at, updated_at)
 		select id, ${eventId}, session_id, booker_person_id, guest_name, guest_email, guest_phone, guest_address,
-			case when guest_email is not null then statement_timestamp() else null end, decode(guest_ip_hash, 'hex'),
-			decode(access_token_hash, 'hex'), 'online', status, total, ticket_code, hold_until,
+			case when guest_email is not null and ${booking.channel !== 'counter'} then statement_timestamp() else null end, decode(guest_ip_hash, 'hex'),
+			decode(access_token_hash, 'hex'), ${booking.channel ?? 'online'}, ${booking.createdByPersonId ?? null}, status, total, ticket_code, hold_until,
 			statement_timestamp(), statement_timestamp()
 		from input returning id
 	)`;
@@ -121,7 +128,7 @@ const insertAnswers = sql`answers as (
 		cross join lateral jsonb_to_recordset(lines.answers) as answer(question_id uuid, value text)
 	)`;
 
-function bookingDetails(input: BookingInput) {
+function bookingDetails(input: NewBooking['input']) {
 	return [
 		...(input.people.some(({ addOns }) => addOns.length) ? [insertAddOns] : []),
 		...(input.answers.length || input.people.some(({ answers }) => answers.length)
@@ -130,7 +137,7 @@ function bookingDetails(input: BookingInput) {
 	];
 }
 
-export async function insertOnlineBooking(
+export async function insertBooking(
 	tx: Tx,
 	eventId: string,
 	branchId: string,
@@ -149,7 +156,12 @@ export async function insertOnlineBooking(
 		changes.push(sql`mail as (
 		insert into email_outbox (to_email, subject, body) values (${mail.toEmail}, ${mail.subject}, ${mail.body})
 	)`);
-	const ref = { actorPersonId: personId ?? null, branchId, entityId: id, entityType: 'booking' };
+	const ref = {
+		actorPersonId: booking.createdByPersonId ?? personId ?? null,
+		branchId,
+		entityId: id,
+		entityType: 'booking'
+	};
 	await recordAudit(
 		tx,
 		[

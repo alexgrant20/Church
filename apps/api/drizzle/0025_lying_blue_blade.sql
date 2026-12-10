@@ -1,0 +1,2 @@
+CREATE INDEX "event_sessions_starts_at_id_index" ON "event_sessions" USING btree ("starts_at","id") WHERE "event_sessions"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX "event_sessions_ends_at_index" ON "event_sessions" USING btree ("ends_at") WHERE "event_sessions"."deleted_at" is null;

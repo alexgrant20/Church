@@ -1,6 +1,15 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '../../../db/client';
+import { people } from '../../../db/schema';
 import type { BookingRow } from './repository';
+
+export async function getBookingCustomer(tx: Tx, id: string) {
+	const [row] = await tx
+		.select({ name: people.fullName, email: people.email })
+		.from(people)
+		.where(and(eq(people.id, id), isNull(people.deletedAt)));
+	return { name: row?.name ?? '', email: row?.email ?? '' };
+}
 
 type MailDetails = {
 	id: string;
