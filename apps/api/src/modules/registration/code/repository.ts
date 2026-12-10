@@ -5,19 +5,38 @@ import { emailCodes, ipThrottles } from '../../../db/schema';
 export type CodePurpose = (typeof emailCodes.$inferSelect)['purpose'];
 type NewCode = typeof emailCodes.$inferInsert;
 
-export async function countIpHit(tx: Tx, ipHash: string, action: 'code' | 'submit') {
-	// A window older than an hour starts again at one.
-	const [row] = await tx
+export async function countIpHits(
+	conn: Tx | typeof db,
+	hits: { ipHash: string; count: number }[],
+	action: 'code' | 'submit' | 'booking',
+	windowSeconds = 3600
+) {
+	// Each action keeps its own window length.
+	const rows = await conn
 		.insert(ipThrottles)
-		.values({ ipHash, action, count: 1, windowStartedAt: new Date() })
+		.values(
+			hits
+				.toSorted((a, b) => a.ipHash.localeCompare(b.ipHash))
+				.map((hit) => ({ ...hit, action, windowStartedAt: new Date() }))
+		)
 		.onConflictDoUpdate({
 			target: [ipThrottles.ipHash, ipThrottles.action],
 			set: {
-				count: sql`case when ${ipThrottles.windowStartedAt} < now() - interval '1 hour' then 1 else ${ipThrottles.count} + 1 end`,
-				windowStartedAt: sql`case when ${ipThrottles.windowStartedAt} < now() - interval '1 hour' then now() else ${ipThrottles.windowStartedAt} end`
+				count: sql`case when ${ipThrottles.windowStartedAt} < now() - make_interval(secs => ${windowSeconds}) then excluded.count else ${ipThrottles.count} + excluded.count end`,
+				windowStartedAt: sql`case when ${ipThrottles.windowStartedAt} < now() - make_interval(secs => ${windowSeconds}) then now() else ${ipThrottles.windowStartedAt} end`
 			}
 		})
-		.returning({ count: ipThrottles.count });
+		.returning({ count: ipThrottles.count, ipHash: ipThrottles.ipHash });
+	return rows;
+}
+
+export async function countIpHit(
+	tx: Tx,
+	ipHash: string,
+	action: 'code' | 'submit' | 'booking',
+	windowSeconds = 3600
+) {
+	const [row] = await countIpHits(tx, [{ ipHash, count: 1 }], action, windowSeconds);
 	return row.count;
 }
 
@@ -82,4 +101,8 @@ export async function consumeCode(tx: Tx, challengeHash: string, purpose: CodePu
 export async function purgeCodes(cutoff: Date) {
 	await db.delete(emailCodes).where(lt(emailCodes.createdAt, cutoff));
 	await db.delete(ipThrottles).where(lt(ipThrottles.windowStartedAt, cutoff));
+}
+
+export function countBookingHits(hits: { ipHash: string; count: number }[]) {
+	return countIpHits(db, hits, 'booking', 60);
 }

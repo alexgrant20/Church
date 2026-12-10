@@ -141,6 +141,34 @@
       "when": 1796887619941,
       "tag": "0019_huge_vargas",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796891541863,
+      "tag": "0020_mature_captain_america",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796892542863,
+      "tag": "0021_hard_garia",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796894186978,
+      "tag": "0022_clumsy_meteorite",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796896272699,
+      "tag": "0023_lonely_pride",
+      "breakpoints": true
     }
   ]
 }

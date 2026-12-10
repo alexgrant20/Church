@@ -1,0 +1,1 @@
+ALTER TABLE "bookings" ADD COLUMN "previous_access_token_hash" "bytea";

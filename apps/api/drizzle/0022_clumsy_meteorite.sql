@@ -1,0 +1,1 @@
+CREATE INDEX "bookings_event_id_created_at_id_index" ON "bookings" USING btree ("event_id","created_at","id");

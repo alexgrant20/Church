@@ -1,3 +1,4 @@
+import { bookings } from '../../../db/schema';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import { branches, eventBranches, events, eventSessions, ticketTypes } from '../../../db/schema';
@@ -47,9 +48,9 @@ export function listEventRows(
 		.limit(limit + 1);
 }
 
-function eventQuery(conn: Conn, id: string, scope: EventScope) {
+function eventQuery(conn: Conn, id: string, scope: EventScope, bookingId = false) {
 	return conn
-		.select({ row: events })
+		.select({ row: events, nextBookingId: bookingId ? sql<string>`uuidv7()` : sql<string>`null` })
 		.from(events)
 		.innerJoin(branches, eq(branches.id, events.branchId))
 		.where(
@@ -136,4 +137,24 @@ export async function eventParts(id: string, conn: Conn = db) {
 			.orderBy(ticketTypes.sort, ticketTypes.id)
 	]);
 	return { sessions, ticketTypes: tickets };
+}
+
+export async function eventHasLiveBookings(tx: Tx, id: string) {
+	const [row] = await tx
+		.select({ id: bookings.id })
+		.from(bookings)
+		.where(
+			and(
+				eq(bookings.eventId, id),
+				isNull(bookings.deletedAt),
+				inArray(bookings.status, ['pending', 'confirmed', 'waitlisted'])
+			)
+		)
+		.limit(1);
+	return !!row;
+}
+
+export async function lockEventForBooking(tx: Tx, id: string) {
+	const [found] = await eventQuery(tx, id, 'all', true).for('update', { of: events }).execute();
+	return found;
 }

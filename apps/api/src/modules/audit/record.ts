@@ -1,3 +1,4 @@
+import { sql, type SQL } from 'drizzle-orm';
 import type { Tx } from '../../db/client';
 import { auditLogs } from '../../db/schema/audit';
 import { auditableEntries } from './diff';
@@ -19,8 +20,17 @@ function auditValues(entry: AuditEntry) {
 	return { ...entry, diff: Object.fromEntries(fields) };
 }
 
-export async function recordAudit(tx: Tx, entries: AuditEntry | AuditEntry[]): Promise<void> {
-	await tx
+export async function recordAudit(
+	tx: Tx,
+	entries: AuditEntry | AuditEntry[],
+	changes: SQL[] = []
+): Promise<void> {
+	const audit = tx
 		.insert(auditLogs)
 		.values((Array.isArray(entries) ? entries : [entries]).map(auditValues));
+	if (!changes.length) {
+		await audit;
+		return;
+	}
+	await tx.execute(sql`with ${sql.join(changes, sql`, `)}, audit as (${audit.getSQL()}) select 1`);
 }

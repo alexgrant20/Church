@@ -45,22 +45,35 @@ export async function listPublicEvents(branchId: string, query: unknown, now = n
 }
 
 export async function getPublicEvent(id: string, now = new Date()): Promise<EventDetail> {
+	return publicEventDetail(await readPublicEvent(id), now);
+}
+
+export async function readPublicEvent(id: string) {
 	const event = await publicEventRow(id);
 	if (!event) throw new NotFoundError();
-	const {
-		branchId,
-		description,
-		maxPeoplePerBooking,
-		oneBookingPerPerson,
-		namesRequired,
-		askAddress
-	} = event;
+	const { branchId } = event;
 	const [schedule, { addOns, questions }, onlinePayment, counterInstructions] = await Promise.all([
 		publicSchedule([id]),
 		publicExtras(id),
 		event.currency === 'IDR' && hasPaymentAccount(branchId),
 		getSetting('payments.counterInstructions', branchId)
 	]);
+	return { event, schedule, addOns, questions, onlinePayment, counterInstructions };
+}
+
+export function publicEventDetail(
+	{
+		event,
+		schedule,
+		addOns,
+		questions,
+		onlinePayment,
+		counterInstructions
+	}: Awaited<ReturnType<typeof readPublicEvent>>,
+	now: Date
+): EventDetail {
+	const { description, maxPeoplePerBooking, oneBookingPerPerson, namesRequired, askAddress } =
+		event;
 	return {
 		...summarizeEvent(event, schedule, now),
 		description,
@@ -86,6 +99,9 @@ export async function getPublicEvent(id: string, now = new Date()): Promise<Even
 			id: ticket.id,
 			name: ticket.name,
 			price: ticketPrice(ticket, now),
+			regularPrice: ticket.price,
+			earlyPrice: ticket.earlyPrice,
+			earlyUntil: ticket.earlyUntil?.toISOString() ?? null,
 			minAge: ticket.minAge,
 			maxAge: ticket.maxAge,
 			placesLeft: placesLeft(ticket.quota, ticket.heldCount)

@@ -1,5 +1,5 @@
 import { alias } from 'drizzle-orm/pg-core';
-import { and, eq, isNotNull, isNull, lt, lte } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, lt, lte } from 'drizzle-orm';
 import { db, inTransaction, type Tx } from '../../db/client';
 import {
 	accounts,
@@ -36,9 +36,11 @@ export async function findAccount(tx: Tx, identity: { email: string } | { person
 }
 
 // One row per live role (or one row with null role fields for a member without roles).
-export function findActorRows(personId: string, tx?: Tx) {
-	return (tx ?? db)
+export function findActorBySession(id: string, now: Date) {
+	return db
 		.select({
+			personId: accounts.personId,
+			expiresAt: sessions.expiresAt,
 			fullName: people.fullName,
 			homeBranchCode: homeBranch.code,
 			homeBranchName: homeBranch.name,
@@ -52,9 +54,11 @@ export function findActorRows(personId: string, tx?: Tx) {
 		.innerJoin(homeBranch, eq(homeBranch.id, people.homeBranchId))
 		.leftJoin(roleAssignments, liveRole)
 		.leftJoin(branches, and(assignedBranch, isNull(branches.deletedAt)))
+		.innerJoin(sessions, eq(sessions.personId, accounts.personId))
 		.where(
 			and(
-				eq(accounts.personId, personId),
+				eq(sessions.id, id),
+				gt(sessions.expiresAt, now),
 				eq(accounts.status, 'active'),
 				isNotNull(accounts.passwordHash)
 			)

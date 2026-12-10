@@ -10,6 +10,11 @@ const settings = z.object({
 	DATABASE_URL: postgresUrl,
 	TEST_DATABASE_URL: postgresUrl.optional(),
 	API_PORT: port.default(3000),
+	BOOKING_PUBLIC_ORIGIN: z
+		.url({ protocol: /^https?$/ })
+		.transform((url) => new URL(url).origin)
+		.optional(),
+	DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(20),
 	UPLOAD_DIR: z.string().min(1).default('./uploads'),
 	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 	HMAC_KEY: z.base64().refine((key) => Buffer.from(key, 'base64').length >= 32, {
@@ -44,8 +49,16 @@ const configSchema = settings
 		path: ['MAIL_TRANSPORT'],
 		message: 'Production requires SMTP'
 	})
+	.refine((env) => env.NODE_ENV !== 'production' || env.BOOKING_PUBLIC_ORIGIN !== undefined, {
+		path: ['BOOKING_PUBLIC_ORIGIN'],
+		message: 'Production requires a booking public origin'
+	})
 	// Production always runs behind Caddy; without this every visitor shares one per-IP limit.
-	.transform((env) => ({ ...env, TRUST_PROXY: env.TRUST_PROXY ?? env.NODE_ENV === 'production' }))
+	.transform((env) => ({
+		...env,
+		TRUST_PROXY: env.TRUST_PROXY ?? env.NODE_ENV === 'production',
+		BOOKING_PUBLIC_ORIGIN: env.BOOKING_PUBLIC_ORIGIN ?? 'http://localhost:5173'
+	}))
 	.readonly();
 
 export function parseConfig(env: Record<string, string | undefined>) {

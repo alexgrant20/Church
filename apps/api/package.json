@@ -8,7 +8,8 @@
 		"test": "bun test",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "bun --env-file=../../.env scripts/migrate.ts",
-		"db:seed": "bun --env-file=../../.env scripts/seed.ts"
+		"db:seed": "bun --env-file=../../.env scripts/seed.ts",
+		"load:bookings": "bun scripts/load-test-bookings.ts"
 	},
 	"dependencies": {
 		"@grii/shared": "workspace:*",

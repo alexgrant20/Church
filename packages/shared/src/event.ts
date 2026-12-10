@@ -89,6 +89,9 @@ export type EventDetail = EventSummary & {
 		id: string;
 		name: string;
 		price: number;
+		regularPrice?: number;
+		earlyPrice?: number | null;
+		earlyUntil?: string | null;
 		minAge: number | null;
 		maxAge: number | null;
 		placesLeft: number | null;

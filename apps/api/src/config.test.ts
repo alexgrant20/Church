@@ -46,6 +46,7 @@ test('production requires SMTP', () => {
 const smtp = {
 	...env,
 	NODE_ENV: 'production',
+	BOOKING_PUBLIC_ORIGIN: 'https://bookings.example.org',
 	MAIL_TRANSPORT: 'smtp',
 	SMTP_HOST: 'smtp.example.org',
 	SMTP_PORT: '587',
@@ -53,6 +54,12 @@ const smtp = {
 	SMTP_PASSWORD: 'test-password',
 	MAIL_FROM: 'staff@example.org'
 };
+
+test('production requires an explicit booking public origin', () => {
+	expect(() => parseConfig({ ...smtp, BOOKING_PUBLIC_ORIGIN: undefined })).toThrow(
+		/BOOKING_PUBLIC_ORIGIN/
+	);
+});
 
 test('accepts complete production mail settings', () => {
 	expect(parseConfig(smtp)).toMatchObject({ MAIL_TRANSPORT: 'smtp', SMTP_PORT: 587 });
@@ -67,6 +74,7 @@ test.each(['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'])
 
 test('production trusts the proxy unless told otherwise; development does not', () => {
 	const smtp = {
+		BOOKING_PUBLIC_ORIGIN: 'https://bookings.example.org',
 		MAIL_TRANSPORT: 'smtp',
 		SMTP_HOST: 'smtp.example.test',
 		SMTP_PORT: '587',

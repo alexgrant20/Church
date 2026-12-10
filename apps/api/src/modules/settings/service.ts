@@ -1,3 +1,4 @@
+import type { Tx } from '../../db/client';
 import {
 	settingDefinitions,
 	settingKey,
@@ -43,9 +44,10 @@ function resolveSetting<K extends SettingKey>(key: K, rows: SettingRow[]): Resol
 
 export async function getSetting<K extends SettingKey>(
 	key: K,
-	branchId: string
+	branchId: string,
+	tx?: Tx
 ): Promise<SettingValue<K>> {
-	return resolveSetting(key, await readSettings(branchId, key)).value;
+	return resolveSetting(key, await readSettings(branchId, key, tx)).value;
 }
 
 export async function getSettingsByBranch<K extends SettingKey>(key: K, branchIds: string[]) {

@@ -1,6 +1,7 @@
+import { offerForEvent } from '../waitlist/job';
 import { eventInput, eventPageQuery, eventPatch } from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
-import { NotFoundError, ValidationError } from '../../../errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../../errors';
 import { createdDiff, diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
 import type { Actor } from '../../scope/actor';
@@ -13,6 +14,7 @@ import {
 import { getSetting } from '../../settings/service';
 import { eventExtras } from './parts-repository';
 import {
+	eventHasLiveBookings,
 	eventParts,
 	eventShares,
 	findEvent,
@@ -103,9 +105,9 @@ export async function createEvent(actor: Actor, input: unknown): Promise<{ id: s
 	});
 }
 
-export function updateEvent(actor: Actor, id: string, input: unknown) {
+export async function updateEvent(actor: Actor, id: string, input: unknown) {
 	const { alsoBranchIds, bookingOpensAt, bookingClosesAt, ...patch } = eventPatch.parse(input);
-	return inTransaction(async (tx) => {
+	const quotaChanged = await inTransaction(async (tx) => {
 		const before = await lockWritableEvent(tx, actor, id);
 		const fields = {
 			...patch,
@@ -113,16 +115,20 @@ export function updateEvent(actor: Actor, id: string, input: unknown) {
 			...(bookingClosesAt && { bookingClosesAt: new Date(bookingClosesAt) })
 		};
 		const next = { ...before, ...fields };
+		if (fields.quota != null && fields.quota < before.heldCount)
+			throw new ValidationError({ quota: 'error_below_held' });
 		if (next.bookingOpensAt >= next.bookingClosesAt)
 			throw new ValidationError({ bookingClosesAt: 'error_invalid' });
 		if (before.status === 'published' && bookingClosesAt) await validatePublish(tx, next);
 		const shares = alsoBranchIds && (await updateShares(tx, before, alsoBranchIds));
 		const diff = { ...diffChanges(before, fields), ...shares };
-		if (!Object.keys(diff).length) return { id };
+		if (!Object.keys(diff).length) return false;
 		await saveEvent(tx, before, { title: next.title, ...fields });
 		await auditEvent(tx, actor, before, 'updated', diff);
-		return { id };
+		return 'quota' in diff;
 	});
+	if (quotaChanged) await offerForEvent(id);
+	return { id };
 }
 
 async function updateShares(tx: Tx, row: EventRow, ids: string[]) {
@@ -135,6 +141,7 @@ async function updateShares(tx: Tx, row: EventRow, ids: string[]) {
 export function removeEvent(actor: Actor, id: string) {
 	return inTransaction(async (tx) => {
 		const row = await lockWritableEvent(tx, actor, id);
+		if (await eventHasLiveBookings(tx, id)) throw new ConflictError('error_event_has_bookings');
 		const fields = { deletedAt: new Date() };
 		await saveEvent(tx, row, fields);
 		await auditEvent(tx, actor, row, 'removed', diffChanges(row, fields));
@@ -155,6 +162,8 @@ function setStatus(actor: Actor, id: string, status: EventRow['status']) {
 		const row = await lockWritableEvent(tx, actor, id);
 		if (row.status !== status) {
 			if (status === 'published') await validatePublish(tx, row);
+			else if (await eventHasLiveBookings(tx, id))
+				throw new ConflictError('error_event_has_bookings');
 			await saveEvent(tx, row, { status });
 			await auditEvent(
 				tx,

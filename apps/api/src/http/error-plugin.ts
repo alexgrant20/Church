@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia';
 import { ZodError } from 'zod';
 import {
+	BusyError,
 	ConflictError,
 	ForbiddenError,
 	NotFoundError,
@@ -31,8 +32,9 @@ function logUnexpectedError(error: unknown) {
 export const errorPlugin = new Elysia({ name: 'errors' }).onError(
 	{ as: 'global' },
 	({ code, error, status }) => {
-		if (error instanceof NotFoundError || code === 'NOT_FOUND')
-			return status(404, { code: 'error_not_found' });
+		if (error instanceof NotFoundError) return status(404, { code: error.code });
+		if (error instanceof BusyError) return status(503, { code: error.code });
+		if (code === 'NOT_FOUND') return status(404, { code: 'error_not_found' });
 		if (error instanceof ForbiddenError)
 			return status(403, {
 				code: 'error_forbidden',
@@ -49,8 +51,7 @@ export const errorPlugin = new Elysia({ name: 'errors' }).onError(
 			return status(409, { code: 'error_speaker_busy', clash: error.clash });
 		if (error instanceof ConflictError) return status(409, { code: error.code });
 		if (error instanceof UnauthorizedError) return status(401, { code: error.code });
-		if (error instanceof TooManyRequestsError)
-			return status(429, { code: 'error_try_again_later' });
+		if (error instanceof TooManyRequestsError) return status(429, { code: error.code });
 
 		logUnexpectedError(error);
 		return status(500, { code: 'error_unexpected' });

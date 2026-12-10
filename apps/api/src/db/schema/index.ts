@@ -14,3 +14,5 @@ export * from './setting';
 export * from './attendance';
 export * from './event';
 export * from './event-parts';
+export * from './booking';
+export * from './payment';

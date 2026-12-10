@@ -16,13 +16,14 @@ const columns = {
 
 export function readSettings(
 	branchId: string | string[] | null,
-	key?: SettingKey
+	key?: SettingKey,
+	tx?: Tx
 ): Promise<SettingRow[]> {
 	const church = isNull(settings.branchId);
 	const branch = Array.isArray(branchId)
 		? inArray(settings.branchId, branchId)
 		: eq(settings.branchId, branchId ?? '');
-	return db
+	return (tx ?? db)
 		.select(columns)
 		.from(settings)
 		.where(

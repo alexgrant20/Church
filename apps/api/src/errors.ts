@@ -1,4 +1,8 @@
-export class NotFoundError extends Error {}
+export class NotFoundError extends Error {
+	constructor(readonly code = 'error_not_found') {
+		super(code);
+	}
+}
 export class ForbiddenError extends Error {
 	constructor(readonly fields?: Record<string, string>) {
 		super();
@@ -23,7 +27,14 @@ export class SpeakerBusyError extends ConflictError {
 	}
 }
 
-export class TooManyRequestsError extends Error {}
+export class TooManyRequestsError extends Error {
+	constructor(readonly code = 'error_try_again_later') {
+		super(code);
+	}
+}
+export class BusyError extends Error {
+	readonly code = 'error_busy';
+}
 
 export class ValidationError extends Error {
 	constructor(readonly fields: Record<string, string>) {

@@ -1,3 +1,8 @@
+import {
+	bookingRoutes,
+	guestBookingRoutes,
+	staffBookingRoutes
+} from './modules/event/booking/routes';
 import { Elysia } from 'elysia';
 import { errorPlugin } from './http/error-plugin';
 import { announcementRoutes } from './modules/announcement/routes';
@@ -39,6 +44,9 @@ export function createApp() {
 		.use(announcementRoutes)
 		.use(bulletinRoutes)
 		.use(eventRoutes)
+		.use(bookingRoutes)
+		.use(staffBookingRoutes)
+		.use(guestBookingRoutes)
 		.use(eventPartsRoutes)
 		.use(publicEventRoutes)
 		.use(photoRoutes)

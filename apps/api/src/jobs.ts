@@ -1,3 +1,4 @@
+import { checkCounters, runHoldsAndOffers } from './modules/event/waitlist/job';
 import { purgeAuthData } from './modules/auth/repository';
 import { purgeSentMail } from './modules/outbox/repository';
 import { deliverDue } from './modules/outbox/service';
@@ -24,6 +25,27 @@ async function purge() {
 	}
 }
 
+let bookingTickRunning = false;
+async function bookingTick() {
+	if (bookingTickRunning) return;
+	bookingTickRunning = true;
+	try {
+		await runHoldsAndOffers(new Date());
+	} catch (error) {
+		console.error('Booking hold expiry failed', error);
+	} finally {
+		bookingTickRunning = false;
+	}
+}
+
+async function reconcileBookings() {
+	try {
+		await checkCounters();
+	} catch (error) {
+		console.error('Booking counter check failed', error);
+	}
+}
+
 async function deliver() {
 	try {
 		await deliverDue(new Date());
@@ -35,5 +57,7 @@ async function deliver() {
 export async function startJobs() {
 	await purge();
 	setInterval(deliver, minute).unref();
+	setInterval(bookingTick, minute).unref();
+	setInterval(reconcileBookings, day).unref();
 	return setInterval(purge, day).unref();
 }

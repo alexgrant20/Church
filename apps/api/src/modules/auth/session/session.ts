@@ -1,6 +1,6 @@
 import { inTransaction, type Tx } from '../../../db/client';
 import { newToken, tokenHash } from '../identifier';
-import { findActorRows } from '../repository';
+import { findActorBySession } from '../repository';
 import {
 	deletePersonSessions,
 	deleteSession,
@@ -39,13 +39,16 @@ export async function readSession(token: string) {
 }
 
 export async function sessionActor(token: string) {
-	const session = await readSession(token);
-	if (!session) return null;
-	const rows = await findActorRows(session.personId);
+	const now = new Date();
+	const rows = await findActorBySession(tokenHash(token), now);
 	if (!rows.length) return null;
+	const session =
+		rows[0].expiresAt <= new Date(+now + 11 * hour) ? await readSession(token) : { renewed: false };
+	if (!session) return null;
+
 	return {
 		actor: {
-			personId: session.personId,
+			personId: rows[0].personId,
 			fullName: rows[0].fullName,
 			homeBranchCode: rows[0].homeBranchCode,
 			homeBranchName: rows[0].homeBranchName,

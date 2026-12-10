@@ -1,3 +1,4 @@
+import { offerForEvent } from '../waitlist/job';
 import { eventPartOrder } from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
 import { NotFoundError, ValidationError } from '../../../errors';
@@ -76,17 +77,27 @@ export function addPart(actor: Actor, eventId: string, kind: PartKind, input: un
 	});
 }
 
-export function updatePart(actor: Actor, kind: PartKind, id: string, input: unknown) {
-	return inTransaction(async (tx) => {
+export async function updatePart(actor: Actor, kind: PartKind, id: string, input: unknown) {
+	const eventToOffer = await inTransaction(async (tx) => {
 		const { event, part } = await writablePart(tx, actor, kind, id);
 		const fields = partFields(kind, input, part);
+		if ('heldCount' in part) {
+			if ('capacity' in fields && fields.capacity != null && fields.capacity < part.heldCount)
+				throw new ValidationError({ capacity: 'error_below_held' });
+			if ('quota' in fields && fields.quota != null && fields.quota < part.heldCount)
+				throw new ValidationError({ quota: 'error_below_held' });
+			if ('stock' in fields && fields.stock != null && fields.stock < part.heldCount)
+				throw new ValidationError({ stock: 'error_below_held' });
+		}
 		const diff = diffChanges(part, fields);
-		if (!Object.keys(diff).length) return { id };
+		if (!Object.keys(diff).length) return null;
 		await savePart(tx, kind, event, id, fields);
 		await validateSchedule(tx, event, kind);
 		await recordAudit(tx, auditPart(actor, event, kind, id, 'updated', diff));
-		return { id };
+		return ['capacity', 'quota', 'stock'].some((key) => key in diff) ? event.id : null;
 	});
+	if (eventToOffer) await offerForEvent(eventToOffer);
+	return { id };
 }
 
 export function removePart(actor: Actor, kind: PartKind, id: string) {
