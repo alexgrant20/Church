@@ -1,4 +1,4 @@
-import { ageOn, isBaby, maskIdentity, personParams } from '@grii/shared';
+import { ageOn, isBaby, personParams } from '@grii/shared';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
 import { NotFoundError } from '../../errors';
@@ -18,21 +18,15 @@ export async function loadMyHousehold(actor: Actor, tx?: Tx) {
 	const editor = { personId: self.id, birthDate: self.birthDate, householdId: self.householdId };
 	const people = rows.map((row) => ({
 		...row,
-		identityNumber: undefined,
 		timezone: undefined,
-		identityMasked: masked(row),
 		missingIdentity: missingIdentity(row, today),
 		canEdit: canEditPerson(editor, row, today)
 	}));
 	return { self, today, people, stored: rows };
 }
 
-function missingIdentity(row: Pick<Member, 'identityNumber' | 'birthDate'>, today: string) {
-	return !row.identityNumber && !isBaby(row.birthDate, today);
-}
-
-function masked({ identityType, identityNumber }: Pick<Member, 'identityType' | 'identityNumber'>) {
-	return identityType && identityNumber ? maskIdentity(identityType, identityNumber) : null;
+function missingIdentity(row: Pick<Member, 'identityMasked' | 'birthDate'>, today: string) {
+	return !row.identityMasked && !isBaby(row.birthDate, today);
 }
 
 // Adding a person sends the reply to the adult's own email.
@@ -71,10 +65,9 @@ export async function getMyHousehold(actor: Actor, query: unknown = {}) {
 			photoUrl: photoUrl(editor.personId)
 		},
 		canAdd: canAddPeople(editor, today),
-		people: page.map(({ householdId, identityType, identityNumber, ...person }) => ({
+		people: page.map(({ householdId, ...person }) => ({
 			...person,
-			identityMasked: masked({ identityType, identityNumber }),
-			missingIdentity: missingIdentity({ identityNumber, birthDate: person.birthDate }, today),
+			missingIdentity: missingIdentity(person, today),
 			canEdit: canEditPerson(
 				editor,
 				{ id: person.id, birthDate: person.birthDate, householdId },

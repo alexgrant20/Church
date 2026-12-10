@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { maskIdentity } from '@grii/shared';
 	import type { PageProps } from './$types';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import HistoryList from '$lib/components/HistoryList.svelte';
@@ -16,7 +15,6 @@
 	let { params }: PageProps = $props();
 	type Row = { label: () => string; value: string | null; mono?: boolean; numeric?: boolean };
 	function sections(person: PersonDetail): { label: () => string; rows: Row[] }[] {
-		const { identityType, identityNumber } = person;
 		return [
 			{
 				label: m.personal_details,
@@ -31,8 +29,7 @@
 					},
 					{
 						label: m.identity_number,
-						value:
-							identityType && identityNumber ? maskIdentity(identityType, identityNumber) : null,
+						value: person.identityMasked,
 						mono: true
 					}
 				]

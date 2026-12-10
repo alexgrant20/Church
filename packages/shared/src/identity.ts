@@ -6,11 +6,15 @@ export function jakartaToday(now = new Date()) {
 	return jakartaDate.format(now);
 }
 
+export function normalizeIdentity(value: string) {
+	return value.replace(/\s+/g, '').toUpperCase();
+}
+
 export const identityFields = {
 	identityType: z.enum(['nik', 'passport'], 'error_invalid').nullish(),
 	identityNumber: z
 		.string('error_invalid')
-		.transform((value) => value.replace(/\s+/g, '').toUpperCase() || null)
+		.transform((value) => normalizeIdentity(value) || null)
 		.nullish()
 };
 
@@ -49,7 +53,6 @@ export function refineIdentity(
 	}
 }
 
-export function maskIdentity(type: 'nik' | 'passport', number: string) {
-	const keep = type === 'nik' ? 4 : 2;
-	return number.slice(0, keep) + '•'.repeat(number.length - keep * 2) + number.slice(-keep);
+export function maskIdentity(_type: 'nik' | 'passport', number: string) {
+	return '•'.repeat(Math.max(0, number.length - 4)) + number.slice(-4);
 }

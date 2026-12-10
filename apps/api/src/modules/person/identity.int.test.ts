@@ -126,7 +126,7 @@ test('an identity change shows in history without its value', async () => {
 		updatedAt: person.updatedAt
 	});
 	expect(saved.status).toBe(200);
-	expect((await saved.json()).identityNumber).toBe('A1234567');
+	expect(await saved.json()).toMatchObject({ identityMasked: '••••4567' });
 	const history = await (await request('GET', path + '/history', cookie)).json();
 	expect(history.items[0].diff).toEqual({ identityNumber: { changed: true } });
 	expect(JSON.stringify(history)).not.toContain('A1234567');

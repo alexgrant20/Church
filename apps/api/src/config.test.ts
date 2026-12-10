@@ -3,8 +3,20 @@ import { parseConfig } from './config';
 
 const env = {
 	DATABASE_URL: 'postgres://localhost/churchapp_dev',
-	HMAC_KEY: Buffer.alloc(32).toString('base64')
+	HMAC_KEY: Buffer.alloc(32).toString('base64'),
+	IDENTITY_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+	IDENTITY_HASH_KEY: Buffer.alloc(32, 2).toString('base64'),
+	SECRETS_ENCRYPTION_KEY: Buffer.alloc(32, 3).toString('base64')
 };
+
+test.each(['IDENTITY_ENCRYPTION_KEY', 'IDENTITY_HASH_KEY', 'SECRETS_ENCRYPTION_KEY'])(
+	'%s requires exactly 32 base64-encoded bytes',
+	(field) => {
+		for (const value of [undefined, Buffer.alloc(16).toString('base64'), '!'.repeat(44)]) {
+			expect(() => parseConfig({ ...env, [field]: value })).toThrow(new RegExp(field));
+		}
+	}
+);
 
 test('development defaults to port 3000, five login attempts, per-IP limits and log mail', () => {
 	const config = parseConfig(env);

@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { db } from '../../db/client';
-import { loginRequests, registrations } from '../../db/schema';
+import { loginRequests } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { findPerson } from '../person/repository';
 import { request, seedHousehold } from '../person/test-fixtures';
-import { registrant } from '../registration/test-fixtures';
+import { registrant, submitFamily } from '../registration/test-fixtures';
 import type { Actor } from './actor';
 import { signInPastor } from './pastor-test-fixtures';
 
@@ -29,17 +29,10 @@ async function expectEmptyPage(path: string, cookie: string) {
 }
 
 test('a pastor cannot view or decide a serving branch registration', async () => {
-	const { serving, cookie } = await signInPastor();
-	const [row] = await db
-		.insert(registrations)
-		.values({
-			branchId: serving.id,
-			kind: 'household',
-			payload: { people: [registrant({ email: 'family@example.com' })] },
-			contactEmail: 'family@example.com'
-		})
-		.returning({ id: registrations.id });
-	const path = 'registrations/' + row.id;
+	const { serving, pastor, cookie } = await signInPastor();
+	const actor: Actor = { personId: pastor.id, roles: [{ role: 'superadmin', branchId: null }] };
+	const { id } = await submitFamily(actor, serving.id, [registrant()]);
+	const path = 'registrations/' + id;
 	await expectEmptyPage('registrations', cookie);
 	for (const response of [
 		await request('GET', path, cookie),

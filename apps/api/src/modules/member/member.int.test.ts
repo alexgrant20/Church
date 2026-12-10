@@ -20,7 +20,7 @@ test('a member sees their household with what they may edit', async () => {
 		false
 	]);
 	expect(byName.Toddler.missingIdentity).toBe(true);
-	expect(byName.Parent.identityMasked).toMatch(/^3174•+\d{4}$/);
+	expect(byName.Parent.identityMasked).toMatch(/^•{12}\d{4}$/);
 	expect(byName.Parent.memberId).toMatch(/^GRII-/);
 	const teen = await getMyHousehold(as('Teen'));
 	expect(teen.people.filter((p) => p.canEdit).map((p) => p.fullName)).toEqual(['Teen']);
@@ -60,6 +60,7 @@ test('a person outside the household is not found', async () => {
 	const other = await seedHousehold(branchId);
 	await expect(getMyPerson(as('Parent'), other.people[0].id)).rejects.toBeInstanceOf(NotFoundError);
 	const child = await getMyPerson(as('Parent'), byName.Child.id);
-	expect(child).toMatchObject({ fullName: 'Child', canEdit: true, identityNumber: undefined });
+	expect(child).toMatchObject({ fullName: 'Child', canEdit: true });
+	expect(child).not.toHaveProperty('identityNumber');
 	expect(child.identityMasked).toMatch(/•/);
 });

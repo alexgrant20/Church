@@ -19,9 +19,15 @@ export function auditableEntries(fields: object): [string, unknown][] {
 	);
 }
 
-const identityKeys = ['identityType', 'identityNumber'];
+const identityKeys = [
+	'identityType',
+	'identityNumber',
+	'identityCipher',
+	'identityHash',
+	'identityMasked'
+];
 
-// Identity numbers are plain text in phase 1, so audit rows record only that they changed.
+// Identity material is restricted to the register, so audit rows record only that it changed.
 function redactIdentity<T>(diff: Record<string, T>): Record<string, T | { changed: true }> {
 	if (!identityKeys.some((key) => key in diff)) return diff;
 	const rest = Object.fromEntries(

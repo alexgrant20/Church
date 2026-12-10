@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import { auditLogs, registrations } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
@@ -25,13 +25,33 @@ test('a submission stores the verified email for the registrant', async () => {
 		status: 'pending',
 		contactEmail: 'cesil@gmail.com'
 	});
-	const payload = row.payload as { people: { email: string | null; isRegistrant: boolean }[] };
-	expect(payload.people.find((p) => p.isRegistrant)!.email).toBe('cesil@gmail.com');
+	expect(row.payload.people.find((p) => p.isRegistrant)!.email).toBe('cesil@gmail.com');
 	const logs = await db
 		.select()
 		.from(auditLogs)
 		.where(eq(auditLogs.action, 'registration.submitted'));
 	expect(logs).toMatchObject([{ entityId: id, actorPersonId: null, diff: {} }]);
+});
+
+test('the raw registration payload contains a seal and no full identity number', async () => {
+	const { actor, branchId } = await signIn();
+	const token = await linkToken(actor, branchId);
+	const challenge = await verifiedChallenge('sealed@example.test');
+	const person = registrant({ identityNumber: '3174 0101 0101 0001' });
+	const { id } = await submitRegistration(token, challenge, { people: [person] }, '10.9.0.7');
+	const [row] = await db.execute<{ raw: string }>(
+		sql`select payload::text as raw from registrations where id = ${id}`
+	);
+	expect(row.raw).not.toContain('3174010101010001');
+	expect(row.raw).not.toContain('3174 0101 0101 0001');
+	expect(JSON.parse(row.raw).people[0]).toMatchObject({
+		identity: {
+			type: 'nik',
+			cipher: expect.stringMatching(/^[a-z0-9+/]+=*$/i),
+			hash: expect.stringMatching(/^[a-f0-9]{64}$/),
+			masked: '••••••••••••0001'
+		}
+	});
 });
 
 test('a challenge for another purpose cannot submit', async () => {

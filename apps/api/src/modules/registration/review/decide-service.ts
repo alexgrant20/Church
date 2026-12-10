@@ -1,4 +1,9 @@
-import { approveInput, declineInput, personParams } from '@grii/shared';
+import {
+	approveInput,
+	declineInput,
+	personParams,
+	type StoredRegistrationPerson
+} from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
 import { ensureAccount, inviteToSetPassword } from '../../account/service';
@@ -40,6 +45,18 @@ async function targetHousehold(tx: Tx, actor: Actor, branchId: string, household
 	return householdId;
 }
 
+function fieldsForApproval({ identity, ...fields }: StoredRegistrationPerson, emailTaken: boolean) {
+	return {
+		...fields,
+		isRegistrant: undefined,
+		email: emailTaken ? null : fields.email,
+		identityType: identity?.type ?? null,
+		identityCipher: identity ? Buffer.from(identity.cipher, 'base64') : null,
+		identityHash: identity ? Buffer.from(identity.hash, 'hex') : null,
+		identityMasked: identity?.masked ?? null
+	};
+}
+
 export async function approveRegistration(actor: Actor, id: string, input: unknown) {
 	const { householdId: seen } = approveInput.parse(input);
 	return inTransaction(async (tx) => {
@@ -55,12 +72,8 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 		const householdId = await targetHousehold(tx, actor, branchId, matched);
 		const members = people
 			.filter(({ match }) => !match)
-			.map(({ submitted, emailTaken }) => ({
-				...submitted,
-				isRegistrant: undefined,
-				email: emailTaken ? null : submitted.email
-			}));
-		const added = await addMembers(tx, actor, householdId, branchId, members);
+			.map(({ submitted, emailTaken }) => fieldsForApproval(submitted, emailTaken));
+		const added = members.length ? await addMembers(tx, actor, householdId, branchId, members) : [];
 		await ensureAccount(tx, actor.personId, added);
 		await markDecided(tx, id, {
 			status: 'approved',

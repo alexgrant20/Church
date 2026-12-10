@@ -1,4 +1,4 @@
-import { householdInput, personInput, personParams, type PersonInput } from '@grii/shared';
+import { householdInput, personInput, personParams } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
 import { createdDiff } from '../../audit/diff';
@@ -8,6 +8,7 @@ import type { Actor } from '../../scope/actor';
 import { assertBranchInScope } from '../../scope/scope';
 import { insertHousehold, lockHousehold } from './household-repository';
 import { insertPeople, inTransaction } from '../repository';
+import { sealPersonFields, type StoredPersonFields } from '../identity';
 
 export { removeHousehold } from './removal-service';
 // Approvals lock a household before adding to it, so they serialize with removals.
@@ -18,7 +19,7 @@ export async function addMembers(
 	actor: Actor,
 	householdId: string,
 	branchId: string,
-	members: PersonInput[]
+	members: StoredPersonFields[]
 ) {
 	await assertCitiesExist(tx, members);
 	const people = await insertPeople(tx, actor, branchId, householdId, members);
@@ -57,7 +58,7 @@ export async function createHousehold(actor: Actor, input: unknown) {
 		const household = await startHousehold(tx, actor, branchId);
 		return {
 			id: household.id,
-			people: await addMembers(tx, actor, household.id, branchId, people)
+			people: await addMembers(tx, actor, household.id, branchId, people.map(sealPersonFields))
 		};
 	});
 }
@@ -68,7 +69,9 @@ export async function addPerson(actor: Actor, householdId: string, input: unknow
 	return inTransaction(async (tx) => {
 		const household = await lockHousehold(tx, actor, { householdId });
 		if (!household) throw new NotFoundError();
-		const [person] = await addMembers(tx, actor, householdId, household.branchId, [member]);
+		const [person] = await addMembers(tx, actor, householdId, household.branchId, [
+			sealPersonFields(member)
+		]);
 		return person;
 	});
 }

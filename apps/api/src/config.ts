@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const port = z.coerce.number().int().min(1).max(65535);
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+const key32 = z.base64().refine((key) => Buffer.from(key, 'base64').length === 32, {
+	message: 'Key must decode to exactly 32 bytes'
+});
 
 const settings = z.object({
 	DATABASE_URL: postgresUrl,
@@ -12,6 +15,9 @@ const settings = z.object({
 	HMAC_KEY: z.base64().refine((key) => Buffer.from(key, 'base64').length >= 32, {
 		message: 'HMAC_KEY must decode to at least 32 bytes'
 	}),
+	IDENTITY_ENCRYPTION_KEY: key32,
+	IDENTITY_HASH_KEY: key32,
+	SECRETS_ENCRYPTION_KEY: key32,
 	LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().positive().default(5),
 	// Shared church Wi-Fi and mobile carrier NAT put many people behind one address.
 	IP_CODES_PER_HOUR: z.coerce.number().int().positive().default(60),

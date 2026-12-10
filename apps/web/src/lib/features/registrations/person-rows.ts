@@ -8,7 +8,7 @@ export type ComparablePerson = Address & {
 	sex: string;
 	birthDate: string;
 	householdRelation: string;
-	identityNumber?: string | null;
+	identityMasked?: string | null;
 	phone?: string | null;
 	email?: string | null;
 };
@@ -40,7 +40,7 @@ export function personRows(person: ComparablePerson, address: string): PersonRow
 			label: m.household_relation(),
 			value: personValue('householdRelation', person.householdRelation)
 		},
-		{ label: m.identity_number(), value: value(person.identityNumber), mono: true },
+		{ label: m.identity_number(), value: value(person.identityMasked), mono: true },
 		{ label: m.phone(), value: value(person.phone) },
 		{ label: m.email(), value: value(person.email) },
 		{ label: m.address(), value: value(address) }

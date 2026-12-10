@@ -61,8 +61,8 @@ test('a baby is under one year old', () => {
 });
 
 test('identity numbers are masked', () => {
-	expect(maskIdentity('nik', '3174010101010001')).toBe('3174••••••••0001');
-	expect(maskIdentity('passport', 'A1234567')).toBe('A1••••67');
+	expect(maskIdentity('nik', '3174010101010001')).toBe('••••••••••••0001');
+	expect(maskIdentity('passport', 'A1234567')).toBe('••••4567');
 });
 
 test('age turns over on the birthday itself', () => {

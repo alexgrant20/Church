@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { resetDb } from './test-setup';
 import { db } from './client';
 import { accounts, branches, households, loginThrottles, people } from './schema';
+import { sealIdentity } from '../modules/person/identity';
 
 const sql = db.$client;
 beforeEach(resetDb);
@@ -26,7 +27,9 @@ async function createHousehold() {
 type PersonExtras = {
 	email?: string;
 	identityType?: 'nik' | 'passport' | null;
-	identityNumber?: string | null;
+	identityCipher?: Buffer | null;
+	identityHash?: Buffer | null;
+	identityMasked?: string | null;
 	countryCode?: string;
 	provinceCode?: string | null;
 	cityCode?: string | null;
@@ -47,11 +50,12 @@ async function insertPerson(
 	};
 	const [person] = await sql<{ id: string; member_id: string }[]>`
 		insert into people (full_name, sex, birth_date, address_line, country_code, province_code,
-			city_code, city_name, email, identity_type, identity_number,
+			city_code, city_name, email, identity_type, identity_cipher, identity_hash, identity_masked,
 			home_branch_id, household_id, household_relation)
 		values ('Alex', 'male', '1980-01-01', 'Main Street', ${place.countryCode},
 			${place.provinceCode}, ${place.cityCode}, ${place.cityName}, ${extras.email ?? null},
-			${extras.identityType ?? null}, ${extras.identityNumber ?? null},
+			${extras.identityType ?? null}, ${extras.identityCipher ?? null},
+			${extras.identityHash ?? null}, ${extras.identityMasked ?? null},
 			${branchId}, ${householdId}, ${relation}) returning id, member_id
 	`;
 	return person;
@@ -156,7 +160,7 @@ test('member id grows past six digits', async () => {
 
 test('live identity numbers are unique', async () => {
 	const household = await createHousehold();
-	const nik = { identityType: 'nik', identityNumber: '3174010101010001' } as const;
+	const nik = { identityType: 'nik', ...sealIdentity('nik', '3174010101010001') } as const;
 	const first = await insertPersonId(household, 'head', nik);
 	await expect(insertPerson(household, 'other', nik)).rejects.toMatchObject({
 		code: '23505',

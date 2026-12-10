@@ -1,3 +1,4 @@
+import type { StoredRegistrationPayload } from '@grii/shared';
 import { isNull, sql } from 'drizzle-orm';
 import {
 	char,
@@ -59,7 +60,7 @@ export const registrations = pgTable(
 		kind: registrationKind().notNull(),
 		targetHouseholdId: uuid().references(() => households.id),
 		status: decisionStatus().default('pending').notNull(),
-		payload: jsonb().notNull(),
+		payload: jsonb().$type<StoredRegistrationPayload>().notNull(),
 		contactEmail: varchar({ length: 255 }).notNull(),
 		submittedByPersonId: uuid().references(() => people.id),
 		declineReason: text(),

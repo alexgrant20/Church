@@ -1,6 +1,7 @@
+import type { StoredRegistrationIdentity } from '@grii/shared';
 import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
-import { branches, people, registrations } from '../../../db/schema';
+import { branches, identityType, people, registrations } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
 import { getAccessibleBranchIds } from '../../scope/scope';
 
@@ -62,41 +63,44 @@ export function markDecided(tx: Tx, id: string, decision: Decision) {
 		.where(eq(registrations.id, id));
 }
 
-type Pair = { identityType: 'nik' | 'passport'; identityNumber: string };
-
-export function findByIdentity(pairs: Pair[], tx?: Tx) {
-	if (!pairs.length) return Promise.resolve([]);
-	const wanted = pairs.map(
-		(pair) =>
-			sql`(${people.identityType} = ${pair.identityType} and ${people.identityNumber} = ${pair.identityNumber})`
-	);
+export function findByIdentity(identities: StoredRegistrationIdentity[], tx?: Tx) {
+	if (!identities.length) return Promise.resolve([]);
+	const pairs = identityType.enumValues.map((type) => {
+		const hashes = identities
+			.filter((identity) => identity.type === type)
+			.map(({ hash }) => Buffer.from(hash, 'hex'));
+		return and(eq(people.identityType, type), inArray(people.identityHash, hashes));
+	});
 	return (tx ?? db)
 		.select({
-			id: people.id,
-			memberId: people.memberId,
-			fullName: people.fullName,
-			nickname: people.nickname,
-			sex: people.sex,
-			birthDate: people.birthDate,
-			phone: people.phone,
-			email: people.email,
-			identityType: people.identityType,
-			identityNumber: people.identityNumber,
-			addressLine: people.addressLine,
-			countryCode: people.countryCode,
-			provinceCode: people.provinceCode,
-			cityCode: people.cityCode,
-			provinceName: people.provinceName,
-			cityName: people.cityName,
-			householdRelation: people.householdRelation,
-			householdId: people.householdId,
+			identityHash: people.identityHash,
 			homeBranchId: people.homeBranchId,
-			updatedAt: people.updatedAt,
-			branchName: branches.name
+			branchName: branches.name,
+			person: {
+				id: people.id,
+				memberId: people.memberId,
+				fullName: people.fullName,
+				nickname: people.nickname,
+				sex: people.sex,
+				birthDate: people.birthDate,
+				phone: people.phone,
+				email: people.email,
+				identityType: people.identityType,
+				identityMasked: people.identityMasked,
+				addressLine: people.addressLine,
+				countryCode: people.countryCode,
+				provinceCode: people.provinceCode,
+				cityCode: people.cityCode,
+				provinceName: people.provinceName,
+				cityName: people.cityName,
+				householdRelation: people.householdRelation,
+				householdId: people.householdId,
+				updatedAt: people.updatedAt
+			}
 		})
 		.from(people)
 		.innerJoin(branches, eq(branches.id, people.homeBranchId))
-		.where(and(isNull(people.deletedAt), or(...wanted)));
+		.where(and(isNull(people.deletedAt), or(...pairs)));
 }
 
 export async function findTakenEmails(emails: string[], tx?: Tx) {

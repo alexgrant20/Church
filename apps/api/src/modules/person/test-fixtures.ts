@@ -4,6 +4,7 @@ import { withTestApp } from '../../db/test-setup';
 import { createSession } from '../auth/session/session';
 import { seedStaff } from '../auth/test-fixtures';
 import type { Actor } from '../scope/actor';
+import { sealPersonFields } from './identity';
 
 export const fields = {
 	fullName: 'Alex Stone',
@@ -50,7 +51,7 @@ export async function otherBranch() {
 
 export async function seedHousehold(
 	branchId: string,
-	members: Partial<typeof people.$inferInsert>[] = [{}]
+	members: (Partial<typeof people.$inferInsert> & { identityNumber?: string | null })[] = [{}]
 ) {
 	const [household] = await db.insert(households).values({}).returning({ id: households.id });
 	const rows = await db
@@ -58,7 +59,7 @@ export async function seedHousehold(
 		.values(
 			members.map((member) => ({
 				...fields,
-				...member,
+				...sealPersonFields(member),
 				homeBranchId: branchId,
 				householdId: household.id
 			}))

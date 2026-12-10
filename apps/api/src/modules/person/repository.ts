@@ -1,9 +1,9 @@
-import type { PersonInput } from '@grii/shared';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { branches, cities, people, provinces } from '../../db/schema';
 import type { Actor } from '../scope/actor';
 import { assertBranchInScope, getAccessibleBranchIds, getReadableBranchIds } from '../scope/scope';
+import type { StoredPersonFields } from './identity';
 
 export { inTransaction } from '../../db/client';
 
@@ -17,7 +17,7 @@ const personFields = {
 	phone: people.phone,
 	email: people.email,
 	identityType: people.identityType,
-	identityNumber: people.identityNumber,
+	identityMasked: people.identityMasked,
 	addressLine: people.addressLine,
 	countryCode: people.countryCode,
 	provinceCode: people.provinceCode,
@@ -46,13 +46,16 @@ export function readablePeople(actor: Actor) {
 	return livePeopleIn(getReadableBranchIds(actor));
 }
 
-export async function findPerson(actor: Actor, id: string, scope: 'read' | 'write', tx?: Tx) {
+async function findPersonRow(actor: Actor, id: string, scope: 'read' | 'write', tx?: Tx) {
 	const query = (tx ?? db)
 		.select({
-			...personFields,
-			branchName: branches.name,
-			cityLabel: sql<string>`coalesce(${cities.name}, ${people.cityName})`,
-			provinceLabel: sql<string | null>`coalesce(${provinces.name}, ${people.provinceName})`
+			person: {
+				...personFields,
+				branchName: branches.name,
+				cityLabel: sql<string>`coalesce(${cities.name}, ${people.cityName})`,
+				provinceLabel: sql<string | null>`coalesce(${provinces.name}, ${people.provinceName})`
+			},
+			identityHash: scope === 'write' ? people.identityHash : sql<null>`null`
 		})
 		.from(people)
 		.innerJoin(branches, eq(branches.id, people.homeBranchId))
@@ -65,13 +68,23 @@ export async function findPerson(actor: Actor, id: string, scope: 'read' | 'writ
 	return row;
 }
 
+export async function findPerson(actor: Actor, id: string, scope: 'read' | 'write', tx?: Tx) {
+	return (await findPersonRow(actor, id, scope, tx))?.person;
+}
+
+export function findPersonForUpdate(tx: Tx, actor: Actor, id: string) {
+	return findPersonRow(actor, id, 'write', tx);
+}
+
 export function householdMembers(actor: Actor, id: string) {
 	return db
 		.select({
 			id: people.id,
 			fullName: people.fullName,
 			householdRelation: people.householdRelation,
-			birthDate: people.birthDate
+			birthDate: people.birthDate,
+			identityType: people.identityType,
+			identityMasked: people.identityMasked
 		})
 		.from(people)
 		.where(and(eq(people.householdId, id), readablePeople(actor)))
@@ -83,7 +96,7 @@ export function insertPeople(
 	actor: Actor,
 	homeBranchId: string,
 	householdId: string,
-	members: PersonInput[]
+	members: StoredPersonFields[]
 ) {
 	assertBranchInScope(actor, homeBranchId);
 	return tx
@@ -97,7 +110,7 @@ export async function updatePersonFields(
 	actor: Actor,
 	id: string,
 	version: Date,
-	fields: Partial<PersonInput>
+	fields: Partial<StoredPersonFields>
 ) {
 	const [row] = await tx
 		.update(people)

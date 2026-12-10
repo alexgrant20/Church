@@ -9,3 +9,5 @@ export * from './schedule';
 export * from './announcement';
 export * from './bulletin';
 export * from './photo';
+export * from './settings';
+export * from './money';

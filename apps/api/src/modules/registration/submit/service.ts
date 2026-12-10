@@ -1,10 +1,36 @@
-import { registrationInput } from '@grii/shared';
+import {
+	registrationInput,
+	type RegistrationPerson,
+	type StoredRegistrationPerson
+} from '@grii/shared';
 import { inTransaction } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
 import { recordAudit } from '../../audit/record';
+import { sealIdentity } from '../../person/identity';
 import { consumeVerifiedEmail, hitIpLimit } from '../code/service';
 import { resolveLink } from '../link/service';
 import { insertRegistration } from './repository';
+
+function storePerson({
+	identityType,
+	identityNumber,
+	...fields
+}: RegistrationPerson): StoredRegistrationPerson {
+	if (!identityType || !identityNumber) return { ...fields, identity: null };
+	const { identityCipher, identityHash, identityMasked } = sealIdentity(
+		identityType,
+		identityNumber
+	);
+	return {
+		...fields,
+		identity: {
+			type: identityType,
+			cipher: identityCipher.toString('base64'),
+			hash: identityHash.toString('hex'),
+			masked: identityMasked
+		}
+	};
+}
 
 // The reply is the same whether or not anyone in the form is already in the register.
 export async function submitRegistration(
@@ -25,7 +51,7 @@ export async function submitRegistration(
 		const registration = await insertRegistration(tx, {
 			branchId: link.branchId,
 			kind: 'household',
-			payload,
+			payload: { people: payload.people.map(storePerson) },
 			contactEmail: email
 		});
 		await recordAudit(tx, {
@@ -45,7 +71,7 @@ type Addition = {
 	branchId: string;
 	householdId: string;
 	contactEmail: string;
-	person: object;
+	person: Omit<RegistrationPerson, 'isRegistrant'>;
 	ip: string;
 };
 
@@ -64,7 +90,7 @@ export function submitAddition({
 			branchId,
 			kind: 'addition',
 			targetHouseholdId: householdId,
-			payload: { people: [{ ...person, isRegistrant: false }] },
+			payload: { people: [storePerson({ ...person, isRegistrant: false })] },
 			contactEmail,
 			submittedByPersonId: actorPersonId
 		});

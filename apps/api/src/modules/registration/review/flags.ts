@@ -1,5 +1,12 @@
 export type PersonFlag =
-	| { type: 'match'; personId: string; fullName: string; memberId: string; householdId: string }
+	| {
+			type: 'identity_match';
+			personId: string;
+			fullName: string;
+			memberId: string;
+			householdId: string;
+	  }
+	| { type: 'duplicate_identity' }
 	| { type: 'other_branch'; branchName: string }
 	| { type: 'email_in_use' }
 	| { type: 'head_conflict' }

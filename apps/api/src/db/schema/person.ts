@@ -12,7 +12,7 @@ import {
 	varchar
 } from 'drizzle-orm/pg-core';
 import { branches } from './branch';
-import { updatedAt } from './columns';
+import { bytea, updatedAt } from './columns';
 import { cities, provinces } from './location';
 
 export const sex = pgEnum('sex', ['male', 'female']);
@@ -45,9 +45,9 @@ export const people = pgTable(
 		phone: varchar({ length: 20 }),
 		email: varchar({ length: 255 }),
 		identityType: identityType(),
-		// shortcut: plain text in phase 1, encrypt before go-live; passports carry no country,
-		// so two countries' identical numbers block each other (rare, accepted).
-		identityNumber: varchar({ length: 20 }),
+		identityCipher: bytea(),
+		identityHash: bytea(),
+		identityMasked: varchar({ length: 20 }),
 		addressLine: varchar({ length: 500 }).notNull(),
 		countryCode: char({ length: 2 }).default('ID').notNull(),
 		provinceCode: varchar({ length: 2 }).references(() => provinces.code),
@@ -77,13 +77,18 @@ export const people = pgTable(
 			.where(isNull(t.deletedAt)),
 		uniqueIndex('people_member_id').on(t.memberId),
 		uniqueIndex('people_identity_live')
-			.on(t.identityType, t.identityNumber)
+			.on(t.identityType, t.identityHash)
 			.where(isNull(t.deletedAt)),
 		uniqueIndex('people_email_live')
 			.on(t.email)
 			.where(sql`${t.email} is not null and ${t.deletedAt} is null`),
 		index('people_city_code').on(t.cityCode),
-		check('people_identity_pair', sql`(${t.identityType} is null) = (${t.identityNumber} is null)`),
+		check('people_identity_pair', sql`(${t.identityType} is null) = (${t.identityHash} is null)`),
+		check(
+			'people_identity_seal',
+			sql`(${t.identityHash} is null) = (${t.identityCipher} is null) and
+				(${t.identityHash} is null) = (${t.identityMasked} is null)`
+		),
 		check(
 			'people_location_shape',
 			sql`(${t.countryCode} = 'ID') = (${t.provinceCode} is not null and ${t.cityCode} is not null and ${t.provinceName} is null and ${t.cityName} is null) and (${t.countryCode} = 'ID' or ${t.cityName} is not null)`

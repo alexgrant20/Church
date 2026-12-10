@@ -4,6 +4,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '.
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { assertCitiesExist } from '../location/service';
+import { sealIdentity } from '../person/identity';
 import { hitIpLimit } from '../registration/code/service';
 import type { Actor } from '../scope/actor';
 import { loadMyHousehold } from './household-service';
@@ -22,23 +23,26 @@ export async function updateMyPerson(actor: Actor, id: string, input: unknown, i
 
 function saveMyPerson(actor: Actor, id: string, input: unknown) {
 	personParams.parse({ id });
-	const { updatedAt, ...fields } = memberUpdateInput.parse(input);
+	const { updatedAt, identityType, identityNumber, ...fields } = memberUpdateInput.parse(input);
 	return inTransaction(async (tx) => {
 		const household = await loadMyHousehold(actor, tx);
 		const target = household.people.find((p) => p.id === id);
 		const before = household.stored.find((p) => p.id === id);
 		if (!target || !before) throw new NotFoundError();
 		if (!target.canEdit) throw new ForbiddenError();
-		const touchesIdentity =
-			fields.identityNumber !== undefined || fields.identityType !== undefined;
-		if (before.identityNumber && touchesIdentity)
+		const touchesIdentity = identityNumber !== undefined || identityType !== undefined;
+		if (before.identityType && touchesIdentity)
 			throw new ForbiddenError({ identityNumber: 'error_locked' });
 		const version = new Date(updatedAt);
 		if (before.updatedAt.getTime() !== version.getTime()) throw new ConflictError();
-		const diff = diffChanges(before, fields);
+		const changes =
+			identityType && identityNumber
+				? { ...fields, identityType, ...sealIdentity(identityType, identityNumber) }
+				: fields;
+		const diff = diffChanges(before, changes);
 		if (!Object.keys(diff).length) return target;
 		await assertCitiesExist(tx, [fields]);
-		if (!(await updateMemberFields(tx, before, version, fields))) throw new ConflictError();
+		if (!(await updateMemberFields(tx, before, version, changes))) throw new ConflictError();
 		await recordAudit(tx, {
 			actorPersonId: actor.personId,
 			action: 'person.updated',

@@ -15,6 +15,7 @@ if (
 
 const { db } = await import('../src/db/client');
 const { inTransaction } = await import('../src/modules/branch/repository');
+const { sealIdentity } = await import('../src/modules/person/identity');
 const { insertBranchFamilies, insertSeedStaff } = await import('./seed-repository');
 
 let nikCount = 0;
@@ -34,7 +35,7 @@ function person(
 		householdRelation,
 		email,
 		identityType: 'nik' as const,
-		identityNumber
+		...sealIdentity('nik', identityNumber)
 	};
 }
 

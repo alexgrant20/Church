@@ -89,6 +89,8 @@ test('details load live household members and batch their photos', async () => {
 			fullName: 'Sam Stone',
 			birthDate: fields.birthDate,
 			householdRelation: 'other',
+			identityType: null,
+			identityMasked: null,
 			photoUrl: null
 		});
 		expect(queries).toHaveLength(3);

@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { timestamp } from 'drizzle-orm/pg-core';
+import { customType, timestamp } from 'drizzle-orm/pg-core';
+
+export const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
 export function updatedAt(current = sql`updated_at`) {
 	// Each accepted edit needs a distinct version, even within one clock tick.

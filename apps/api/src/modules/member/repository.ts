@@ -1,8 +1,8 @@
-import type { PersonInput } from '@grii/shared';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db, type Tx } from '../../db/client';
 import { branches, cities, households, people, provinces } from '../../db/schema';
+import type { StoredPersonFields } from '../person/identity';
 
 const me = alias(people, 'me');
 
@@ -10,7 +10,7 @@ export async function updateMemberFields(
 	tx: Tx,
 	target: { id: string; householdId: string },
 	version: Date,
-	fields: Partial<PersonInput>
+	fields: Partial<StoredPersonFields>
 ) {
 	const [row] = await tx
 		.update(people)
@@ -50,7 +50,7 @@ export function findMyHouseholdPage(personId: string, limit: number, cursor?: [s
 				birthDate: people.birthDate,
 				householdRelation: people.householdRelation,
 				identityType: people.identityType,
-				identityNumber: people.identityNumber
+				identityMasked: people.identityMasked
 			}
 		})
 		.from(me)
@@ -75,7 +75,7 @@ export function findMyHousehold(personId: string, tx?: Tx) {
 			phone: people.phone,
 			email: people.email,
 			identityType: people.identityType,
-			identityNumber: people.identityNumber,
+			identityMasked: people.identityMasked,
 			addressLine: people.addressLine,
 			countryCode: people.countryCode,
 			provinceCode: people.provinceCode,

@@ -88,7 +88,26 @@ test('an addition never carries an email nobody proved', async () => {
 	const { as } = await familyWithEmail(branchId);
 	await requestAddition(as('Parent'), { ...newborn, email: 'someone@mail.id' }, nextIp());
 	const [row] = await db.select().from(registrations);
-	expect((row.payload as { people: { email: unknown }[] }).people[0].email ?? null).toBeNull();
+	expect(row.payload.people[0].email ?? null).toBeNull();
+});
+
+test('an addition stores a sealed identity and review shows only the last four characters', async () => {
+	const { actor, branchId } = await signIn();
+	const { as } = await familyWithEmail(branchId);
+	await requestAddition(
+		as('Parent'),
+		{
+			...newborn,
+			birthDate: '2010-01-01',
+			identityType: 'passport',
+			identityNumber: 'a1234567'
+		},
+		nextIp()
+	);
+	const [row] = await db.select().from(registrations);
+	expect(JSON.stringify(row.payload)).not.toContain('A1234567');
+	const detail = await getRegistration(actor, row.id);
+	expect(detail.people[0].submitted.identityMasked).toBe('••••4567');
 });
 
 test('additions count toward the per-IP submit limit', async () => {

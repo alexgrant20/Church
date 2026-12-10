@@ -9,8 +9,10 @@ import { assertCitiesExist } from '../location/service';
 import type { Actor } from '../scope/actor';
 import { peoplePage } from './list/list-repository';
 import type { Tx } from '../../db/client';
+import { editIdentity } from './identity';
 import {
 	findPerson,
+	findPersonForUpdate,
 	householdMembers,
 	inTransaction,
 	setEmail,
@@ -54,14 +56,16 @@ export async function updatePerson(actor: Actor, id: string, input: unknown) {
 	personParams.parse({ id });
 	const { updatedAt, ...fields } = personUpdateInput.parse(input);
 	return inTransaction(async (tx) => {
-		const before = await findPerson(actor, id, 'write', tx);
-		if (!before) throw new NotFoundError();
+		const stored = await findPersonForUpdate(tx, actor, id);
+		if (!stored) throw new NotFoundError();
+		const { identityHash, person: before } = stored;
 		const version = new Date(updatedAt);
 		if (before.updatedAt.getTime() !== version.getTime()) throw new ConflictError();
-		const diff = diffChanges(before, fields);
+		const changes = editIdentity(fields, { identityHash, identityType: before.identityType });
+		const diff = diffChanges({ ...before, identityHash }, changes);
 		if (!Object.keys(diff).length) return before;
 		await assertCitiesExist(tx, [fields]);
-		const person = await updatePersonFields(tx, actor, id, version, fields);
+		const person = await updatePersonFields(tx, actor, id, version, changes);
 		if (!person) throw new ConflictError();
 		await recordAudit(tx, {
 			actorPersonId: actor.personId,

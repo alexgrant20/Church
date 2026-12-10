@@ -71,7 +71,7 @@
 			<h1 class="text-lg font-semibold">{person.fullName}</h1>
 			<p class="flex flex-wrap items-center gap-2">
 				<span class="font-mono tabular-nums">{person.memberId}</span>
-				{#if !person.identityNumber && !isBaby(person.birthDate)}
+				{#if !person.identityMasked && !isBaby(person.birthDate)}
 					<StatusPill label={m.no_identity_number()} tone="warning" />
 				{/if}
 			</p>

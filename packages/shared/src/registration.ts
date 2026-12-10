@@ -12,6 +12,22 @@ export const registrationPerson = personFields
 
 export type RegistrationPerson = z.output<typeof registrationPerson>;
 
+export type StoredRegistrationIdentity = {
+	type: NonNullable<RegistrationPerson['identityType']>;
+	cipher: string;
+	hash: string;
+	masked: string;
+};
+
+export type StoredRegistrationPerson = Omit<
+	RegistrationPerson,
+	'identityType' | 'identityNumber'
+> & {
+	identity: StoredRegistrationIdentity | null;
+};
+
+export type StoredRegistrationPayload = { people: StoredRegistrationPerson[] };
+
 function issue(ctx: z.RefinementCtx, path: (string | number)[], message: string) {
 	ctx.addIssue({ code: 'custom', path, message });
 }

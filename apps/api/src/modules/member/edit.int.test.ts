@@ -29,7 +29,8 @@ test('a parent edits a child; the audit names the parent', async () => {
 		phone: '081234567890',
 		updatedAt: version(child)
 	});
-	expect(saved).toMatchObject({ phone: '+6281234567890', identityNumber: undefined });
+	expect(saved).toMatchObject({ phone: '+6281234567890' });
+	expect(saved).not.toHaveProperty('identityNumber');
 	const [log] = await audits(child.id);
 	expect(log.actorPersonId).toBe(byName.Parent.id);
 });
@@ -73,7 +74,7 @@ test('an empty number may be filled once', async () => {
 		identityNumber: '3174888888888888',
 		updatedAt: version(toddler)
 	});
-	expect(saved.identityMasked).toBe('3174••••••••8888');
+	expect(saved.identityMasked).toBe('••••••••••••8888');
 	const [log] = await audits(toddler.id);
 	expect(log.diff).toEqual({ identityNumber: { changed: true } });
 });

@@ -24,6 +24,12 @@ test('approving a new family creates the household, people, accounts and notices
 	expect(await db.$count(accounts)).toBe(3);
 	const [row] = await db.select().from(registrations).where(eq(registrations.id, id));
 	expect(row).toMatchObject({ status: 'approved', householdId, decidedByPersonId: actor.personId });
+	const identity = row.payload.people[0].identity;
+	const savedHead = added.find((person) => person.fullName === head.fullName)!;
+	expect(identity).not.toBeNull();
+	expect(savedHead.identityHash?.toString('hex')).toBe(identity!.hash);
+	expect(savedHead.identityCipher?.toString('base64')).toBe(identity!.cipher);
+	expect(savedHead.identityMasked).toBe(identity!.masked);
 	const outbox = await db.select().from(emailOutbox);
 	expect(outbox.map((m) => m.toEmail).sort()).toEqual(
 		[row.contactEmail, row.contactEmail, 'spouse@mail.id'].sort()
@@ -79,6 +85,24 @@ test('same family adds only the new people and leaves matched records untouched'
 	const kept = rows.find((p) => p.id === stored.people[0].id)!;
 	expect(kept.updatedAt).toEqual(stored.people[0].updatedAt);
 	expect(kept.fullName).toBe(stored.people[0].fullName);
+});
+
+test('approval succeeds without inserting people when all identities match the household', async () => {
+	const { actor, branchId } = await signIn();
+	const head = registrant();
+	const stored = await seedHousehold(branchId, [
+		{ householdRelation: 'head', identityType: 'nik', identityNumber: head.identityNumber }
+	]);
+	const { id } = await submitFamily(actor, branchId, [head]);
+	expect(await approveRegistration(actor, id, { householdId: stored.id })).toEqual({
+		householdId: stored.id
+	});
+	expect(await db.select().from(people).where(eq(people.householdId, stored.id))).toEqual(
+		stored.people
+	);
+	const [row] = await db.select().from(registrations).where(eq(registrations.id, id));
+	expect(row.status).toBe('approved');
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'registration.approved'))).toBe(1);
 });
 
 test('a number that went live after the detail was read stops the approval', async () => {

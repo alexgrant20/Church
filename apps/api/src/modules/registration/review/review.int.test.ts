@@ -1,4 +1,7 @@
 import { beforeEach, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { db } from '../../../db/client';
+import { registrations } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import { NotFoundError } from '../../../errors';
 import { daysAgo, otherBranch, seedHousehold, signIn } from '../../person/test-fixtures';
@@ -11,6 +14,18 @@ beforeEach(resetDb);
 const superadmin = (actor: Actor): Actor => ({
 	...actor,
 	roles: [{ role: 'superadmin', branchId: null }]
+});
+
+test('a repeated stored hash is flagged before a registration can be approved', async () => {
+	const { actor, branchId } = await signIn();
+	const { id } = await submitFamily(actor, branchId, [registrant(), member()]);
+	const [row] = await db.select().from(registrations).where(eq(registrations.id, id));
+	const { people } = row.payload;
+	people[1].identity = people[0].identity;
+	await db.update(registrations).set({ payload: { people } }).where(eq(registrations.id, id));
+	const detail = await getRegistration(actor, id);
+	expect(detail.approvable).toBe(false);
+	expect(detail.people[1].flags).toContainEqual({ type: 'duplicate_identity' });
 });
 
 test('the queue lists only branches in scope, oldest first, without identity numbers', async () => {
@@ -47,7 +62,9 @@ test('the detail flags matches, other branches, taken emails and missing numbers
 	const east = await otherBranch();
 	const head = registrant();
 	const traveller = member();
-	await seedHousehold(branchId, [
+	const {
+		people: [storedHead]
+	} = await seedHousehold(branchId, [
 		{
 			fullName: 'Stored Head',
 			identityType: 'nik',
@@ -69,17 +86,21 @@ test('the detail flags matches, other branches, taken emails and missing numbers
 	const detail = await getRegistration(actor, id);
 	expect(detail).toMatchObject({ approvable: false, reason: 'other_branch' });
 	const [mine, theirs, newborn] = detail.people;
-	expect(mine.submitted.identityNumber).toBe(head.identityNumber);
+	expect(mine.submitted.identityMasked).toBe('••••••••••••' + head.identityNumber.slice(-4));
+	const json = JSON.stringify(detail);
+	expect(json).not.toContain(head.identityNumber);
+	expect(json).not.toMatch(/"(?:identityNumber|identityHash|identityCipher|cipher|hash)"/);
 	expect(mine.flags).toEqual([
 		expect.objectContaining({
-			type: 'match',
+			type: 'identity_match',
+			personId: storedHead.id,
 			fullName: 'Stored Head',
 			memberId: expect.stringMatching(/^GRII-/)
 		})
 	]);
 	expect(mine.stored).toMatchObject({
 		phone: '+62811',
-		identityNumber: expect.stringContaining('••')
+		identityMasked: expect.stringContaining('••')
 	});
 	expect(theirs.flags).toEqual([{ type: 'other_branch', branchName: 'East' }]);
 	expect(theirs.stored).toBeUndefined();

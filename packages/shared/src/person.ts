@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { loginInput } from './auth';
 import { branchParams, branchUpdateInput } from './branch';
-import { identityFields, jakartaToday, refineIdentity } from './identity';
+import { identityFields, jakartaToday, normalizeIdentity, refineIdentity } from './identity';
 import { locationFields, refineLocation } from './location';
 
 const text = (max: number) =>
@@ -58,7 +58,6 @@ const updateFields = personFields
 type UpdateValue = Partial<z.output<typeof updateFields>>;
 
 function refineUpdate(value: UpdateValue, ctx: z.RefinementCtx) {
-	refineIdentity(value, ctx, { required: false });
 	if (!locationKeys.some((key) => value[key] !== undefined)) return;
 	if (!value.countryCode) {
 		ctx.addIssue({ code: 'custom', path: ['countryCode'], message: 'error_required' });
@@ -73,13 +72,27 @@ function fillAddress<T extends UpdateValue>(value: T): T {
 	return { ...value, provinceCode, cityCode, provinceName, cityName };
 }
 
-export const personUpdateInput = updateFields.superRefine(refineUpdate).transform(fillAddress);
+export const personUpdateInput = updateFields
+	.extend({
+		identityNumber: z
+			.string('error_invalid')
+			.transform((value) => normalizeIdentity(value) || undefined)
+			.nullish()
+	})
+	.superRefine((value, ctx) => {
+		if (value.identityType && value.identityNumber) refineIdentity(value, ctx, { required: false });
+		refineUpdate(value, ctx);
+	})
+	.transform(fillAddress);
 
 // Members never change relation, birth date or email here; any other key is refused by name.
 export const memberUpdateInput = updateFields
 	.omit({ householdRelation: true, birthDate: true, email: true })
 	.catchall(z.never('error_invalid'))
-	.superRefine(refineUpdate)
+	.superRefine((value, ctx) => {
+		refineIdentity(value, ctx, { required: false });
+		refineUpdate(value, ctx);
+	})
 	.transform(fillAddress);
 export const householdInput = z.object(
 	{

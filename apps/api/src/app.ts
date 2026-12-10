@@ -12,6 +12,7 @@ import { personRoutes } from './modules/person/routes';
 import { registerRoutes } from './modules/registration/public-routes';
 import { registrationRoutes } from './modules/registration/routes';
 import { scheduleRoutes } from './modules/schedule/routes';
+import { settingsRoutes } from './modules/settings/routes';
 import { staffRoutes } from './modules/staff/routes';
 
 export function createApp() {
@@ -27,6 +28,7 @@ export function createApp() {
 		.use(registerRoutes)
 		.use(registrationRoutes)
 		.use(staffRoutes)
+		.use(settingsRoutes)
 		.use(scheduleRoutes)
 		.use(announcementRoutes)
 		.use(bulletinRoutes)
