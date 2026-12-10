@@ -8,11 +8,12 @@ import type {
 import { z } from 'zod';
 import { NotFoundError } from '../../errors';
 import { servicesWithPublicSpeakerPhotos } from '../attachment/service';
+import { listPublicEvents } from '../event/setup/public-service';
 import { todayIn } from '../member/access';
+import { branchByCode } from './branch-service';
 import {
 	currentAnnouncements,
 	detailRow,
-	publicBranch,
 	publicBranches,
 	weekServices,
 	worshipRows
@@ -86,12 +87,7 @@ function speakerPhotos(rows: (ServiceProjection | undefined)[], now: Date) {
 	);
 }
 
-export async function branchByCode(code: string) {
-	const row = await publicBranch(code);
-	if (!row) throw new NotFoundError();
-	const { id, ...branch } = row;
-	return { id, branch };
-}
+export { branchByCode } from './branch-service';
 
 function weekEnding(today: string) {
 	const date = new Date(today);
@@ -143,7 +139,7 @@ export async function getBulletin(code: string): Promise<Bulletin> {
 export async function getHome(code: string): Promise<BulletinHome> {
 	const { id, branch } = await branchByCode(code);
 	const now = new Date();
-	const [[next], announcements, [latest]] = await Promise.all([
+	const [[next], announcements, [latest], { items: upcomingEvents }] = await Promise.all([
 		worshipRows(id, { after: now, limit: 1 }),
 		currentAnnouncements(id, todayIn(branch.timezone, now), 3),
 		worshipRows(id, {
@@ -151,14 +147,16 @@ export async function getHome(code: string): Promise<BulletinHome> {
 			after: new Date(now.getTime() - 60 * calendarDay),
 			before: now,
 			limit: 1
-		})
+		}),
+		listPublicEvents(id, { limit: 3 }, now)
 	]);
 	const photos = await speakerPhotos([next, latest], now);
 	return {
 		branch,
 		nextService: next ? view(next, photos) : null,
 		announcements,
-		latestSummary: latest ? teaser(latest, photos) : null
+		latestSummary: latest ? teaser(latest, photos) : null,
+		upcomingEvents
 	};
 }
 

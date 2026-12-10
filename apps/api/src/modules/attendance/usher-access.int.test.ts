@@ -4,12 +4,28 @@ import { db } from '../../db/client';
 import { roleAssignments } from '../../db/schema';
 import { resetDb, withTestApp } from '../../db/test-setup';
 import { request, seedHousehold, signIn } from '../person/test-fixtures';
+import { eventFields, makeEvent, sessionFields } from '../event/setup/test-fixtures';
 import { makeService } from './test-fixtures';
 
 beforeEach(resetDb);
 
 test('an usher-only session cannot use staff routes or write another household photo', async () => {
 	const { branchId, personId, cookie } = await signIn();
+	const eventId = await makeEvent(cookie, branchId);
+	const event = 'events/' + eventId;
+	const parts = [
+		['sessions', sessionFields],
+		['ticket-types', { name: 'General', price: 0 }],
+		['add-ons', { name: 'Bus', price: 0 }],
+		['questions', { label: 'Allergies', kind: 'text' }]
+	] as const;
+	const partIds = await Promise.all(
+		parts.map(async ([kind, fields]) => {
+			const response = await request('POST', event + '/' + kind, cookie, fields);
+			expect(response.status).toBe(200);
+			return (await response.json()).id as string;
+		})
+	);
 	const household = await seedHousehold(branchId);
 	const person = household.people[0].id;
 	const assigned = await makeService(branchId, {
@@ -43,6 +59,30 @@ test('an usher-only session cannot use staff routes or write another household p
 		'payment-accounts',
 		'ushers?branchId=' + branchId
 	];
+	await expectDenied('events', await request('GET', 'events?branchId=' + branchId, cookie));
+	await expectDenied(
+		'events',
+		await request('POST', 'events', cookie, { ...eventFields, branchId })
+	);
+	await expectDenied(event, await request('GET', event, cookie));
+	await expectDenied(event, await request('PATCH', event, cookie, { title: 'Changed' }));
+	await expectDenied(event, await request('DELETE', event, cookie));
+	await expectDenied(event, await request('POST', event + '/publish', cookie));
+	await expectDenied(event, await request('POST', event + '/unpublish', cookie));
+	for (const [index, [kind, fields]] of parts.entries()) {
+		const collection = event + '/' + kind;
+		const id = partIds[index];
+		const part = 'event-parts/' + kind + '/' + id;
+		await expectDenied(collection, await request('POST', collection, cookie, fields));
+		await expectDenied(part, await request('PATCH', part, cookie, fields));
+		await expectDenied(part, await request('DELETE', part, cookie));
+		if (kind !== 'sessions') {
+			await expectDenied(
+				collection,
+				await request('PUT', collection + '/reorder', cookie, { ids: [id] })
+			);
+		}
+	}
 	for (const path of paths) await expectDenied(path, await request('GET', path, cookie));
 	await expectDenied(
 		'sermon',
@@ -55,6 +95,21 @@ test('an usher-only session cannot use staff routes or write another household p
 	await expectDenied('households', await request('DELETE', 'households/' + household.id, cookie));
 	const form = new FormData();
 	form.set('photo', new File(['photo'], 'photo.png', { type: 'image/png' }));
+	const cover = event + '/cover';
+	await expectDenied(cover, await request('GET', cover, cookie));
+	await expectDenied(cover, await request('DELETE', cover, cookie));
+	await expectDenied(
+		cover,
+		await (
+			await withTestApp()
+		).handle(
+			new Request('http://localhost/api/' + cover, {
+				method: 'PUT',
+				headers: { cookie },
+				body: form
+			})
+		)
+	);
 	await expectDenied(
 		photo,
 		await (

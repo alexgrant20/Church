@@ -14,8 +14,10 @@ import { getAccessibleBranchIds, getReadableBranchIds } from '../scope/scope';
 
 const editor = alias(people, 'photo_editor');
 const editorBranch = alias(branches, 'photo_editor_branch');
-const livePhoto = and(eq(attachments.ownerType, 'person_photo'), isNull(attachments.deletedAt));
-const photoFiles = {
+export const liveAttachment = (ownerType: typeof attachments.$inferInsert.ownerType) =>
+	and(eq(attachments.ownerType, ownerType), isNull(attachments.deletedAt));
+const livePhoto = liveAttachment('person_photo');
+export const photoFiles = {
 	id: attachments.id,
 	fileKey: attachments.fileKey,
 	thumbKey: attachments.thumbKey
@@ -91,11 +93,26 @@ export function readablePhotoOwners(actor: Actor, ids: string[]) {
 		);
 }
 
-export async function removeLivePhoto(tx: Tx, personId: string) {
+export async function removeLiveAttachment(
+	tx: Tx,
+	ownerType: typeof attachments.$inferInsert.ownerType,
+	ownerId: string
+) {
 	const [row] = await tx
 		.update(attachments)
 		.set({ deletedAt: new Date() })
-		.where(and(livePhoto, eq(attachments.ownerId, personId)))
+		.where(and(liveAttachment(ownerType), eq(attachments.ownerId, ownerId)))
+		.returning({ id: attachments.id });
+	return row;
+}
+
+export async function insertImageAttachment(
+	tx: Tx,
+	fields: Omit<typeof attachments.$inferInsert, 'mime'>
+) {
+	const [row] = await tx
+		.insert(attachments)
+		.values({ ...fields, mime: 'image/webp' })
 		.returning({ id: attachments.id });
 	return row;
 }
@@ -104,9 +121,7 @@ export function insertPhoto(
 	tx: Tx,
 	fields: Omit<typeof attachments.$inferInsert, 'ownerType' | 'mime'>
 ) {
-	return tx
-		.insert(attachments)
-		.values({ ...fields, ownerType: 'person_photo', mime: 'image/webp' });
+	return insertImageAttachment(tx, { ...fields, ownerType: 'person_photo' });
 }
 
 const homeBranch = alias(branches, 'speaker_home');

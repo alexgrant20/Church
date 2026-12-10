@@ -1,3 +1,5 @@
+import type { EventSummary } from './event';
+
 export type PublicBranch = { code: string; name: string; timezone: string };
 
 export type PublicService = {
@@ -47,4 +49,5 @@ export type BulletinHome = {
 	nextService: PublicService | null;
 	announcements: PublicAnnouncement[];
 	latestSummary: SummaryTeaser | null;
+	upcomingEvents: EventSummary[];
 };

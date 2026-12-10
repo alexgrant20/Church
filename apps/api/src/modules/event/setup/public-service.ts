@@ -1,0 +1,99 @@
+import { eventPageQuery, type EventDetail } from '@grii/shared';
+import { NotFoundError } from '../../../errors';
+import { branchByCode } from '../../bulletin/branch-service';
+import { hasPaymentAccount } from '../../settings/payment-account-service';
+import { getSetting } from '../../settings/service';
+import { publicEventRow, publicEventRows, publicExtras, publicSchedule } from './public-repository';
+import { placesLeft, summarizeEvent, ticketPrice } from './public-view';
+
+export async function listPublicBranchEvents(code: string, query: unknown) {
+	return listPublicEvents((await branchByCode(code)).id, query);
+}
+
+function groupByEvent<T extends { eventId: string }>(rows: T[]) {
+	const groups = new Map<string, T[]>();
+	for (const row of rows) {
+		const group = groups.get(row.eventId) ?? [];
+		group.push(row);
+		groups.set(row.eventId, group);
+	}
+	return groups;
+}
+
+export async function listPublicEvents(branchId: string, query: unknown, now = new Date()) {
+	const { cursor, limit } = eventPageQuery.parse(query);
+	const rows = await publicEventRows(branchId, now, limit + 1, cursor);
+	const page = rows.slice(0, limit);
+	const { sessions, tickets } = await publicSchedule(page.map(({ id }) => id));
+	const sessionsByEvent = groupByEvent(sessions);
+	const ticketsByEvent = groupByEvent(tickets);
+	const items = page.map((event) =>
+		summarizeEvent(
+			event,
+			{
+				sessions: sessionsByEvent.get(event.id) ?? [],
+				tickets: ticketsByEvent.get(event.id) ?? []
+			},
+			now
+		)
+	);
+	const last = items.at(-1);
+	return {
+		items,
+		nextCursor: last && rows.length > limit ? last.firstStartsAt + '/' + last.id : null
+	};
+}
+
+export async function getPublicEvent(id: string, now = new Date()): Promise<EventDetail> {
+	const event = await publicEventRow(id);
+	if (!event) throw new NotFoundError();
+	const {
+		branchId,
+		description,
+		maxPeoplePerBooking,
+		oneBookingPerPerson,
+		namesRequired,
+		askAddress
+	} = event;
+	const [schedule, { addOns, questions }, onlinePayment, counterInstructions] = await Promise.all([
+		publicSchedule([id]),
+		publicExtras(id),
+		event.currency === 'IDR' && hasPaymentAccount(branchId),
+		getSetting('payments.counterInstructions', branchId)
+	]);
+	return {
+		...summarizeEvent(event, schedule, now),
+		description,
+		maxPeoplePerBooking,
+		oneBookingPerPerson,
+		namesRequired,
+		askAddress,
+		onlinePayment,
+		counterInstructions,
+		bookingOpensAt: event.bookingOpensAt.toISOString(),
+		bookingClosesAt: event.bookingClosesAt.toISOString(),
+		sessions: schedule.sessions.map(
+			({ id, name, startsAt, endsAt, location, capacity, heldCount }) => ({
+				id,
+				name,
+				startsAt: startsAt.toISOString(),
+				endsAt: endsAt.toISOString(),
+				location,
+				placesLeft: placesLeft(capacity, heldCount)
+			})
+		),
+		ticketTypes: schedule.tickets.map((ticket) => ({
+			id: ticket.id,
+			name: ticket.name,
+			price: ticketPrice(ticket, now),
+			minAge: ticket.minAge,
+			maxAge: ticket.maxAge,
+			placesLeft: placesLeft(ticket.quota, ticket.heldCount)
+		})),
+		addOns: addOns.map(({ stock, heldCount, ...addOn }) => ({
+			...addOn,
+			placesLeft: placesLeft(stock, heldCount)
+		})),
+		questions
+	};
+}

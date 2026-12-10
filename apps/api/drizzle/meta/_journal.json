@@ -120,6 +120,27 @@
       "when": 1796884293733,
       "tag": "0016_new_victor_mancha",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796886526596,
+      "tag": "0017_melodic_warhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796887318960,
+      "tag": "0018_illegal_rocket_raccoon",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796887619941,
+      "tag": "0019_huge_vargas",
+      "breakpoints": true
     }
   ]
 }

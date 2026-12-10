@@ -12,7 +12,13 @@ function supportedSignature(bytes: Uint8Array) {
 	);
 }
 
-export async function processPhoto(bytes: Uint8Array) {
+async function processImage<Width extends number, Height extends number>(
+	bytes: Uint8Array,
+	width: Width,
+	height: Height,
+	thumbWidth: number,
+	thumbHeight: number
+) {
 	if (bytes.byteLength > maxPhotoBytes)
 		throw new ValidationError({ photo: 'error_photo_too_large' });
 	if (!supportedSignature(bytes)) throw new ValidationError({ photo: 'error_photo_type' });
@@ -22,12 +28,28 @@ export async function processPhoto(bytes: Uint8Array) {
 		if (format !== 'jpeg' && format !== 'png' && format !== 'webp') {
 			throw new ValidationError({ photo: 'error_photo_type' });
 		}
-		const render = (size: number) =>
-			image.clone().rotate().resize(size, size, { fit: 'cover' }).webp({ quality: 80 }).toBuffer();
-		const [full, thumb] = await Promise.all([render(512), render(128)]);
-		return { full, thumb, width: 512, height: 512 };
+		const render = (width: number, height: number) =>
+			image
+				.clone()
+				.rotate()
+				.resize(width, height, { fit: 'cover' })
+				.webp({ quality: 80 })
+				.toBuffer();
+		const [full, thumb] = await Promise.all([
+			render(width, height),
+			render(thumbWidth, thumbHeight)
+		]);
+		return { full, thumb, width, height };
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
 		throw new ValidationError({ photo: 'error_photo_unreadable' });
 	}
+}
+
+export function processPhoto(bytes: Uint8Array) {
+	return processImage(bytes, 512, 512, 128, 128);
+}
+
+export function processCover(bytes: Uint8Array) {
+	return processImage(bytes, 1200, 675, 400, 225);
 }

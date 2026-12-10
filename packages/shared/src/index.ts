@@ -12,3 +12,5 @@ export * from './photo';
 export * from './settings';
 export * from './money';
 export * from './attendance';
+export * from './event';
+export * from './event-parts';

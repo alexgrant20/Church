@@ -2,10 +2,13 @@ import { Elysia } from 'elysia';
 import { errorPlugin } from './http/error-plugin';
 import { announcementRoutes } from './modules/announcement/routes';
 import { attendanceRoutes } from './modules/attendance/routes';
-import { photoRoutes, publicPhotoRoutes } from './modules/attachment/routes';
+import { eventCoverRoutes, photoRoutes, publicPhotoRoutes } from './modules/attachment/routes';
 import { authRoutes } from './modules/auth/routes';
 import { branchRoutes } from './modules/branch/routes';
 import { bulletinRoutes } from './modules/bulletin/routes';
+import { eventRoutes } from './modules/event/setup/routes';
+import { eventPartsRoutes } from './modules/event/setup/parts-routes';
+import { publicEventRoutes } from './modules/event/setup/public-routes';
 import { locationRoutes } from './modules/location/routes';
 import { loginRequestRoutes } from './modules/login-request/routes';
 import { memberRoutes } from './modules/member/routes';
@@ -35,6 +38,10 @@ export function createApp() {
 		.use(attendanceRoutes)
 		.use(announcementRoutes)
 		.use(bulletinRoutes)
+		.use(eventRoutes)
+		.use(eventPartsRoutes)
+		.use(publicEventRoutes)
 		.use(photoRoutes)
+		.use(eventCoverRoutes)
 		.use(publicPhotoRoutes);
 }

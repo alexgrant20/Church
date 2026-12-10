@@ -13,7 +13,7 @@ import {
 	photoSubject,
 	publishedSpeakerPhotos,
 	readablePhotoOwners,
-	removeLivePhoto,
+	removeLiveAttachment,
 	type PhotoSubject
 } from './repository';
 import { photoPath, removePhotoFiles, writePhotoFiles } from './store';
@@ -48,7 +48,7 @@ export async function setPhoto(actor: Actor, personId: string, bytes: Uint8Array
 	try {
 		await inTransaction(async (tx) => {
 			const subject = await editableSubject(actor, personId, tx);
-			await removeLivePhoto(tx, personId);
+			await removeLiveAttachment(tx, 'person_photo', personId);
 			await insertPhoto(tx, {
 				...keys,
 				ownerId: personId,
@@ -69,7 +69,7 @@ export async function setPhoto(actor: Actor, personId: string, bytes: Uint8Array
 export async function deletePhoto(actor: Actor, personId: string) {
 	return inTransaction(async (tx) => {
 		const subject = await editableSubject(actor, personId, tx);
-		if (await removeLivePhoto(tx, personId)) {
+		if (await removeLiveAttachment(tx, 'person_photo', personId)) {
 			await auditPhoto(
 				tx,
 				actor,
@@ -104,7 +104,10 @@ function isAdultSpeaker(person: { birthDate: string; timezone: string }, now: Da
 	return ageOn(person.birthDate, todayIn(person.timezone, now)) >= 17;
 }
 
-function storedPhoto(row: { id: string; fileKey: string; thumbKey: string }, size: PhotoSize) {
+export function storedPhoto(
+	row: { id: string; fileKey: string; thumbKey: string },
+	size: PhotoSize
+) {
 	return { id: row.id, path: photoPath(size === 'full' ? row.fileKey : row.thumbKey) };
 }
 

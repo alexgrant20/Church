@@ -1,0 +1,1 @@
+ALTER TYPE "public"."attachment_owner" ADD VALUE 'event_cover';
