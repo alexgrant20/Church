@@ -1,8 +1,9 @@
-import { and, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, ilike, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import {
 	bookingPeople,
 	bookings,
+	branches,
 	eventSessions,
 	events,
 	payments,
@@ -18,6 +19,7 @@ const fields = {
 	ticketCode: bookings.ticketCode,
 	bookerName: sql<string | null>`coalesce(${people.fullName}, ${bookings.guestName})`,
 	total: bookings.total,
+	adjustment: bookings.adjustment,
 	currency: events.currency,
 	status: bookings.status,
 	channel: bookings.channel,
@@ -27,6 +29,8 @@ const fields = {
 	eventTitle: events.title,
 	sessionId: eventSessions.id,
 	sessionName: eventSessions.name,
+	sessionStartsAt: eventSessions.startsAt,
+	timezone: branches.timezone,
 	holdUntil: bookings.holdUntil
 };
 
@@ -35,6 +39,7 @@ function rows() {
 		.select(fields)
 		.from(bookings)
 		.innerJoin(events, eq(events.id, bookings.eventId))
+		.innerJoin(branches, eq(branches.id, events.branchId))
 		.innerJoin(eventSessions, eq(eventSessions.id, bookings.sessionId))
 		.leftJoin(people, and(eq(people.id, bookings.bookerPersonId), isNull(people.deletedAt)));
 }
@@ -54,9 +59,21 @@ export function findBookingRow(id: string, personId: string, scope: EventScope) 
 	);
 }
 
-export function memberBookingRows(personId: string, limit: number, cursor?: Cursor) {
+export function memberBookingRows(
+	personId: string,
+	limit: number,
+	cursor?: Cursor,
+	when?: 'upcoming' | 'past'
+) {
+	const now = new Date();
+	const window =
+		when === 'upcoming'
+			? gt(eventSessions.endsAt, now)
+			: when === 'past'
+				? lte(eventSessions.endsAt, now)
+				: undefined;
 	return rows()
-		.where(and(live, eq(bookings.bookerPersonId, personId), before(cursor)))
+		.where(and(live, eq(bookings.bookerPersonId, personId), window, before(cursor)))
 		.orderBy(desc(bookings.createdAt), desc(bookings.id))
 		.limit(limit);
 }
@@ -136,6 +153,7 @@ export function findGuestBookingRow(id: string) {
 		})
 		.from(bookings)
 		.innerJoin(events, eq(events.id, bookings.eventId))
+		.innerJoin(branches, eq(branches.id, events.branchId))
 		.innerJoin(eventSessions, eq(eventSessions.id, bookings.sessionId))
 		.leftJoin(people, and(eq(people.id, bookings.bookerPersonId), isNull(people.deletedAt)))
 		.where(and(live, eq(bookings.id, id), isNull(bookings.bookerPersonId)));

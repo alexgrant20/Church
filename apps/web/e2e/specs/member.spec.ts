@@ -68,7 +68,7 @@ test('a parent may edit themselves and their child, not their spouse', async ({ 
 	await expect(page.getByRole('link', { name: 'Add a person' })).toBeVisible();
 	await card(page, spouse).getByRole('link', { name: spouse }).click();
 	await expect(page.getByRole('heading', { name: spouse, level: 1 })).toBeVisible();
-	await expect(page.getByText(/^3174•+\d{4}$/)).toBeVisible();
+	await expect(page.getByText(/^•{12}\d{4}$/)).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
 });
 

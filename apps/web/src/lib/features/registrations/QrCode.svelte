@@ -25,7 +25,9 @@
 <style>
 	.qr-code {
 		width: 10rem;
-		height: 10rem;
+		max-width: 100%;
+		height: auto;
+		aspect-ratio: 1;
 	}
 	@media print {
 		.qr-code {

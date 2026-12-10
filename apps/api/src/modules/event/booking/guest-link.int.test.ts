@@ -129,7 +129,16 @@ test('paid guest receives a usable token in the booking response', async () => {
 	const booking = await createBooking(null, f.event.id, f.guest(), 'one');
 	const { accessToken } = booking;
 	expect(accessToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
-	expect((await send(booking.bookingId, '', accessToken)).status).toBe(200);
+	const pending = await send(booking.bookingId, '', accessToken);
+	expect(pending.status).toBe(200);
+	expect(await pending.json()).toMatchObject({ canCancel: true, replay: null });
+	expect((await send(booking.bookingId, '/cancel', accessToken, 'POST')).status).toBe(200);
+	const cancelled = await send(booking.bookingId, '', accessToken);
+	expect(cancelled.status).toBe(200);
+	expect(await cancelled.json()).toMatchObject({
+		canCancel: false,
+		replay: { sessionId: f.session.id, people: f.guest().people, answers: [] }
+	});
 	const member = await f.member();
 	expect(await createBooking(member.actor, f.event.id, member.input, 'two')).not.toHaveProperty(
 		'accessToken'

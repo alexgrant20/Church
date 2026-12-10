@@ -19,9 +19,12 @@ export function cancelBooking(actor: Actor, bookingId: string, input: unknown, n
 			const admin = scope === 'all' || scope.includes(event.branchId);
 			if (!admin && actor.personId !== booking.bookerPersonId) throw new NotFoundError();
 			const paid = await paidAmount(tx, booking.id);
-			if (!admin && (paid > 0 || !['pending', 'waitlisted'].includes(booking.status)))
-				throw new ForbiddenError();
-			if (admin && !reason) throw new ValidationError({ reason: 'error_required' });
+			const ownUnpaid =
+				actor.personId === booking.bookerPersonId &&
+				paid === 0 &&
+				(booking.status === 'pending' || booking.status === 'waitlisted');
+			if (!admin && !ownUnpaid) throw new ForbiddenError();
+			if (admin && !ownUnpaid && !reason) throw new ValidationError({ reason: 'error_required' });
 			if (booking.status === 'cancelled')
 				return { status: booking.status, refundDue: booking.refundDue };
 			const { row } = await placeMoves.release(tx, event, booking, 'cancelled', now, {

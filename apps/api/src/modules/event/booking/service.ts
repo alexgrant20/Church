@@ -138,6 +138,8 @@ export async function createBooking(
 	return {
 		bookingId: booking.id,
 		status: booking.status,
+		total: prepared.price.total,
+		holdMinutes: prepared.minutes,
 		holdUntil: booking.holdUntil?.toISOString() ?? null,
 		ticketCode: booking.ticketCode,
 		...(accessToken && { accessToken })

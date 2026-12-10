@@ -100,7 +100,7 @@ test('a broken avatar falls back to initials and the bottom bar hides in print',
 	await expect(avatar.getByText('BS', { exact: true }).first()).toBeVisible();
 	await expect(avatar.locator('img')).toHaveCount(0);
 	const navigation = page.getByRole('navigation', { name: 'Member navigation' });
-	await expect(navigation.getByRole('link')).toHaveText(['Home', 'Worship', 'Sign in']);
+	await expect(navigation.getByRole('link')).toHaveText(['Home', 'Worship', 'Events', 'Sign in']);
 	await page.emulateMedia({ media: 'print' });
 	await expect(navigation).toBeHidden();
 });

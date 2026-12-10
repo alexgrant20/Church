@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
 
 type Snapshot = {
+	branchId: string;
+	timezone: string;
 	position: number;
 	placesAhead: number;
 	ownPlaces: number;
@@ -25,11 +27,12 @@ export async function positionSnapshot(id: string) {
 			join booking_people p on p.booking_id = b.id and p.deleted_at is null
 			where b.hold_until is not null group by b.hold_until
 		)
-		select line.position, line.places as "placesAhead",
+		select e.branch_id as "branchId", br.timezone, line.position, line.places as "placesAhead",
 			(select count(*)::int from booking_people where booking_id = t.id and deleted_at is null) as "ownPlaces",
 			coalesce(least(e.quota - e.held_count, s.capacity - s.held_count), 2147483647)::int as free,
 			coalesce((select json_agg(json_build_object('holdUntil', hold_until, 'places', places)) from holds), '[]') as holds
 		from target t cross join line join events e on e.id = t.event_id
+		join branches br on br.id = e.branch_id
 		join event_sessions s on s.id = t.session_id`);
 	return row;
 }

@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { bookings } from '../../../db/schema';
 import { NotFoundError } from '../../../errors';
+import { bookingDetail } from './detail';
 import type { Actor } from '../../scope/actor';
 import { getReadableBranchIds } from '../../scope/scope';
 import { readableEvent } from '../setup/event-service';
@@ -52,13 +53,15 @@ function staffRow(row: Row, stats: Stats): StaffBookingRow {
 }
 
 export function bookingView(row: Row, stats: Stats, now = new Date()): BookingView {
-	const { eventId, eventTitle, sessionId, sessionName, holdUntil } = row;
+	const { eventId, eventTitle, sessionId, sessionName, sessionStartsAt, timezone, holdUntil } = row;
 	return {
 		...staffRow(row, stats),
 		eventId,
 		eventTitle,
 		sessionId,
 		sessionName,
+		sessionStartsAt: sessionStartsAt.toISOString(),
+		timezone,
 		holdUntil: holdUntil?.toISOString() ?? null,
 		serverNow: now.toISOString()
 	};
@@ -77,12 +80,18 @@ async function page(rows: Row[], limit: number) {
 export async function getBooking(actor: Actor, id: string) {
 	const [row] = await findBookingRow(id, actor.personId, getReadableBranchIds(actor));
 	if (!row) throw new NotFoundError();
-	return bookingView(row, await bookingStats([id]));
+	const view = bookingView(row, await bookingStats([id]));
+	return bookingDetail(view, row.bookerPersonId === actor.personId, row.adjustment);
 }
 
 export async function listMyBookings(actor: Actor, query: unknown) {
-	const { limit, cursor } = eventPageQuery.parse(query);
-	const result = await page(await memberBookingRows(actor.personId, limit + 1, cursor), limit);
+	const { limit, cursor, when } = eventPageQuery
+		.extend({ when: z.enum(['upcoming', 'past']).optional() })
+		.parse(query);
+	const result = await page(
+		await memberBookingRows(actor.personId, limit + 1, cursor, when),
+		limit
+	);
 	return {
 		items: result.items.map((row) => bookingView(row, result.stats)),
 		nextCursor: result.nextCursor

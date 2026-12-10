@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { Me } from '$lib/api/session.svelte';
 	import { m } from '$lib/paraglide/messages.js';
+	import UpcomingEventsBlock from '$lib/features/events/UpcomingEventsBlock.svelte';
 	import BulletinCard from './BulletinCard.svelte';
 	import ChurchScreen from './ChurchScreen.svelte';
 	import LatestSummaryCard from './LatestSummaryCard.svelte';
@@ -19,6 +20,7 @@
 					<NextServiceBlock {request} {load} member={!!actor} />
 					<BulletinCard {request} {load} />
 					<LatestSummaryCard {request} {load} />
+					<UpcomingEventsBlock {code} />
 				{/key}
 			{/if}
 		</div>

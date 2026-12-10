@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'bun:test';
 import { db } from '../../../db/client';
 import { payments } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
+import { setSetting } from '../../settings/service';
 import { createBooking } from '../booking/service';
 import { cancelBooking } from '../booking/cancel';
 import { bookingFixture, held } from '../booking/test-fixtures';
@@ -82,9 +83,13 @@ test('a newcomer queues before an offer when only the newcomer fits', async () =
 	const newcomer = await f.member();
 	const offered = await createBooking(newcomer.actor, f.event.id, newcomer.input, 'three');
 	expect(offered.status).toBe('pending');
+	await db.$client`update branches set timezone = 'Asia/Makassar' where id = ${f.admin.branchId}`;
+	await setSetting(f.admin.actor, 'events.holdMinutes', f.admin.branchId, 17);
 	expect(await getWaitlist(older.actor, waiting.bookingId)).toMatchObject({
 		position: 1,
-		placesAhead: 0
+		placesAhead: 0,
+		timezone: 'Asia/Makassar',
+		holdMinutes: 17
 	});
 	expect(
 		await db.$client`select action from audit_logs where entity_id = ${offered.bookingId} and action in ('booking.waitlisted', 'booking.offered')`

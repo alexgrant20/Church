@@ -58,7 +58,9 @@ test('only the Booker and readable staff can view, and My bookings pages by curs
 	const second = await createBooking(actor, f.event.id, input, 'one');
 	const cookie = await memberCookie(actor.personId);
 	const path = 'bookings/' + first.bookingId;
-	expect((await request('GET', path, f.admin.cookie)).status).toBe(200);
+	const staffDetail = await request('GET', path, f.admin.cookie);
+	expect(staffDetail.status).toBe(200);
+	expect(await staffDetail.json()).toMatchObject({ replay: null, canCancel: false });
 	expect((await request('GET', path, cookie)).status).toBe(200);
 	const outsideBranch = await otherBranch();
 	const outsider = await f.member();
@@ -80,4 +82,80 @@ test('only the Booker and readable staff can view, and My bookings pages by curs
 		)
 	).json();
 	expect(next).toMatchObject({ items: [{ id: first.bookingId }], nextCursor: null });
+});
+
+test('an unpaid booking can be cancelled without a reason only by its booker', async () => {
+	const f = await bookingFixture({ price: 20, account: true });
+	const owner = await f.member();
+	await db.insert(roleAssignments).values({
+		personId: owner.actor.personId,
+		branchId: f.admin.branchId,
+		role: 'branch_admin'
+	});
+	const booking = await createBooking(owner.actor, f.event.id, owner.input, 'one');
+	const cookie = await memberCookie(owner.actor.personId);
+	const path = 'bookings/' + booking.bookingId;
+	expect(await (await request('GET', path, f.admin.cookie)).json()).toMatchObject({
+		canCancel: false,
+		replay: null
+	});
+	expect(await (await request('GET', path, cookie)).json()).toMatchObject({
+		canCancel: true,
+		replay: null
+	});
+	const missingReason = await request('POST', path + '/cancel', f.admin.cookie, {});
+	expect(missingReason.status).toBe(400);
+	expect(await missingReason.json()).toMatchObject({ fields: { reason: 'error_required' } });
+	const cancelled = await request('POST', path + '/cancel', cookie, {});
+	expect(cancelled.status).toBe(200);
+	expect(await cancelled.json()).toMatchObject({ status: 'cancelled' });
+	expect(await (await request('GET', path, cookie)).json()).toMatchObject({
+		canCancel: false,
+		replay: owner.input
+	});
+	expect(await (await request('GET', path, f.admin.cookie)).json()).toMatchObject({
+		canCancel: false,
+		replay: null
+	});
+});
+
+test('My bookings separates sessions that have ended from sessions still in progress', async () => {
+	const f = await bookingFixture();
+	const past = await bookingFixture({ admin: f.admin });
+	const upcoming = await bookingFixture({ admin: f.admin });
+	const { actor, input } = await f.member();
+	const cookie = await memberCookie(actor.personId);
+	const current = await createBooking(actor, f.event.id, input, 'one');
+	const ended = await createBooking(
+		actor,
+		past.event.id,
+		{
+			...input,
+			sessionId: past.session.id,
+			people: [{ ...input.people[0], ticketTypeId: past.ticket.id }]
+		},
+		'two'
+	);
+	const future = await createBooking(
+		actor,
+		upcoming.event.id,
+		{
+			...input,
+			sessionId: upcoming.session.id,
+			people: [{ ...input.people[0], ticketTypeId: upcoming.ticket.id }]
+		},
+		'three'
+	);
+	await db.$client`update event_sessions set starts_at = now() - interval '2 hours' where id in (${f.session.id}, ${past.session.id})`;
+	await db.$client`update event_sessions set ends_at = now() - interval '1 hour' where id = ${past.session.id}`;
+	for (const [when, expected] of [
+		['upcoming', [future.bookingId, current.bookingId]],
+		['past', [ended.bookingId]]
+	] as const) {
+		const response = await request('GET', 'me/bookings?when=' + when, cookie);
+		expect(response.status).toBe(200);
+		const { items, nextCursor } = await response.json();
+		expect(items.map(({ id }: { id: string }) => id)).toEqual(expected);
+		expect(nextCursor).toBeNull();
+	}
 });

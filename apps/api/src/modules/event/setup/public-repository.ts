@@ -25,6 +25,7 @@ const summaryFields = {
 	id: events.id,
 	title: events.title,
 	location: events.location,
+	timezone: branches.timezone,
 	audience: events.audience,
 	currency: events.currency,
 	bookingOpensAt: events.bookingOpensAt,
@@ -59,7 +60,7 @@ export function publicEventRows(
 			)
 		)
 		.where(and(liveEvent, or(eq(events.branchId, branchId), isNotNull(eventBranches.eventId))))
-		.groupBy(events.id)
+		.groupBy(events.id, branches.timezone)
 		.having(
 			and(
 				gt(max(eventSessions.endsAt), now.toISOString()),
@@ -90,7 +91,7 @@ export async function publicEventRow(id: string, scope: EventScope = 'all') {
 		)
 		.leftJoin(attachments, liveCover)
 		.where(and(eq(events.id, id), liveEvent, branchScope(scope)))
-		.groupBy(events.id);
+		.groupBy(events.id, branches.timezone);
 	return row;
 }
 

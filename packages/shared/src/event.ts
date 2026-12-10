@@ -59,6 +59,7 @@ export type EventSummary = {
 	title: string;
 	coverUrl: string | null;
 	firstStartsAt: string;
+	timezone: string;
 	location: string;
 	audience: 'public' | 'members';
 	priceFrom: number | null;

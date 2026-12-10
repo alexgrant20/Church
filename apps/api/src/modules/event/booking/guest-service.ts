@@ -2,6 +2,7 @@ import { inTransaction } from '../../../db/client';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../errors';
 import { readWaitlist } from '../waitlist/estimate';
 import { assertGuestHash, assertGuestToken, confirmBooking, guestTokenHash } from './guest-link';
+import { bookingDetail } from './detail';
 import { bookingStats, findGuestBookingRow, findPublicBookingRow } from './list-repository';
 import { placeMoves } from './place-moves';
 import { lockEventAndBooking, paidAmount } from './repository';
@@ -18,7 +19,7 @@ async function authenticatedGuest(id: string, token?: string) {
 
 export async function getGuestBooking(id: string, token?: string) {
 	const row = await authenticatedGuest(id, token);
-	return bookingView(row, await bookingStats([id]));
+	return bookingDetail(bookingView(row, await bookingStats([id])), true, row.adjustment);
 }
 
 export async function getGuestWaitlist(id: string, token?: string) {
@@ -44,7 +45,7 @@ export async function confirmGuestBooking(id: string, token?: string) {
 async function readGuestView(id: string) {
 	const [row] = await findPublicBookingRow(id);
 	if (!row) throw new NotFoundError();
-	return bookingView(row, await bookingStats([id]));
+	return bookingDetail(bookingView(row, await bookingStats([id])), true, row.adjustment);
 }
 
 export function cancelGuestBooking(id: string, token?: string) {

@@ -1,7 +1,9 @@
 import type { WaitlistView } from '@grii/shared';
-import { ConflictError } from '../../../errors';
+import { ConflictError, NotFoundError } from '../../../errors';
+import { getSetting } from '../../settings/service';
 import type { Actor } from '../../scope/actor';
-import { getBooking } from '../booking/staff-list';
+import { getReadableBranchIds } from '../../scope/scope';
+import { findBookingRow } from '../booking/list-repository';
 import { positionSnapshot } from './position-repository';
 
 type Position = { placesAhead: number; ownPlaces: number };
@@ -35,10 +37,17 @@ export async function readWaitlist(id: string, now = new Date()): Promise<Waitli
 					})),
 					free
 				);
-	return { position, placesAhead, estimate: estimate?.toISOString() ?? null };
+	return {
+		position,
+		placesAhead,
+		estimate: estimate?.toISOString() ?? null,
+		timezone: snapshot.timezone,
+		holdMinutes: await getSetting('events.holdMinutes', snapshot.branchId)
+	};
 }
 
 export async function getWaitlist(actor: Actor, id: string) {
-	await getBooking(actor, id);
+	const [row] = await findBookingRow(id, actor.personId, getReadableBranchIds(actor));
+	if (!row) throw new NotFoundError();
 	return readWaitlist(id);
 }

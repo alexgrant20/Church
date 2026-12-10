@@ -56,8 +56,23 @@ export type BookingView = StaffBookingRow & {
 	eventTitle: string;
 	sessionId: string;
 	sessionName: string;
+	sessionStartsAt: string;
+	timezone: string;
 	holdUntil: string | null;
 	serverNow: string;
 };
 
-export type WaitlistView = { position: number; placesAhead: number; estimate: string | null };
+export type BookingDetail = BookingView & {
+	attendees: { id: string; name: string | null }[];
+	due: number;
+	canCancel: boolean;
+	replay: Pick<BookingInput, 'sessionId' | 'people' | 'answers'> | null;
+};
+
+export type WaitlistView = {
+	position: number;
+	placesAhead: number;
+	estimate: string | null;
+	timezone: string;
+	holdMinutes: number;
+};

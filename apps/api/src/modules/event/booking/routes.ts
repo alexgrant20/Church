@@ -22,9 +22,16 @@ export const bookingRoutes = new Elysia({ name: 'bookings' })
 		{ params: branchParams }
 	)
 	.resolve(requireActor)
-	.get('/bookings/:id', ({ actor, params }) => getBooking(actor, params.id), {
-		params: branchParams
-	})
+	.get(
+		'/bookings/:id',
+		({ actor, params, set }) => {
+			set.headers['Cache-Control'] = 'no-store';
+			return getBooking(actor, params.id);
+		},
+		{
+			params: branchParams
+		}
+	)
 	.get('/bookings/:id/waitlist', ({ actor, params }) => getWaitlist(actor, params.id), {
 		params: branchParams
 	})
@@ -46,9 +53,16 @@ export const staffBookingRoutes = new Elysia({ name: 'staff-bookings' })
 	);
 
 export const guestBookingRoutes = new Elysia({ name: 'guest-bookings', prefix: '/public/bookings' })
-	.get('/:id', ({ params, headers }) => getGuestBooking(params.id, headers['x-booking-token']), {
-		params: branchParams
-	})
+	.get(
+		'/:id',
+		({ params, headers, set }) => {
+			set.headers['Cache-Control'] = 'no-store';
+			return getGuestBooking(params.id, headers['x-booking-token']);
+		},
+		{
+			params: branchParams
+		}
+	)
 	.post(
 		'/:id/confirm',
 		({ params, headers }) => confirmGuestBooking(params.id, headers['x-booking-token']),
