@@ -5,13 +5,15 @@
 		label,
 		value = $bindable(''),
 		error,
+		inputmode,
 		type = 'text',
 		disabled = false
 	}: {
 		label: string;
 		value?: string;
 		error?: string;
-		type?: 'text' | 'time' | 'url';
+		inputmode?: 'numeric' | 'decimal';
+		type?: 'text' | 'time' | 'url' | 'datetime-local' | 'email' | 'tel' | 'search';
 		disabled?: boolean;
 	} = $props();
 	const id = $props.id();
@@ -19,6 +21,6 @@
 
 <Field {id} {label} {error}>
 	{#snippet children(props)}
-		<Input {...props} {type} {disabled} bind:value />
+		<Input {...props} {type} {inputmode} {disabled} bind:value />
 	{/snippet}
 </Field>

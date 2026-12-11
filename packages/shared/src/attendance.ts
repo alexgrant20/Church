@@ -13,6 +13,10 @@ export const checkInInput = attendancePeopleInput.extend({
 export const doorFamilyInput = z.object({ serviceId: id, householdId: id });
 export const preCheckInInput = z.object({ personIds: z.array(id, 'error_invalid') });
 export const undoCheckInInput = z.object({ serviceId: id, personId: id });
+export const eventCheckInInput = z.object({
+	sessionId: id,
+	bookingPersonIds: z.array(id, 'error_invalid').min(1, 'error_required').max(100, 'error_too_many')
+});
 export const walkInInput = z.object({
 	delta: z.union([z.literal(1), z.literal(-1)], 'error_invalid')
 });

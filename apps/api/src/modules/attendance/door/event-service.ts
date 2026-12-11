@@ -21,6 +21,10 @@ async function openDoorSession(scope: ReturnType<typeof eventDoorScope>, id: str
 	return session;
 }
 
+export function doorEventSession(actor: Actor, id: string, now = new Date()) {
+	return openDoorSession(eventDoorScope(actor), id, now);
+}
+
 export async function doorEventSessions(actor: Actor, query: unknown, now = new Date()) {
 	const { cursor, limit } = eventPageQuery.parse(query);
 	const scope = eventDoorScope(actor);

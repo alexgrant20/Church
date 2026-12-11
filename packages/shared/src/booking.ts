@@ -36,7 +36,7 @@ export type BookingInput = z.infer<typeof bookingInput>;
 export type BookingStatus = 'pending' | 'confirmed' | 'waitlisted' | 'cancelled' | 'expired';
 export type BookingChannel = 'online' | 'counter';
 
-export type StaffBookingRow = {
+type BookingRow = {
 	id: string;
 	ticketCode: string;
 	bookerName: string | null;
@@ -51,7 +51,9 @@ export type StaffBookingRow = {
 	createdAt: string;
 };
 
-export type BookingView = StaffBookingRow & {
+export type StaffBookingRow = BookingRow & { adjustedTotal: number };
+
+export type BookingView = BookingRow & {
 	eventId: string;
 	eventTitle: string;
 	sessionId: string;

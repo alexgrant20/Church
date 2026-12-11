@@ -1,5 +1,4 @@
-import { eventUuid } from '@grii/shared';
-import { z } from 'zod';
+import { eventCheckInInput } from '@grii/shared';
 import { inTransaction } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
 import { diffChanges } from '../../audit/diff';
@@ -9,18 +8,12 @@ import { openWithWindows } from '../window';
 import { changeTicketCheckIns, peopleForCheckIn } from './event-check-in-repository';
 import { eventDoorScope } from './event-service';
 
-const inputSchema = z.object({
-	bookingPersonIds: z
-		.array(eventUuid, 'error_invalid')
-		.min(1, 'error_required')
-		.max(100, 'error_too_many')
-});
-
 export function checkInEventPeople(actor: Actor, input: unknown, undo = false, now = new Date()) {
-	const ids = [...new Set(inputSchema.parse(input).bookingPersonIds)];
+	const { sessionId, bookingPersonIds } = eventCheckInInput.parse(input);
+	const ids = [...new Set(bookingPersonIds)];
 	const scope = eventDoorScope(actor);
 	return inTransaction(async (tx) => {
-		const rows = await peopleForCheckIn(tx, ids, scope);
+		const rows = await peopleForCheckIn(tx, sessionId, ids, scope);
 		if (rows.length !== ids.length) throw new NotFoundError();
 		if (rows.some(({ status }) => status !== 'confirmed'))
 			throw new ConflictError('error_not_confirmed');

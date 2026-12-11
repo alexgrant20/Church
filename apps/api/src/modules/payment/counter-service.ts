@@ -6,7 +6,7 @@ import {
 } from '@grii/shared';
 import { z } from 'zod';
 import type { Tx } from '../../db/client';
-import { ConflictError, ForbiddenError, ValidationError } from '../../errors';
+import { ConflictError, CounterAmountError, ForbiddenError, ValidationError } from '../../errors';
 import { createdDiff } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { placeCounterBooking, prepareCounterBooking } from '../event/booking/counter-service';
@@ -60,7 +60,7 @@ export async function counterBooking(
 	if (payment?.method === 'transfer' && staffScope !== 'all' && !staffScope.includes(branchId))
 		throw new ForbiddenError();
 	if ((payment?.amount ?? 0) !== price.total)
-		throw new ValidationError({ amount: 'error_not_amount_due' });
+		throw new CounterAmountError({ total: price.total, lines: price.lines });
 	return placeCounterBooking(actor, eventId, input, price, now, async (tx, locked) => {
 		if (payment) await recordCounter(tx, locked, actor, payment, true);
 		await sendBookingEmail(tx, locked.booking, 'confirmed');
@@ -83,7 +83,7 @@ export function recordPayment(actor: Actor, bookingId: string, body: unknown) {
 }
 
 export function myTakings(actor: Actor, input: unknown) {
-	const date = z.iso.date('error_invalid').parse(input);
+	const date = z.iso.date('error_invalid').optional().parse(input);
 	const scope = getCheckInBranchIds(actor);
 	if (!scope.length) throw new ForbiddenError();
 	return takingsRows(actor.personId, scope, date);

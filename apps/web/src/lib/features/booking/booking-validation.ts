@@ -1,6 +1,6 @@
-import { bookingInput, type EventDetail } from '@grii/shared';
+import { bookingInput, counterBookingInput, type EventDetail } from '@grii/shared';
 import { issueFields, type FieldErrors } from '$lib/utils/form';
-import { bookingBody, fittingTickets, type Draft, type Mode } from './booking';
+import { bookingBody, counterBody, fittingTickets, type Draft, type Mode } from './booking';
 
 const whoPerson = bookingInput.shape.people.element.pick({
 	personId: true,
@@ -10,17 +10,25 @@ const whoPerson = bookingInput.shape.people.element.pick({
 const whoInput = bookingInput.pick({ sessionId: true, guest: true }).extend({
 	people: whoPerson.array().min(1, 'error_required')
 });
+const counterWhoInput = whoInput.extend({ guest: counterBookingInput.shape.guest });
 const answerValue = bookingInput.shape.answers.element.shape.value;
 
 export function validateWho(event: EventDetail, draft: Draft, mode: Mode): FieldErrors {
-	const result = whoInput.safeParse(bookingBody(draft, mode));
+	const result =
+		mode === 'counter'
+			? counterWhoInput.safeParse(counterBody(draft))
+			: whoInput.safeParse(bookingBody(draft, mode));
 	const errors = result.success ? {} : issueFields(result.error);
 	if (mode === 'guest' && !draft.guest.email?.trim()) errors['guest.email'] = 'error_required';
-	if (mode === 'guest' && event.askAddress && !draft.guest.address?.trim())
+	if (
+		event.askAddress &&
+		(mode === 'guest' || (mode === 'counter' && !draft.people.some(({ personId }) => personId))) &&
+		!draft.guest.address?.trim()
+	)
 		errors['guest.address'] = 'error_required';
 	for (const [index, person] of draft.people.entries()) {
 		if (person.personId) continue;
-		if (event.namesRequired && !person.name?.trim())
+		if ((event.namesRequired || mode === 'counter') && !person.name?.trim())
 			errors['people.' + index + '.name'] = 'error_required';
 		if (
 			!person.birthDate &&

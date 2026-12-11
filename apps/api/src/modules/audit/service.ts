@@ -6,8 +6,9 @@ export function listHistory(
 	entityType: string,
 	entityId: string,
 	cursor: string | null,
-	limit = 50
+	limit = 50,
+	action?: string
 ) {
 	const pageSize = Math.min(100, Math.max(1, Math.trunc(limit) || 50));
-	return historyPage(actor, entityType, entityId, cursor, pageSize);
+	return historyPage(actor, entityType, entityId, cursor, pageSize, action);
 }

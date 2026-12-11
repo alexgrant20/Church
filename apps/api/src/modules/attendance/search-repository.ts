@@ -8,7 +8,7 @@ const head = alias(people, 'household_head');
 const member = alias(people, 'household_member');
 
 export function personRows<T extends SelectedFields>(
-	serviceId: string,
+	serviceId: string | null,
 	date: string,
 	filter: SQL | undefined,
 	extra: T
@@ -43,7 +43,7 @@ export function personRows<T extends SelectedFields>(
 			attendances,
 			and(
 				eq(attendances.personId, people.id),
-				eq(attendances.serviceId, serviceId),
+				serviceId === null ? sql`false` : eq(attendances.serviceId, serviceId),
 				isNull(attendances.deletedAt)
 			)
 		)
@@ -55,7 +55,7 @@ export const searchPageSize = 20;
 export type SearchCursor = [0 | 1, string, string];
 
 export function searchPeopleRows(
-	service: AttendanceService,
+	service: Pick<AttendanceService, 'branchId'> & { id: string | null },
 	date: string,
 	q: string,
 	memberId: string | undefined,

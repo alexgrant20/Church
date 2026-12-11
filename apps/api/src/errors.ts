@@ -1,3 +1,5 @@
+import type { BookingQuote } from '@grii/shared';
+
 export class NotFoundError extends Error {
 	constructor(readonly code = 'error_not_found') {
 		super(code);
@@ -48,6 +50,12 @@ export class BusyError extends Error {
 export class ValidationError extends Error {
 	constructor(readonly fields: Record<string, string>) {
 		super();
+	}
+}
+
+export class CounterAmountError extends ValidationError {
+	constructor(readonly quote: BookingQuote) {
+		super({ amount: 'error_not_amount_due' });
 	}
 }
 

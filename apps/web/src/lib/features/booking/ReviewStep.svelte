@@ -1,14 +1,10 @@
 <script lang="ts">
-	import { formatMoney, priceBooking, type EventDetail } from '@grii/shared';
+	import { formatMoney, type BookingQuote, type EventDetail } from '@grii/shared';
 	import { m } from '$lib/paraglide/messages.js';
 	import type { Draft } from './booking';
 	import { personLabel } from './person-label';
 
-	let {
-		event,
-		draft,
-		quote
-	}: { event: EventDetail; draft: Draft; quote: ReturnType<typeof priceBooking> } = $props();
+	let { event, draft, quote }: { event: EventDetail; draft: Draft; quote: BookingQuote } = $props();
 	const money = (price: number) =>
 		price === 0 ? m.event_free() : formatMoney(price, event.currency);
 </script>

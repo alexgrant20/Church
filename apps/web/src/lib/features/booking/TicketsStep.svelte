@@ -5,7 +5,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { fieldError } from '$lib/utils/field-error';
 	import type { FieldErrors } from '$lib/utils/form';
-	import { fittingTickets, type Draft, type DraftPerson } from './booking';
+	import { sellableTickets, type Draft, type DraftPerson } from './booking';
 	import { personLabel } from './person-label';
 	import { trackBookingField } from './booking-fields';
 
@@ -14,18 +14,17 @@
 	let {
 		event,
 		draft = $bindable(),
-		errors
-	}: { event: EventDetail; draft: Draft; errors: FieldErrors } = $props();
+		errors,
+		counter = false
+	}: { event: EventDetail; draft: Draft; errors: FieldErrors; counter?: boolean } = $props();
 	const money = (price: number) =>
 		price === 0 ? m.event_free() : formatMoney(price, event.currency);
 
 	function options(person: DraftPerson) {
-		return fittingTickets(event, draft, person)
-			.filter(({ price }) => event.onlinePayment || price === 0)
-			.map(({ id, name, price }) => ({
-				value: id,
-				label: m.booking_review_line({ ticket: name, price: money(price) })
-			}));
+		return sellableTickets(event, draft, person, counter).map(({ id, name, price }) => ({
+			value: id,
+			label: m.booking_review_line({ ticket: name, price: money(price) })
+		}));
 	}
 </script>
 
@@ -50,7 +49,7 @@
 
 			{#each event.addOns as extra (extra.id)}
 				{@const selected = person.addOns.findIndex(({ addOnId }) => addOnId === extra.id)}
-				{#if event.onlinePayment || extra.price === 0}
+				{#if counter || event.onlinePayment || extra.price === 0}
 					<Checkbox
 						label={m.booking_add_on_label({ name: extra.name, price: money(extra.price) })}
 						class="min-h-12"

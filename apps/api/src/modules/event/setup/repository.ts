@@ -1,5 +1,5 @@
 import { bookings } from '../../../db/schema';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, min, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import { branches, eventBranches, events, eventSessions, ticketTypes } from '../../../db/schema';
 
@@ -28,13 +28,17 @@ export function listEventRows(
 		.select({
 			id: events.id,
 			title: events.title,
+			timezone: branches.timezone,
 			status: events.status,
 			currency: events.currency,
 			location: events.location,
 			audience: events.audience,
+			quota: events.quota,
+			heldCount: events.heldCount,
 			bookingClosesAt: events.bookingClosesAt
 		})
 		.from(events)
+		.innerJoin(branches, and(eq(branches.id, events.branchId), isNull(branches.deletedAt)))
 		.where(
 			and(
 				eq(events.branchId, branchId),
@@ -48,9 +52,25 @@ export function listEventRows(
 		.limit(limit + 1);
 }
 
+export function firstEventSessionDates(ids: string[], scope: EventScope) {
+	return db
+		.select({ id: events.id, firstStartsAt: min(eventSessions.startsAt) })
+		.from(events)
+		.innerJoin(
+			eventSessions,
+			and(eq(events.id, eventSessions.eventId), isNull(eventSessions.deletedAt))
+		)
+		.where(and(inArray(events.id, ids), branchScope(scope), isNull(events.deletedAt)))
+		.groupBy(events.id);
+}
+
 function eventQuery(conn: Conn, id: string, scope: EventScope, bookingId = false) {
 	return conn
-		.select({ row: events, nextBookingId: bookingId ? sql<string>`uuidv7()` : sql<string>`null` })
+		.select({
+			row: events,
+			timezone: branches.timezone,
+			nextBookingId: bookingId ? sql<string>`uuidv7()` : sql<string>`null`
+		})
 		.from(events)
 		.innerJoin(branches, eq(branches.id, events.branchId))
 		.where(
@@ -65,7 +85,7 @@ function eventQuery(conn: Conn, id: string, scope: EventScope, bookingId = false
 
 export async function findEvent(id: string, scope: EventScope) {
 	const [found] = await eventQuery(db, id, scope);
-	return found?.row;
+	return found && { ...found.row, timezone: found.timezone };
 }
 
 export async function lockEvent(tx: Tx, id: string, scope: EventScope) {

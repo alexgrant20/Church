@@ -68,6 +68,16 @@ test('only the Booker and readable staff can view, and My bookings pages by curs
 		.insert(roleAssignments)
 		.values({ personId: outsider.actor.personId, branchId: outsideBranch, role: 'branch_admin' });
 	const outsideCookie = await memberCookie(outsider.actor.personId);
+	const staffPath = 'events/' + f.event.id + '/bookings/' + first.bookingId;
+	expect(await (await request('GET', staffPath, f.admin.cookie)).json()).toMatchObject({
+		id: first.bookingId,
+		attendees: [{ name: 'Alex Stone', ticket: 'General', price: 0 }],
+		payments: []
+	});
+	for (const suffix of ['', '/adjustments']) {
+		expect((await request('GET', staffPath + suffix, outsideCookie)).status).toBe(404);
+		expect((await request('GET', staffPath + suffix, cookie)).status).toBe(403);
+	}
 	expect((await request('GET', path, outsideCookie)).status).toBe(404);
 	expect((await request('GET', 'events/' + f.event.id + '/bookings', outsideCookie)).status).toBe(
 		404

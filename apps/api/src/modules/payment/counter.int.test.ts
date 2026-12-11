@@ -60,7 +60,10 @@ test.each([
 		payment: { amount, method: 'cash' }
 	});
 	expect(response.status).toBe(400);
-	expect(await response.json()).toMatchObject({ fields: { amount: 'error_not_amount_due' } });
+	expect(await response.json()).toMatchObject({
+		fields: { amount: 'error_not_amount_due' },
+		quote: { total: price, lines: [{ price }] }
+	});
 	expect(await db.select().from(bookings)).toHaveLength(0);
 	expect(await db.select().from(payments)).toHaveLength(0);
 	expect(await actions('booking.created')).toHaveLength(0);
@@ -88,6 +91,13 @@ test('counter transfer requires an admin and another branch cannot book', async 
 	const transfer = { ...input, payment: { amount: 10000, method: 'transfer' } };
 	expect((await counter(f.event.id, cookie, transfer)).status).toBe(403);
 	const outside = await usherCookie(await otherBranch());
+	const path = 'door/counter-events/' + f.event.id;
+	expect((await request('GET', path, cookie)).status).toBe(200);
+	expect((await request('GET', path, outside)).status).toBe(404);
+	const register = path + '/people?sessionId=' + f.session.id + '&q=Stone';
+	expect((await request('GET', register, cookie)).status).toBe(200);
+	expect((await request('GET', register, outside)).status).toBe(404);
+	expect((await (await request('GET', 'door/counter-events', outside)).json()).items).toEqual([]);
 	expect(
 		(
 			await counter(f.event.id, outside, {
@@ -109,6 +119,41 @@ test('full counter booking never creates a waitlist row', async () => {
 	expect(response.status).toBe(409);
 	expect(await response.json()).toEqual({ code: 'error_full' });
 	expect(await db.select().from(bookings)).toHaveLength(1);
+});
+
+test('counter events page only through published events in the booking window', async () => {
+	const first = await bookingFixture();
+	const { admin, event } = first;
+	const second = await bookingFixture({ admin });
+	const draft = await bookingFixture({ admin });
+	const future = await bookingFixture({ admin });
+	const closed = await bookingFixture({ admin });
+	await db.$client`update events set booking_closes_at = now() + interval '1 hour' where id in (${event.id}, ${second.event.id})`;
+	await db.$client`update events set status = 'draft' where id = ${draft.event.id}`;
+	await db.$client`update events set booking_opens_at = now() + interval '5 minutes' where id = ${future.event.id}`;
+	await db.$client`update events set booking_closes_at = now() - interval '5 minutes' where id = ${closed.event.id}`;
+	const cookie = await usherCookie(admin.branchId);
+	const path = 'door/counter-events?limit=1';
+	const [firstId, secondId] = [event.id, second.event.id].sort();
+	const response = await request('GET', path, cookie);
+	expect(response.status).toBe(200);
+	const result = await response.json();
+	expect(result.items).toMatchObject([{ id: firstId }]);
+	expect(result.nextCursor).toBeString();
+	const next = await request(
+		'GET',
+		path + '&cursor=' + encodeURIComponent(result.nextCursor),
+		cookie
+	);
+	expect(next.status).toBe(200);
+	expect(await next.json()).toMatchObject({ items: [{ id: secondId }], nextCursor: null });
+});
+
+test('the counter register refuses a session belonging to another event', async () => {
+	const { admin, event } = await bookingFixture();
+	const { session } = await bookingFixture({ admin });
+	const path = 'door/counter-events/' + event.id + '/people?sessionId=' + session.id + '&q=Stone';
+	expect((await request('GET', path, await usherCookie(admin.branchId))).status).toBe(404);
 });
 
 test('only the admin can record partial and final payments on an existing hold', async () => {
@@ -160,4 +205,28 @@ test('my takings group own payments by method on the branch local date', async (
 		}
 	]);
 	expect(await (await request('GET', 'me/takings?date=2026-12-09', cookie)).json()).toEqual([]);
+});
+
+test('my takings default to today and count multiple payments on one booking once', async () => {
+	const f = await pendingBooking({ price: 10000 });
+	const previous = await bookingFixture({ admin: f.admin, price: 5000 });
+	const url = 'bookings/' + f.id + '/payments';
+	expect(
+		(await request('POST', url, f.admin.cookie, { method: 'cash', amount: 4000 })).status
+	).toBe(200);
+	expect(
+		(await request('POST', url, f.admin.cookie, { method: 'qris', amount: 6000 })).status
+	).toBe(200);
+	const prior = await counter(previous.event.id, f.admin.cookie, {
+		...previous.guest(),
+		payment: { method: 'cash', amount: 5000 }
+	});
+	expect(prior.status).toBe(200);
+	const { bookingId } = await prior.json();
+	await db.$client`update payments set paid_at = now() - interval '1 day' where booking_id = ${bookingId}`;
+	const response = await request('GET', 'me/takings', f.admin.cookie);
+	expect(response.status).toBe(200);
+	expect(await response.json()).toMatchObject([
+		{ branchId: f.admin.branchId, currency: 'IDR', cash: 4000, qris: 6000, transfer: 0, count: 1 }
+	]);
 });

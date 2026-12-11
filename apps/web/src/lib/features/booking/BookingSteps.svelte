@@ -1,26 +1,35 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { bookingInput, formatMoney, priceBooking, type EventDetail } from '@grii/shared';
+	import {
+		bookingInput,
+		formatMoney,
+		priceBooking,
+		type BookingQuote,
+		type EventDetail
+	} from '@grii/shared';
 	import { ApiError } from '$lib/api/api';
 	import BlockError from '$lib/components/BlockError.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import BookingNavigation, { stepHeading } from './BookingNavigation.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
+	import { moneyInput } from '$lib/utils/money';
 	import {
 		blankDraft,
 		bookingBody,
 		errorStep,
-		fittingTickets,
+		prepareTickets,
 		stepCount,
 		takeDraft,
 		type Draft,
 		type Mode
 	} from './booking';
 	import { createBooking } from './booking-api';
+	import { createCounterBooking } from './counter-api';
 	import { setBookingFields } from './booking-fields';
 	import { validateQuestions, validateTickets, validateWho } from './booking-validation';
+	import CounterPayment from './CounterPayment.svelte';
 	import QuestionsStep from './QuestionsStep.svelte';
 	import ReviewStep from './ReviewStep.svelte';
 	import TicketsStep from './TicketsStep.svelte';
@@ -30,14 +39,28 @@
 	let {
 		event,
 		mode,
-		onCreated
+		onCreated,
+		onCounterCreated,
+		allowTransfer = false,
+		sessionId
 	}: {
 		event: EventDetail;
 		mode: Mode;
-		onCreated: (created: Created, draft: Draft, quotedTotal: number) => Promise<void>;
+		allowTransfer?: boolean;
+		sessionId?: string;
+		onCreated?: (created: Created, draft: Draft, quotedTotal: number) => Promise<void>;
+		onCounterCreated?: (ticketCode: string) => void;
 	} = $props();
 
-	let draft = $state(untrack(() => takeDraft(event.id) ?? blankDraft(event)));
+	function initialDraft() {
+		if (mode !== 'counter') return takeDraft(event.id) ?? blankDraft(event);
+		const draft = blankDraft(event);
+		if (sessionId && event.sessions.some(({ id }) => id === sessionId)) draft.sessionId = sessionId;
+		return draft;
+	}
+
+	let draft = $state(untrack(initialDraft));
+	const counter = $derived(mode === 'counter');
 	const count = $derived(stepCount(event));
 	let step = $state(1);
 	let errors = $state<FieldErrors>({});
@@ -56,35 +79,24 @@
 	let busy = $state(false);
 	let form: HTMLFormElement;
 	let heading: HTMLElement;
+	let reviewTime = $state(new Date());
+	let amount = $state('');
+	let method = $state('cash');
+	let amountError = $state<string>();
+	let serverQuote = $state<BookingQuote>();
 	const quote = $derived(
-		step === count ? priceBooking(event, bookingBody(draft, mode), new Date()) : null
-	);
-	const headingText = $derived(
-		step === 1
-			? m.booking_who()
-			: step === 2
-				? m.booking_tickets_add_ons()
-				: step === count
-					? m.booking_review()
-					: m.booking_questions()
+		step === count ? (serverQuote ?? priceBooking(event, draft, reviewTime)) : null
 	);
 
 	function move(next: number) {
+		if (next === count) {
+			serverQuote = undefined;
+			reviewTime = new Date();
+			if (counter)
+				amount = moneyInput(priceBooking(event, draft, reviewTime).total, event.currency);
+		}
 		step = next;
 		void tick().then(() => heading.focus());
-	}
-
-	function adjustTicketSelections() {
-		for (const person of draft.people) {
-			const options = fittingTickets(event, draft, person).filter(
-				({ price }) => event.onlinePayment || price === 0
-			);
-			person.addOns = person.addOns.filter(({ addOnId }) =>
-				event.addOns.some(({ id }) => id === addOnId)
-			);
-			if (!options.some(({ id }) => id === person.ticketTypeId))
-				person.ticketTypeId = options.length === 1 ? options[0].id : '';
-		}
 	}
 
 	function advance() {
@@ -95,7 +107,7 @@
 					? validateTickets(event, draft)
 					: validateQuestions(event, draft);
 		if (Object.keys(errors).length) return showIssues(errors);
-		if (step === 1) adjustTicketSelections();
+		if (step === 1) prepareTickets(event, draft, counter);
 		move(step + 1);
 	}
 
@@ -115,51 +127,73 @@
 		eventSubmit.preventDefault();
 		if (busy) return;
 		submitFailure = '';
+		amountError = undefined;
 		if (step < count) return advance();
-		const input = bookingInput.safeParse(bookingBody(draft, mode));
-		if (!input.success) return showIssues(issueFields(input.error));
+		if (!quote) return;
 		busy = true;
 		try {
+			if (counter) {
+				const result = await createCounterBooking(event, draft, quote.total, amount, method);
+				if ('ticketCode' in result) return onCounterCreated?.(result.ticketCode);
+				serverQuote = result.quote;
+				amount = result.amount;
+				submitFailure = m.booking_price_changed();
+				return;
+			}
+			const input = bookingInput.safeParse(bookingBody(draft, mode));
+			if (!input.success) return showIssues(issueFields(input.error));
 			const created = await createBooking(event.id, input.data);
-			await onCreated(created, $state.snapshot(draft), quote!.total);
+			await onCreated?.(created, $state.snapshot(draft), quote.total);
 		} catch (error) {
-			if (error instanceof ApiError && error.fields) showIssues(error.fields, error.code);
+			if (counter && error instanceof ApiError && error.fields?.amount) {
+				amountError = 'error_counter_amount';
+			} else if (error instanceof ApiError && error.fields) showIssues(error.fields, error.code);
 			else submitFailure = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
 		} finally {
 			busy = false;
+			if (amountError) await focusFirstInvalid(form);
 		}
 	}
 </script>
 
-<form class="grid gap-4" bind:this={form} onsubmit={submit}>
+<form class="grid gap-4" novalidate bind:this={form} onsubmit={submit}>
 	<p aria-live="polite" class="text-muted">{m.booking_step({ step, count })}</p>
-	<h2 class="text-xl font-semibold" tabindex="-1" bind:this={heading}>{headingText}</h2>
+	<h2 class="text-xl font-semibold" tabindex="-1" bind:this={heading}>
+		{stepHeading(step, count)}
+	</h2>
 	{#if step === 1}
 		<WhoStep {event} bind:draft {mode} {errors} />
 	{:else if step === 2}
-		<TicketsStep {event} bind:draft {errors} />
+		<TicketsStep {event} bind:draft {errors} {counter} />
 	{:else if quote}
 		<ReviewStep {event} {draft} {quote} />
+		{#if counter && quote.total > 0}<CounterPayment
+				bind:method
+				bind:amount
+				{allowTransfer}
+				error={amountError}
+				{busy}
+			/>{/if}
 	{:else}
 		<QuestionsStep {event} bind:draft {errors} />
 	{/if}
 	{#if failure}<BlockError text={failure} />{/if}
-	<Button type="submit" class="min-h-14! w-full!" loading={busy}>
-		{step < count
+	<BookingNavigation
+		{busy}
+		label={step < count
 			? m.booking_next()
-			: quote?.total
-				? m.booking_pay_total({ total: formatMoney(quote.total, event.currency) })
-				: m.event_book()}
-	</Button>
-	{#if step > 1}
-		<Button
-			variant="tertiary"
-			disabled={busy}
-			onclick={() => {
-				submitFailure = '';
-				errors = {};
-				move(step - 1);
-			}}>{m.booking_back()}</Button
-		>
-	{/if}
+			: counter
+				? m.counter_book()
+				: quote?.total
+					? m.booking_pay_total({ total: formatMoney(quote.total, event.currency) })
+					: m.event_book()}
+		back={step > 1
+			? () => {
+					submitFailure = '';
+					amountError = undefined;
+					errors = {};
+					move(step - 1);
+				}
+			: undefined}
+	/>
 </form>

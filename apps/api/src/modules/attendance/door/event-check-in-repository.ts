@@ -13,7 +13,7 @@ const fields = {
 	checkedInByPersonId: bookingPeople.checkedInByPersonId
 };
 
-function checkInQuery(tx: Tx, ids: string[], scope: EventScope) {
+function checkInQuery(tx: Tx, sessionId: string, ids: string[], scope: EventScope) {
 	return tx
 		.select(fields)
 		.from(bookingPeople)
@@ -27,6 +27,7 @@ function checkInQuery(tx: Tx, ids: string[], scope: EventScope) {
 		.where(
 			and(
 				inArray(bookingPeople.id, ids),
+				eq(eventSessions.id, sessionId),
 				branchScope(scope),
 				eq(events.status, 'published'),
 				isNull(bookingPeople.deletedAt),
@@ -38,10 +39,15 @@ function checkInQuery(tx: Tx, ids: string[], scope: EventScope) {
 		);
 }
 
-export async function peopleForCheckIn(tx: Tx, ids: string[], scope: EventScope) {
+export async function peopleForCheckIn(
+	tx: Tx,
+	sessionId: string,
+	ids: string[],
+	scope: EventScope
+) {
 	// Booking status can change under the event lock, so read it only after acquiring the locks.
-	await checkInQuery(tx, ids, scope).orderBy(events.id).for('update', { of: events });
-	return checkInQuery(tx, ids, scope);
+	await checkInQuery(tx, sessionId, ids, scope).orderBy(events.id).for('update', { of: events });
+	return checkInQuery(tx, sessionId, ids, scope);
 }
 
 export function changeTicketCheckIns(

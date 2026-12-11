@@ -17,7 +17,7 @@ function searchCursor(cursor: string): SearchCursor {
 }
 
 export async function doorPeoplePage(
-	service: AttendanceService,
+	service: Pick<AttendanceService, 'branchId' | 'timezone'> & { id: string | null },
 	q: string,
 	cursor: string | undefined,
 	now: Date

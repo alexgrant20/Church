@@ -1,9 +1,9 @@
 import { ageOn, type BookingDetail, type BookingInput, type EventDetail } from '@grii/shared';
 import { branchDate } from '../schedule/schedule';
 
-export type Mode = 'member' | 'guest';
+export type Mode = 'member' | 'guest' | 'counter';
 export type Person = BookingInput['people'][number];
-export type DraftPerson = Person & { key: string; displayName: string };
+export type DraftPerson = Person & { key: string; displayName: string; sessionAge?: number | null };
 export type Guest = Omit<NonNullable<BookingInput['guest']>, 'consent'> & { consent: boolean };
 export type Draft = {
 	sessionId: string;
@@ -28,12 +28,35 @@ export function blankDraft(event: EventDetail): Draft {
 export function fittingTickets(event: EventDetail, draft: Draft, person: DraftPerson) {
 	const start = event.sessions.find(({ id }) => id === draft.sessionId)?.startsAt;
 	const localDay = start && branchDate(start, event.timezone);
-	const age = person.birthDate && localDay ? ageOn(person.birthDate, localDay) : null;
+	const age =
+		person.sessionAge ?? (person.birthDate && localDay ? ageOn(person.birthDate, localDay) : null);
 	return event.ticketTypes.filter(
 		({ minAge, maxAge }) =>
 			(minAge === null && maxAge === null) ||
 			(age !== null && age >= (minAge ?? 0) && age <= (maxAge ?? Infinity))
 	);
+}
+
+export function sellableTickets(
+	event: EventDetail,
+	draft: Draft,
+	person: DraftPerson,
+	counter: boolean
+) {
+	return fittingTickets(event, draft, person).filter(
+		({ price }) => counter || event.onlinePayment || price === 0
+	);
+}
+
+export function prepareTickets(event: EventDetail, draft: Draft, counter: boolean) {
+	for (const person of draft.people) {
+		const options = sellableTickets(event, draft, person, counter);
+		person.addOns = person.addOns.filter(({ addOnId }) =>
+			event.addOns.some(({ id }) => id === addOnId)
+		);
+		if (!options.some(({ id }) => id === person.ticketTypeId))
+			person.ticketTypeId = options.length === 1 ? options[0].id : '';
+	}
 }
 
 export function bookingBody(draft: Draft, mode: Mode) {
@@ -51,6 +74,22 @@ export function bookingBody(draft: Draft, mode: Mode) {
 		answers: commonAnswers.filter(({ value }) => value.trim()),
 		guest: mode === 'guest' ? { ...guest, address: guest.address?.trim() || undefined } : undefined
 	};
+}
+
+export function counterBody(draft: Draft) {
+	const { email, phone, address } = draft.guest;
+	const name = draft.people.find((person) => !person.personId)?.name?.trim();
+	const registered = draft.people.some((person) => !!person.personId);
+	const guest =
+		name && (!registered || email || phone || address)
+			? {
+					name,
+					email: email?.trim() || undefined,
+					phone: phone.trim() || undefined,
+					address: address?.trim() || undefined
+				}
+			: undefined;
+	return { ...bookingBody(draft, 'member'), guest };
 }
 
 export function errorStep(path: string, count: number) {

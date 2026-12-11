@@ -22,9 +22,14 @@ export function staffSections(roles: RoleName[]) {
 		...(admin
 			? [
 					{ href: '/registrations', label: m.registrations(), icon: Inbox },
-					{ href: '/services', label: m.bulletin_services(), icon: CalendarDays },
-					{ href: '/announcements', label: m.bulletin_announcements(), icon: Megaphone }
+					{ href: '/services', label: m.bulletin_services(), icon: CalendarDays }
 				]
+			: []),
+		...(pastor || admin
+			? [{ href: '/event-setup', label: m.nav_events(), icon: CalendarCheck }]
+			: []),
+		...(admin
+			? [{ href: '/announcements', label: m.bulletin_announcements(), icon: Megaphone }]
 			: []),
 		...(superadmin
 			? [

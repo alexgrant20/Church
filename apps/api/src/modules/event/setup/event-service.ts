@@ -18,6 +18,7 @@ import {
 	eventParts,
 	eventShares,
 	findEvent,
+	firstEventSessionDates,
 	insertEvent,
 	listEventRows,
 	liveBranchIds,
@@ -50,11 +51,19 @@ export async function listBranchEvents(actor: Actor, branchId: string, query: un
 	assertBranchReadable(actor, branchId);
 	if (!(await liveBranchIds([branchId])).length) throw new NotFoundError();
 	const { cursor, limit } = eventPageQuery.parse(query);
-	const rows = await listEventRows(getReadableBranchIds(actor), branchId, limit, cursor);
+	const scope = getReadableBranchIds(actor);
+	const rows = await listEventRows(scope, branchId, limit, cursor);
 	const items = rows.slice(0, limit);
+	const dates = items.length
+		? await firstEventSessionDates(
+				items.map(({ id }) => id),
+				scope
+			)
+		: [];
+	const firstStarts = new Map(dates.map(({ id, firstStartsAt }) => [id, firstStartsAt]));
 	const last = items.at(-1);
 	return {
-		items,
+		items: items.map((item) => ({ ...item, firstStartsAt: firstStarts.get(item.id) ?? null })),
 		nextCursor:
 			last && rows.length > limit ? last.bookingClosesAt.toISOString() + '/' + last.id : null
 	};

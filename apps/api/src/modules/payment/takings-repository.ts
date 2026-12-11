@@ -3,11 +3,14 @@ import type { Currency } from '@grii/shared';
 import { db } from '../../db/client';
 import { bookings, branches, events, payments } from '../../db/schema';
 
-export function takingsRows(personId: string, scope: 'all' | string[], date: string) {
+export function takingsRows(personId: string, scope: 'all' | string[], date?: string) {
 	const sum = (method: string) =>
 		sql<number>`coalesce(sum(${payments.amount}) filter (where ${payments.method} = ${method}), 0)`.mapWith(
 			Number
 		);
+	const day = date
+		? sql`(${date}::date)`
+		: sql`(current_timestamp at time zone ${branches.timezone})::date`;
 	return db
 		.select({
 			branchId: branches.id,
@@ -16,7 +19,7 @@ export function takingsRows(personId: string, scope: 'all' | string[], date: str
 			cash: sum('cash'),
 			qris: sum('qris'),
 			transfer: sum('transfer'),
-			count: sql<number>`count(*)::int`
+			count: sql<number>`count(distinct ${bookings.id})::int`
 		})
 		.from(payments)
 		.innerJoin(bookings, and(eq(bookings.id, payments.bookingId), isNull(bookings.deletedAt)))
@@ -29,8 +32,8 @@ export function takingsRows(personId: string, scope: 'all' | string[], date: str
 				eq(payments.provider, 'counter'),
 				isNull(payments.deletedAt),
 				scope === 'all' ? undefined : inArray(events.branchId, scope),
-				sql`${payments.paidAt} >= (${date}::date::timestamp at time zone ${branches.timezone})`,
-				sql`${payments.paidAt} < ((${date}::date + 1)::timestamp at time zone ${branches.timezone})`
+				sql`${payments.paidAt} >= ((${day})::timestamp at time zone ${branches.timezone})`,
+				sql`${payments.paidAt} < ((${day} + 1)::timestamp at time zone ${branches.timezone})`
 			)
 		)
 		.groupBy(branches.id, events.currency)

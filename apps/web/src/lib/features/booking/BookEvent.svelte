@@ -17,7 +17,7 @@
 	import type { createBooking } from './booking-api';
 	import BookingSteps from './BookingSteps.svelte';
 
-	let { event, mode }: { event: EventDetail; mode: Mode } = $props();
+	let { event, mode }: { event: EventDetail; mode: Exclude<Mode, 'counter'> } = $props();
 	let emailNotice = $state('');
 
 	async function onCreated(

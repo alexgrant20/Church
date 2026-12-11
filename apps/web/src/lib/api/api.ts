@@ -1,5 +1,6 @@
 import { treaty } from '@elysiajs/eden';
 import type { App } from '@grii/api';
+import type { BookingQuote } from '@grii/shared';
 import { z } from 'zod';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
@@ -13,6 +14,23 @@ export const api = treaty<App>(location.origin, { parseDate: false }).api;
 const errorBody = z.object({
 	code: z.string(),
 	fields: z.record(z.string(), z.string()).optional(),
+	eventTitle: z.string().optional(),
+	sessionName: z.string().optional(),
+	quote: z
+		.object({
+			total: z.number(),
+			lines: z.array(
+				z.object({
+					index: z.int(),
+					ticketTypeId: z.string(),
+					price: z.number(),
+					addOns: z.array(
+						z.object({ addOnId: z.string(), choice: z.string().nullable(), price: z.number() })
+					)
+				})
+			)
+		})
+		.optional(),
 	clash: z
 		.object({
 			branchName: z.string(),
@@ -31,7 +49,10 @@ export class ApiError extends Error {
 		readonly status: number,
 		readonly code: string,
 		readonly fields?: Record<string, string>,
-		readonly clash?: SpeakerClash
+		readonly clash?: SpeakerClash,
+		readonly eventTitle?: string,
+		readonly sessionName?: string,
+		readonly quote?: BookingQuote
 	) {
 		super(code);
 	}
@@ -69,6 +90,9 @@ export async function call<T>(request: Promise<Result<T>>, allowGuest = false): 
 		result.status,
 		body.data?.code ?? 'error_unexpected',
 		body.data?.fields,
-		body.data?.clash
+		body.data?.clash,
+		body.data?.eventTitle,
+		body.data?.sessionName,
+		body.data?.quote
 	);
 }

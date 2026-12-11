@@ -20,6 +20,7 @@ const fields = {
 	bookerName: sql<string | null>`coalesce(${people.fullName}, ${bookings.guestName})`,
 	total: bookings.total,
 	adjustment: bookings.adjustment,
+	cancelReason: bookings.cancelReason,
 	currency: events.currency,
 	status: bookings.status,
 	channel: bookings.channel,
@@ -57,6 +58,10 @@ export function findBookingRow(id: string, personId: string, scope: EventScope) 
 			or(eq(bookings.bookerPersonId, personId), branchScope(scope) ?? sql`true`)
 		)
 	);
+}
+
+export function findStaffBookingRow(eventId: string, id: string, scope: EventScope) {
+	return rows().where(and(live, eq(events.id, eventId), eq(bookings.id, id), branchScope(scope)));
 }
 
 export function memberBookingRows(

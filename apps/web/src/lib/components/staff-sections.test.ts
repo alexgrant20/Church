@@ -10,10 +10,11 @@ test('login opens the workspace allowed by the roles', () => {
 	expect(landingPath([])).toBe('/');
 });
 
-test('pastor navigation starts with My services and shows People', () => {
+test('pastor navigation starts with My services and shows People and Events', () => {
 	expect(staffSections([{ role: 'pastor' }]).map(({ href }) => href)).toEqual([
 		'/my-services',
-		'/people'
+		'/people',
+		'/event-setup'
 	]);
 });
 
@@ -25,6 +26,7 @@ test('a pastor who administers a branch gets both sets of sections', () => {
 		'/people',
 		'/registrations',
 		'/services',
+		'/event-setup',
 		'/announcements',
 		'/settings',
 		'/ushers'

@@ -10,6 +10,7 @@ const sessionFields = {
 	sessionName: eventSessions.name,
 	branchId: branches.id,
 	branchName: branches.name,
+	timezone: branches.timezone,
 	startsAt: eventSessions.startsAt,
 	endsAt: eventSessions.endsAt
 };

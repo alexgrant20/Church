@@ -9,10 +9,13 @@ export async function historyPage(
 	entityType: string,
 	entityId: string,
 	cursor: string | null,
-	pageSize: number
+	pageSize: number,
+	action?: string
 ) {
 	const accessible =
-		entityType === 'person' ? getReadableBranchIds(actor) : getAccessibleBranchIds(actor);
+		entityType === 'person' || entityType === 'booking'
+			? getReadableBranchIds(actor)
+			: getAccessibleBranchIds(actor);
 	const rows = await db
 		.select({
 			id: auditLogs.id,
@@ -27,6 +30,7 @@ export async function historyPage(
 			and(
 				eq(auditLogs.entityType, entityType),
 				eq(auditLogs.entityId, entityId),
+				action === undefined ? undefined : eq(auditLogs.action, action),
 				accessible === 'all' ? undefined : inArray(auditLogs.branchId, accessible),
 				cursor === null ? undefined : lt(auditLogs.id, cursor)
 			)

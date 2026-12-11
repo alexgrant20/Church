@@ -29,13 +29,15 @@ async function ticketFixture(price = 0) {
 		actor,
 		cookie: await usherCookie(f.admin.branchId),
 		path: 'door/tickets/' + booking.ticketCode + '?sessionId=' + f.session.id,
-		body: { bookingPersonIds: [String(person.id)] }
+		body: { sessionId: f.session.id, bookingPersonIds: [String(person.id)] }
 	};
 }
 
 test('door lists open sessions, finds confirmed ticket holders, and checks in and undoes', async () => {
 	const f = await ticketFixture();
 	await bookingFixture({ admin: f.admin });
+	const sessionPath = 'door/event-sessions/' + f.session.id;
+	expect((await request('GET', sessionPath, f.cookie)).status).toBe(200);
 	const sessionList = await request('GET', 'door/event-sessions', f.cookie);
 	expect(sessionList.status).toBe(200);
 	expect((await sessionList.json()).items).toEqual([
@@ -123,7 +125,15 @@ test('another event ticket in scope returns its event and session, but out-of-sc
 		eventTitle: f.event.title,
 		sessionName: f.session.name
 	});
+	const wrongSession = { ...f.body, sessionId: other.session.id };
+	expect((await request('POST', checkIns, f.cookie, wrongSession)).status).toBe(404);
+	expect(await actions('booking.checked_in')).toHaveLength(0);
+	expect(
+		(await request('POST', checkIns, f.cookie, { bookingPersonIds: f.body.bookingPersonIds }))
+			.status
+	).toBe(400);
 	const outside = await usherCookie(await otherBranch());
+	expect((await request('GET', 'door/event-sessions/' + f.session.id, outside)).status).toBe(404);
 	expect((await request('GET', f.path, outside)).status).toBe(404);
 	expect((await request('POST', checkIns, outside, f.body)).status).toBe(404);
 	expect(

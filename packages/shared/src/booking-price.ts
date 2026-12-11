@@ -54,3 +54,5 @@ export function priceBooking(
 	});
 	return { lines, total, needs };
 }
+
+export type BookingQuote = Pick<ReturnType<typeof priceBooking>, 'lines' | 'total'>;

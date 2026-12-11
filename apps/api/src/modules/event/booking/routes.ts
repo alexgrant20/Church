@@ -12,6 +12,7 @@ import { clientIp } from '../../../http/client-ip';
 import { cancelBooking } from './cancel';
 import { createBooking } from './service';
 import { getBooking, listEventBookings, listMyBookings } from './staff-list';
+import { getBookingAdjustments, getStaffBooking } from './staff-detail';
 
 export const bookingRoutes = new Elysia({ name: 'bookings' })
 	.use(actorPlugin)
@@ -50,6 +51,21 @@ export const staffBookingRoutes = new Elysia({ name: 'staff-bookings' })
 		'/events/:id/bookings',
 		({ actor, params, query }) => listEventBookings(actor, params.id, query),
 		{ params: branchParams }
+	)
+	.get(
+		'/events/:id/bookings/:bookingId',
+		({ actor, params, set }) => {
+			set.headers['Cache-Control'] = 'no-store';
+			return getStaffBooking(actor, params.id, params.bookingId);
+		},
+		{ params: branchParams.extend({ bookingId: branchParams.shape.id }) }
+	)
+	.get(
+		'/events/:id/bookings/:bookingId/adjustments',
+		({ actor, params, query }) => getBookingAdjustments(actor, params.id, params.bookingId, query),
+		{
+			params: branchParams.extend({ bookingId: branchParams.shape.id })
+		}
 	);
 
 export const guestBookingRoutes = new Elysia({ name: 'guest-bookings', prefix: '/public/bookings' })

@@ -34,10 +34,15 @@ test('a single-branch admin sees branch tools and their assigned branch', async 
 		'People',
 		'Registrations',
 		'Services',
+		'Events',
 		'Announcements',
 		'Settings',
 		'Ushers'
 	]);
+	await expect(nav.getByRole('link', { name: 'Events', exact: true })).toHaveAttribute(
+		'href',
+		'/event-setup'
+	);
 	await expect(page.getByRole('combobox')).toHaveCount(0);
 	const sidebar = page.getByRole('complementary');
 	await expect(sidebar.getByText('Second branch', { exact: true })).toBeVisible();

@@ -35,7 +35,7 @@ const staffQuery = eventPageQuery.extend({
 type Row = Awaited<ReturnType<typeof memberBookingRows>>[number];
 type Stats = Awaited<ReturnType<typeof bookingStats>>;
 
-function staffRow(row: Row, stats: Stats): StaffBookingRow {
+function bookingRow(row: Row, stats: Stats): Omit<StaffBookingRow, 'adjustedTotal'> {
 	const { id, bookerName, ticketCode, total, currency, status, channel, refundDue, createdAt } =
 		row;
 	return {
@@ -55,7 +55,7 @@ function staffRow(row: Row, stats: Stats): StaffBookingRow {
 export function bookingView(row: Row, stats: Stats, now = new Date()): BookingView {
 	const { eventId, eventTitle, sessionId, sessionName, sessionStartsAt, timezone, holdUntil } = row;
 	return {
-		...staffRow(row, stats),
+		...bookingRow(row, stats),
 		eventId,
 		eventTitle,
 		sessionId,
@@ -132,7 +132,10 @@ export async function listEventBookings(actor: Actor, eventId: string, query: un
 		counts.refundDue += group.refunds;
 	}
 	return {
-		items: result.items.map((row) => staffRow(row, result.stats)),
+		items: result.items.map((row) => ({
+			...bookingRow(row, result.stats),
+			adjustedTotal: row.total + row.adjustment
+		})),
 		nextCursor: result.nextCursor,
 		counts
 	};

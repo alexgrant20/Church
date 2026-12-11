@@ -15,6 +15,7 @@
 	import type { FieldErrors } from '$lib/utils/form';
 	import type { Draft, DraftPerson, Mode } from './booking';
 	import GuestDetails from './GuestDetails.svelte';
+	import CounterWho from './CounterWho.svelte';
 	import { trackBookingField } from './booking-fields';
 
 	const track = trackBookingField();
@@ -90,7 +91,14 @@
 				density="member"
 				label={m.booking_session()}
 				options={sessions}
-				bind:value={draft.sessionId}
+				bind:value={
+					() => draft.sessionId,
+					(id) => {
+						if (mode === 'counter' && id !== draft.sessionId)
+							draft.people = draft.people.filter(({ personId }) => !personId);
+						draft.sessionId = id;
+					}
+				}
 				error={errors.sessionId}
 			/>
 		</div>
@@ -98,6 +106,8 @@
 
 	{#if mode === 'guest'}
 		<GuestDetails bind:guest={draft.guest} address={event.askAddress} {errors} />
+	{:else if mode === 'counter'}
+		<CounterWho {event} bind:draft {errors} />
 	{:else}
 		<InfiniteList
 			load={loadHousehold}
@@ -134,7 +144,7 @@
 	{#each draft.people as person, index (person.key)}
 		{#if !person.personId}
 			<div class="border-rule grid gap-2 border-t pt-3">
-				{#if event.namesRequired}
+				{#if event.namesRequired || mode === 'counter'}
 					<div class="contents" {@attach track('people.' + index + '.name')}>
 						<TextField
 							label={m.booking_person_name({ number: index + 1 })}
@@ -161,7 +171,7 @@
 			</div>
 		{/if}
 	{/each}
-	{#if (event.audience === 'public' || mode === 'guest') && !atLimit}
+	{#if (event.audience === 'public' || mode !== 'member') && !atLimit}
 		<Button variant="secondary" onclick={() => add()}>{m.booking_add_someone()}</Button>
 	{/if}
 	{#if atLimit}<p class="text-muted">

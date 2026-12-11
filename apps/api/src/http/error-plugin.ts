@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import {
 	BusyError,
 	ConflictError,
+	CounterAmountError,
 	ForbiddenError,
 	NotFoundError,
 	SpeakerBusyError,
@@ -42,6 +43,8 @@ export const errorPlugin = new Elysia({ name: 'errors' }).onError(
 				...(error.fields && { fields: error.fields })
 			});
 		if (code === 'PARSE') return status(400, { code: 'error_invalid' });
+		if (error instanceof CounterAmountError)
+			return status(400, { code: 'error_invalid', fields: error.fields, quote: error.quote });
 		if (error instanceof ValidationError)
 			return status(400, { code: 'error_invalid', fields: error.fields });
 		if (error instanceof ZodError)

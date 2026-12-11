@@ -8,6 +8,8 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import DoorHeader from './DoorHeader.svelte';
 	import DoorSearch from './DoorSearch.svelte';
+	import CounterPicker from './CounterPicker.svelte';
+	import EventSessionPicker from './EventSessionPicker.svelte';
 
 	let { serviceId }: { serviceId: string | null } = $props();
 	let refreshCounts = $state(0);
@@ -49,6 +51,11 @@
 					{/each}
 				</ul>
 			{:else}<EmptyState text={m.door_no_services()} />{/if}
+			<EventSessionPicker />
+			<CounterPicker />
+			<TextLink href="/door/takings" class="inline-flex min-h-12 items-center"
+				>{m.counter_takings()}</TextLink
+			>
 		{/if}
 	{:catch}<BlockError text={m.check_in_load_error()} onretry={() => retry++} />{/await}
 </section>

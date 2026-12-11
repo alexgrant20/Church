@@ -77,6 +77,24 @@ test('publish checks sessions, tickets and the last session end, then audits the
 	expect(row.diff).toEqual({ status: { before: 'draft', after: 'published' } });
 });
 
+test('branch events include the earliest live session start, or null without sessions', async () => {
+	const { branchId, cookie } = await signIn();
+	const scheduled = await makeEvent(cookie, branchId);
+	const empty = await makeEvent(cookie, branchId);
+	await db.$client`insert into event_sessions (event_id, name, starts_at, ends_at, deleted_at) values
+		(${scheduled}, 'Later', '2027-07-13T00:00Z', '2027-07-13T01:00Z', null),
+		(${scheduled}, 'First', '2027-07-12T00:00Z', '2027-07-12T01:00Z', null),
+		(${scheduled}, 'Removed', '2027-07-11T00:00Z', '2027-07-11T01:00Z', now())`;
+	const response = await request('GET', 'events?branchId=' + branchId, cookie);
+	expect(response.status).toBe(200);
+	expect((await response.json()).items).toEqual(
+		expect.arrayContaining([
+			expect.objectContaining({ id: scheduled, firstStartsAt: '2027-07-12T00:00:00.000Z' }),
+			expect.objectContaining({ id: empty, firstStartsAt: null })
+		])
+	);
+});
+
 test('updates the shown-on set and omits the owning branch', async () => {
 	const { branchId, cookie } = await signIn();
 	const other = await otherBranch();
