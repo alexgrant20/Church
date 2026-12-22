@@ -5,11 +5,12 @@ import { familyEmail, seedPhase3 } from '../support/phase-3';
 import { auditPage } from '../support/style-audit';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
+let admin: Awaited<ReturnType<typeof signIn>>;
 let cookies: Awaited<ReturnType<typeof signIn>>;
 const ids: Record<string, string> = {};
 test.beforeAll(async ({ request }) => {
 	mail = await startAuthApi();
-	await signIn(request, mail);
+	admin = await signIn(request, mail);
 	const { kg } = await seedPhase3(request, mail);
 	await setFakePaymentAccount(request);
 	for (const title of [
@@ -42,7 +43,8 @@ const checkout = /\/api\/test\/fake-snap\//;
 const reviewPay = /Pay Rp\s*125\.000/;
 
 test('payment settles through the fake Snap page and gives the attendee a QR ticket', async ({
-	page
+	page,
+	request
 }) => {
 	await beginMemberBooking(page, ids['Paid seminar']);
 	await page.getByRole('button', { name: reviewPay }).click();
@@ -54,6 +56,18 @@ test('payment settles through the fake Snap page and gives the attendee a QR tic
 	await expect(page.getByText('Ticket code', { exact: true })).toBeVisible();
 	await expect(page.getByText(/^[A-Z0-9]{8}$/)).toBeVisible();
 	await expect(page.getByText('Andreas Wijaya', { exact: true })).toBeVisible();
+	const charge = await request.post(
+		'/api/bookings/' + new URL(page.url()).pathname.split('/').at(-1) + '/adjust',
+		{
+			headers: { Cookie: admin.map(({ name, value }) => name + '=' + value).join('; ') },
+			data: { amount: 25000, reason: 'Room upgrade' }
+		}
+	);
+	expect(charge.ok()).toBe(true);
+	await page.reload();
+	await expect(page.getByText(/^Amount due: Rp\s*25\.000$/)).toBeVisible();
+	await expect(page.getByText(/^Paid: Rp\s*125\.000$/)).toBeVisible();
+	await expect(page.getByText('Paid', { exact: true })).toHaveCount(0);
 	await page.setViewportSize({ width: 360, height: 760 });
 	await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 	expect(await auditPage(page)).toEqual([]);

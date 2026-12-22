@@ -72,7 +72,8 @@ export function recordPayment(actor: Actor, bookingId: string, body: unknown) {
 	const input = recordPaymentInput.parse(body);
 	return withAdminBooking(actor, bookingId, async (tx, locked) => {
 		const { booking } = locked;
-		if (booking.status !== 'pending') throw new ConflictError('error_booking_expired');
+		if (booking.status !== 'pending' && booking.status !== 'confirmed')
+			throw new ConflictError('error_booking_expired');
 		const { due } = await bookingBalance(tx, booking);
 		if (input.amount > due) throw new ValidationError({ amount: 'error_not_amount_due' });
 		await supersedeSnap(tx, locked, actor);

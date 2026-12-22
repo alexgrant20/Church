@@ -41,6 +41,8 @@ export async function applyPaid(
 async function applyToBooking(tx: Tx, locked: LockedBooking): Promise<PaidResult> {
 	const { booking } = locked;
 	const { due } = await bookingBalance(tx, booking);
+	// Money within the balance of a confirmed booking pays an extra charge; only the excess is a refund.
+	if (booking.status === 'confirmed' && due >= 0) return due > 0 ? 'partly_paid' : 'confirmed';
 	let confirmed = false;
 	if (booking.status === 'pending') {
 		if (due > 0) return 'partly_paid';

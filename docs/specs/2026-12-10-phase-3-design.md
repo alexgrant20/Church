@@ -375,7 +375,8 @@ max-age=30`.
 - `payments` belong to a booking. **Counter:** an usher or branch admin
   records `cash` or `qris` (admins also `transfer`), amount and optional
   note; `paid` at once. A booking is `confirmed` when paid amounts reach the
-  amount due.
+  amount due. When an adjustment raises the price of a `confirmed` booking, a
+  branch admin records the extra payment the same way; it stays `confirmed`.
 - **Midtrans (Snap):** the API creates a payment row (`pending`) and a Snap
   transaction with `order_id` = payment id, `gross_amount` = amount still
   due, and custom expiry = whole minutes left on the hold, rounded down

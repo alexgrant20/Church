@@ -98,7 +98,7 @@
 			</div>
 			{#if editable}
 				<div class="flex flex-wrap gap-2">
-					{#if booking.status === 'pending' && booking.due > 0}
+					{#if (booking.status === 'pending' || booking.status === 'confirmed') && booking.due > 0}
 						<Button variant="secondary" onclick={() => (paying = true)}
 							>{m.staff_booking_record()}</Button
 						>

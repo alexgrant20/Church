@@ -14,7 +14,7 @@
 >
 	<div class="grid gap-1">
 		<p role="status" class="font-semibold">
-			{booking.paid > 0 ? m.booking_paid() : m.booking_confirmed()}
+			{booking.paid > 0 && !booking.due ? m.booking_paid() : m.booking_confirmed()}
 		</p>
 		<p>{booking.sessionName}</p>
 		<p class="text-muted tabular-nums">
@@ -34,6 +34,11 @@
 		<AttendeeList attendees={booking.attendees} />
 	</div>
 	{#if booking.paid > 0}<p class="tabular-nums">
-			{formatMoney(booking.paid, booking.currency)}
+			{booking.due
+				? m.staff_booking_paid_amount({ amount: formatMoney(booking.paid, booking.currency) })
+				: formatMoney(booking.paid, booking.currency)}
+		</p>{/if}
+	{#if booking.due}<p class="font-semibold tabular-nums">
+			{m.booking_amount_due({ total: formatMoney(booking.due, booking.currency) })}
 		</p>{/if}
 </section>

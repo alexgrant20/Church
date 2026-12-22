@@ -94,6 +94,30 @@ test('staff adjust a booking with a reason and record a partial cash payment', a
 	await expect(row.getByRole('cell').filter({ hasText: /Rp\s*400\.000/ })).toBeVisible();
 });
 
+test('staff charge extra on a confirmed booking and record the payment', async ({
+	page,
+	context
+}) => {
+	await context.addCookies(admin);
+	await page.goto('/event-setup/' + event.id + '/bookings');
+	const detail = await openBooking(page, paidCode);
+	await expect(detail.getByText(/Amount due: Rp\s*0/)).toBeVisible();
+	await expect(detail.getByRole('button', { name: 'Record payment' })).toHaveCount(0);
+	await detail.getByRole('button', { name: 'Adjust', exact: true }).click();
+	const adjust = page.getByRole('alertdialog');
+	await adjust.getByLabel('Amount', { exact: true }).fill('50.000');
+	await adjust.getByLabel('Reason').fill('Room upgrade');
+	await adjust.getByRole('button', { name: 'Apply adjustment' }).click();
+	await expect(detail.getByText(/Amount due: Rp\s*50\.000/)).toBeVisible();
+	await detail.getByRole('button', { name: 'Record payment' }).click();
+	const payment = page.getByRole('dialog', { name: 'Record payment' });
+	await expect(payment.getByLabel('Amount', { exact: true })).toHaveValue('50.000');
+	await payment.getByRole('button', { name: 'Record payment' }).click();
+	await expect(detail.getByText(/Paid: Rp\s*550\.000/)).toBeVisible();
+	await expect(detail.getByText(/Amount due: Rp\s*0/)).toBeVisible();
+	await expect(detail.getByText('Refund due', { exact: true })).toHaveCount(0);
+});
+
 test('a paid cancellation appears in Refund due and marking refunded clears the count', async ({
 	page,
 	context
