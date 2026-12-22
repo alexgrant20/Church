@@ -377,6 +377,12 @@ max-age=30`.
   note; `paid` at once. A booking is `confirmed` when paid amounts reach the
   amount due. When an adjustment raises the price of a `confirmed` booking, a
   branch admin records the extra payment the same way; it stays `confirmed`.
+- **Refunds:** the money is returned outside the app. **Mark refunded** takes
+  the amount (at most what is refundable: everything paid on a `cancelled` or
+  `expired` booking, otherwise what is above the price) and a note, stores a
+  `payments` row with method `refund` and a negative amount, and clears
+  `refund_due`. Paid amounts are therefore net of refunds. "My takings" leaves
+  refunds out.
 - **Midtrans (Snap):** the API creates a payment row (`pending`) and a Snap
   transaction with `order_id` = payment id, `gross_amount` = amount still
   due, and custom expiry = whole minutes left on the hold, rounded down

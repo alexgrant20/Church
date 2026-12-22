@@ -26,6 +26,15 @@ export async function bookingBalance(tx: Tx, booking: BookingRow) {
 	return { due: booking.total + booking.adjustment - paid, paid };
 }
 
+/** What the church holds beyond the price: everything paid once the booking no longer stands. */
+export function refundable(
+	{ status, total, adjustment }: Pick<BookingRow, 'status' | 'total' | 'adjustment'>,
+	paid: number
+) {
+	const price = status === 'cancelled' || status === 'expired' ? 0 : total + adjustment;
+	return Math.max(0, paid - price);
+}
+
 export async function bookingCustomer(tx: Tx, booking: BookingRow) {
 	if (booking.bookerPersonId) return getBookingCustomer(tx, booking.bookerPersonId);
 	return { name: booking.guestName ?? '', email: booking.guestEmail ?? '' };

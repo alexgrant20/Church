@@ -1,12 +1,12 @@
-import { adjustInput, refundInput } from '@grii/shared';
+import { adjustInput } from '@grii/shared';
 import type { Tx } from '../../db/client';
 import { ForbiddenError, ValidationError } from '../../errors';
-import { createdDiff } from '../audit/diff';
 import { confirmLockedBooking } from '../event/booking/guest-link';
 import {
 	bookingBalance,
 	changeBookingForPayment,
 	markRefundDue,
+	refundable,
 	withLockedBooking,
 	type LockedBooking
 } from '../event/booking/payment-service';
@@ -53,13 +53,22 @@ export function adjustBooking(actor: Actor, bookingId: string, input: unknown) {
 		);
 		const locked = { event, booking: updated };
 		if (updated !== booking) await supersedeSnap(tx, locked, actor);
-		const { due } = await bookingBalance(tx, updated);
+		const { due, paid } = await bookingBalance(tx, updated);
 		const confirmed = await confirmIfCovered(tx, locked, due);
 		if (due < 0) await markRefundDue(tx, locked, actor.personId);
+		const settled = updated.refundDue && !refundable(updated, paid);
+		if (settled)
+			await changeBookingForPayment(
+				tx,
+				locked,
+				{ refundDue: false },
+				'refund_due_cleared',
+				actor.personId
+			);
 		return {
 			amountDue: due,
 			status: confirmed ? ('confirmed' as const) : updated.status,
-			refundDue: updated.refundDue || due < 0
+			refundDue: (updated.refundDue && !settled) || due < 0
 		};
 	});
 }
@@ -68,19 +77,4 @@ async function confirmIfCovered(tx: Tx, locked: LockedBooking, due: number) {
 	if (due <= 0 && locked.booking.status === 'pending')
 		return (await confirmLockedBooking(tx, locked)) === 'confirmed';
 	return false;
-}
-
-export function markRefunded(actor: Actor, bookingId: string, value: unknown) {
-	const note = refundInput.shape.note.parse(value);
-	return withAdminBooking(actor, bookingId, async (tx, locked) => {
-		await changeBookingForPayment(
-			tx,
-			locked,
-			{ refundDue: false },
-			'refunded',
-			actor.personId,
-			createdDiff({ note })
-		);
-		return { refundDue: false };
-	});
 }

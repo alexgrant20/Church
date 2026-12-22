@@ -68,7 +68,10 @@
 		{#each booking.payments as payment (payment.id)}
 			<li class="grid gap-1 py-2 wrap-anywhere">
 				<div class="flex justify-between gap-2">
-					<span>{paymentLabel(payment.method)} · {paidStatus[payment.status]()}</span>
+					<span
+						>{paymentLabel(payment.method)}{#if payment.amount > 0}
+							· {paidStatus[payment.status]()}{/if}</span
+					>
 					<span class="tabular-nums">{formatMoney(payment.amount, booking.currency)}</span>
 				</div>
 				{#if payment.paidAt}<p class="text-muted">
