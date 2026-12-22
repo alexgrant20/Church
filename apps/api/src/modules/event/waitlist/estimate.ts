@@ -8,6 +8,7 @@ import { positionSnapshot } from './position-repository';
 
 type Position = { placesAhead: number; ownPlaces: number };
 type Hold = { holdUntil: Date; places: number };
+type Limit = Position & { holds: { holdUntil: string; places: number }[]; free: number };
 
 export function waitlistEstimate(
 	{ placesAhead, ownPlaces }: Position,
@@ -22,21 +23,31 @@ export function waitlistEstimate(
 	return null;
 }
 
+// Every full limit must open up, so the slowest one decides; a limit nothing can free has no time.
+export function limitsEstimate(limits: Limit[], now: Date) {
+	const times = limits
+		.filter(({ placesAhead, ownPlaces, free }) => free < placesAhead + ownPlaces)
+		.map(({ holds, free, ...position }) =>
+			waitlistEstimate(
+				position,
+				holds.map(({ holdUntil, places }) => ({
+					holdUntil: new Date(Math.max(+new Date(holdUntil), +now)),
+					places
+				})),
+				free
+			)
+		);
+	return times.reduce(
+		(latest, time) => (latest && time ? (time > latest ? time : latest) : null),
+		times[0] ?? null
+	);
+}
+
 export async function readWaitlist(id: string, now = new Date()): Promise<WaitlistView> {
 	const snapshot = await positionSnapshot(id);
 	if (!snapshot) throw new ConflictError('error_booking_not_waitlisted');
-	const { position, placesAhead, ownPlaces, holds, free } = snapshot;
-	const estimate =
-		free >= placesAhead + ownPlaces
-			? now
-			: waitlistEstimate(
-					{ placesAhead, ownPlaces },
-					holds.map(({ holdUntil, places }) => ({
-						holdUntil: new Date(Math.max(+new Date(holdUntil), +now)),
-						places
-					})),
-					free
-				);
+	const { position, placesAhead, parts } = snapshot;
+	const estimate = limitsEstimate([snapshot, ...parts], now);
 	return {
 		position,
 		placesAhead,

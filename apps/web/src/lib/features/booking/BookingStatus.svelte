@@ -130,7 +130,7 @@
 {:else}
 	<div class="grid min-w-0 gap-4">
 		<h1 class="text-2xl font-semibold">{booking.eventTitle}</h1>
-		{#if pending && token && booking.total === 0}
+		{#if pending && token && booking.due === 0}
 			<GuestConfirm {booking} {token} {refresh} onConfirmed={showConfirmed} />
 		{:else if pending}
 			<p class="font-semibold" role="status">{m.booking_waiting_payment()}</p>

@@ -1,7 +1,8 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { db } from '../../../db/client';
-import { payments } from '../../../db/schema';
+import { payments, ticketTypes } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
+import { adjustBooking } from '../../payment/adjust-service';
 import { setSetting } from '../../settings/service';
 import { createBooking } from '../booking/service';
 import { cancelBooking } from '../booking/cancel';
@@ -114,5 +115,70 @@ test('raising session capacity offers, closing expires the rest, and the nightly
 	expect(await runHoldsAndOffers(f.event.bookingClosesAt)).toMatchObject({ closed: 1, offered: 0 });
 	expect((await bookings(f.event.id)).find(({ id }) => id === last.bookingId)?.status).toBe(
 		'expired'
+	);
+});
+
+async function fullTicket() {
+	const f = await bookingFixture();
+	await db.$client`update ticket_types set quota = 1 where id = ${f.ticket.id}`;
+	const [open] = await db
+		.insert(ticketTypes)
+		.values({ eventId: f.event.id, name: 'Open', price: 0 })
+		.returning();
+	const holder = await f.member();
+	const held = await createBooking(holder.actor, f.event.id, holder.input, 'one');
+	const next = await f.member();
+	const waiting = await createBooking(next.actor, f.event.id, next.input, 'two');
+	expect([held.status, waiting.status]).toEqual(['confirmed', 'waitlisted']);
+	return { ...f, open, holder, held, next, waiting };
+}
+
+test('no estimate while the ticket type is full and nothing is on hold', async () => {
+	const f = await fullTicket();
+	expect((await getWaitlist(f.next.actor, f.waiting.bookingId)).estimate).toBeNull();
+});
+
+test('a long line for a full ticket type does not block another ticket type', async () => {
+	const f = await fullTicket();
+	await db.$client`
+		with copies as (
+			insert into bookings (event_id, session_id, booker_person_id, channel, status, total, ticket_code, created_at)
+			select event_id, session_id, booker_person_id, channel, status, total, 'AAAA' || translate(lpad(n::text, 4, '0'), '01', 'YZ'), created_at
+			from bookings, generate_series(1, 200) n where id = ${f.waiting.bookingId} returning id, event_id
+		)
+		insert into booking_people (booking_id, event_id, name, ticket_type_id, price, unique_person)
+		select id, event_id, 'Waiting', ${f.ticket.id}, 0, false from copies`;
+	const newcomer = await f.member();
+	newcomer.input.people[0].ticketTypeId = f.open.id;
+	const booking = await createBooking(newcomer.actor, f.event.id, newcomer.input, 'three');
+	expect(booking.status).toBe('confirmed');
+});
+
+test('a waitlisted booking adjusted to zero is confirmed when offered', async () => {
+	const f = await bookingFixture({ capacity: 1, price: 20, account: true });
+	const holder = await f.member();
+	const held = await createBooking(holder.actor, f.event.id, holder.input, 'one');
+	const next = await f.member();
+	const waiting = await createBooking(next.actor, f.event.id, next.input, 'two');
+	await adjustBooking(f.admin.actor, waiting.bookingId, { amount: -20, reason: 'Free place' });
+	await cancelBooking(holder.actor, held.bookingId, {});
+	const [row] = await db.$client`select status from bookings where id = ${waiting.bookingId}`;
+	expect(row.status).toBe('confirmed');
+});
+
+test('a free member moved off the waitlist is told the booking is confirmed', async () => {
+	const f = await fullTicket();
+	await db.$client`update people set email = 'next@example.test' where id = ${f.next.actor.personId}`;
+	await cancelBooking(f.admin.actor, f.held.bookingId, { reason: 'Test' });
+	const mails = await db.$client`select subject from email_outbox`;
+	expect(mails[0].subject).toBe('Booking confirmed');
+});
+
+test('the estimate follows the holds on a full ticket type', async () => {
+	const f = await fullTicket();
+	const holdUntil = later(f.now, 7);
+	await db.$client`update bookings set status = 'pending', hold_until = ${holdUntil.toISOString()} where id = ${f.held.bookingId}`;
+	expect((await getWaitlist(f.next.actor, f.waiting.bookingId)).estimate).toBe(
+		holdUntil.toISOString()
 	);
 });
