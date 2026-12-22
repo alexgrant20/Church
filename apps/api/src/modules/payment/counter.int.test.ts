@@ -176,6 +176,26 @@ test('only the admin can record partial and final payments on an existing hold',
 	expect(await actions('payment.paid')).toHaveLength(2);
 });
 
+test('an extra charge on a confirmed booking is paid in parts without a refund flag', async () => {
+	const f = await pendingBooking({ price: 10000 });
+	const url = 'bookings/' + f.id;
+	const pay = (amount: number) =>
+		request('POST', url + '/payments', f.admin.cookie, { amount, method: 'cash' });
+	expect((await pay(10000)).status).toBe(200);
+	expect(await (await pay(1)).json()).toMatchObject({ fields: { amount: 'error_not_amount_due' } });
+	const charge = { amount: 5000, reason: 'Room upgrade' };
+	const adjusted = await request('POST', url + '/adjust', f.admin.cookie, charge);
+	expect(await adjusted.json()).toMatchObject({ amountDue: 5000, status: 'confirmed' });
+	expect(await (await pay(2000)).json()).toMatchObject({ amountDue: 3000, result: 'partly_paid' });
+	expect((await pay(3001)).status).toBe(400);
+	expect(await (await pay(3000)).json()).toMatchObject({ amountDue: 0, result: 'confirmed' });
+	const [row] = await db.$client`select status, refund_due from bookings where id = ${f.id}`;
+	expect(row).toMatchObject({ status: 'confirmed', refund_due: false });
+	await request('POST', url + '/adjust', f.admin.cookie, { ...charge, amount: 6000 });
+	await request('POST', url + '/cancel', f.admin.cookie, { reason: 'Cannot come' });
+	expect((await pay(1000)).status).toBe(409);
+});
+
 test('my takings group own payments by method on the branch local date', async () => {
 	const f = await bookingFixture({ price: 10000 });
 	const cookie = await usherCookie(f.admin.branchId);
