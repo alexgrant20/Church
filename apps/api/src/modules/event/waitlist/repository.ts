@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Needs } from '@grii/shared';
 import { db, type Tx } from '../../../db/client';
 import { bookingAddOns, bookingPeople, bookings, events } from '../../../db/schema';
+import type { Capacity } from '../booking/counter-repository';
 import type { BookingRow } from '../booking/repository';
 
 const live = isNull(bookings.deletedAt);
@@ -16,8 +17,44 @@ function lockedRows(tx: Tx, eventId: string, condition: SQL | undefined, limit: 
 		.for('update');
 }
 
-export function waitingRows(tx: Tx, eventId: string) {
-	return lockedRows(tx, eventId, eq(bookings.status, 'waitlisted'), 200);
+function fitsAlone(eventId: string, free: Capacity) {
+	const sessions = Object.entries(free.sessions).map(
+		([id, places]) => [id, Math.min(places, free.event)] as const
+	);
+	const limits = [
+		...sessions,
+		...Object.entries(free.ticketTypes),
+		...Object.entries(free.addOns)
+	].filter(([, places]) => Number.isFinite(places));
+	if (!limits.length) return;
+	const values = sql.join(
+		limits.map(([id, places]) => sql`(${id}::uuid, ${places}::int)`),
+		sql`, `
+	);
+	// shortcut: reads the whole line under the event lock (about 50 ms at 5,000 waiting), store needs per booking if lines grow past that.
+	// A join cannot drop bookings by their summed needs while the outer rows stay lockable.
+	return sql`${bookings.id} not in (
+		with line as (
+			select b.id, b.session_id, p.id as person_id, p.ticket_type_id
+			from bookings b join booking_people p on p.booking_id = b.id and p.deleted_at is null
+			where b.event_id = ${eventId} and b.status = 'waitlisted' and b.deleted_at is null
+		), needs as (
+			select id, session_id as part_id from line
+			union all select id, ticket_type_id from line
+			union all select line.id, a.add_on_id from line
+				join booking_add_ons a on a.booking_person_id = line.person_id and a.deleted_at is null
+		)
+		select needs.id from needs join (values ${values}) as part(id, free) on part.id = needs.part_id
+		group by needs.id, part.id, part.free having count(*) > part.free)`;
+}
+
+export function waitingRows(tx: Tx, eventId: string, free: Capacity) {
+	return lockedRows(
+		tx,
+		eventId,
+		and(eq(bookings.status, 'waitlisted'), fitsAlone(eventId, free)),
+		200
+	);
 }
 
 function due(now: Date, closed: SQL | undefined) {

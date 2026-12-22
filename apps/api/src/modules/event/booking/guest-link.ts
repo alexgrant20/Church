@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { formatMoney, type Currency } from '@grii/shared';
 import { config } from '../../../config';
 import type { Tx } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
@@ -47,7 +48,8 @@ export function assertGuestToken(booking: BookingRow, token?: string) {
 	assertGuestHash(booking, guestTokenHash(token));
 }
 
-type MailBooking = Pick<BookingRow, 'id' | 'bookerPersonId' | 'total' | 'ticketCode'>;
+type MailBooking = Pick<BookingRow, 'id' | 'bookerPersonId' | 'total' | 'ticketCode'> &
+	Partial<Pick<BookingRow, 'adjustment'>>;
 type MailDetails = {
 	event: string;
 	session: string;
@@ -65,6 +67,7 @@ export function bookingMessage(
 ) {
 	const link =
 		config.BOOKING_PUBLIC_ORIGIN + '/bookings/' + booking.id + (token ? '#t=' + token : '');
+	const money = (amount: number) => formatMoney(amount, details.currency as Currency);
 	const mail = {
 		toEmail,
 		subject: subjects[kind],
@@ -72,8 +75,8 @@ export function bookingMessage(
 			details.event,
 			details.session,
 			...details.lines,
-			'Total: ' + booking.total + ' ' + details.currency,
-			'Paid: ' + details.paid + ' ' + details.currency,
+			'Total: ' + money(booking.total + (booking.adjustment ?? 0)),
+			'Paid: ' + money(details.paid),
 			'Ticket code: ' + booking.ticketCode,
 			link
 		].join('\n')

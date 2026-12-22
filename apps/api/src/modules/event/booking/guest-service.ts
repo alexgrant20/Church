@@ -32,7 +32,8 @@ export async function confirmGuestBooking(id: string, token?: string) {
 		inTransaction(async (tx) => {
 			const { booking } = await lockEventAndBooking(tx, id);
 			assertGuestToken(booking, token);
-			if (booking.total !== 0 || booking.channel !== 'online') throw new ForbiddenError();
+			if (booking.total + booking.adjustment !== 0 || booking.channel !== 'online')
+				throw new ForbiddenError();
 			if (booking.status === 'pending' && (!booking.holdUntil || booking.holdUntil <= new Date()))
 				throw new ConflictError('error_booking_expired');
 			if ((await confirmBooking(tx, id)) === 'gone')

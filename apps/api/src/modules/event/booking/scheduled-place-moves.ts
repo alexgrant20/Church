@@ -43,7 +43,8 @@ export const scheduledPlaceMoves = {
 			tx,
 			event,
 			rows.map((booking) => {
-				const status = booking.bookerPersonId && booking.total === 0 ? 'confirmed' : 'pending';
+				const free = booking.total + booking.adjustment === 0;
+				const status = booking.bookerPersonId && free ? 'confirmed' : 'pending';
 				return {
 					booking,
 					needs: needs.get(booking.id),

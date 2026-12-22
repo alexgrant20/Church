@@ -5,7 +5,8 @@ import { bookings, emailOutbox } from '../../../db/schema';
 import { resetDb, withTestApp } from '../../../db/test-setup';
 import { runHoldsAndOffers } from '../waitlist/job';
 import { cancelBooking } from './cancel';
-import { confirmBooking } from './guest-link';
+import { adjustBooking } from '../../payment/adjust-service';
+import { bookingMessage, confirmBooking } from './guest-link';
 import { createBooking } from './service';
 import { bookingFixture, held } from './test-fixtures';
 
@@ -143,4 +144,28 @@ test('paid guest receives a usable token in the booking response', async () => {
 	expect(await createBooking(member.actor, f.event.id, member.input, 'two')).not.toHaveProperty(
 		'accessToken'
 	);
+});
+
+test('booking emails show the adjusted total in the event currency', () => {
+	const { mail } = bookingMessage(
+		{ id: 'one', bookerPersonId: 'member', total: 2000, adjustment: -950, ticketCode: 'ABCDEFGH' },
+		'confirmed',
+		{ event: 'Retreat', session: 'Morning', currency: 'SGD', paid: 0, lines: [] },
+		'member@example.test'
+	);
+	expect(mail.body).toContain('Total: SGD\u00a010.50');
+	expect(mail.body).toContain('Paid: SGD\u00a00.00');
+});
+
+test('a waitlisted guest adjusted to zero confirms by the offer link', async () => {
+	const f = await bookingFixture({ capacity: 1, price: 20, account: true });
+	const holder = await f.member();
+	const held = await createBooking(holder.actor, f.event.id, holder.input, 'one');
+	const waiting = await createBooking(null, f.event.id, f.guest(), 'two');
+	await adjustBooking(f.admin.actor, waiting.bookingId, { amount: -20, reason: 'Free place' });
+	await cancelBooking(holder.actor, held.bookingId, {});
+	const offer = token((await mails()).at(-1)!.body);
+	expect(await (await send(waiting.bookingId, '/confirm', offer, 'POST')).json()).toMatchObject({
+		status: 'confirmed'
+	});
 });

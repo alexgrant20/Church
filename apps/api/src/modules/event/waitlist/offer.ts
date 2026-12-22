@@ -29,12 +29,18 @@ export function pickOffers(free: Capacity, waiting: Waiting[]): string[] {
 	return picked;
 }
 
-export async function offerFreed(tx: Tx, eventId: string, now: Date, holdMinutes?: number) {
+export async function offerFreed(
+	tx: Tx,
+	eventId: string,
+	now: Date,
+	holdMinutes?: number
+): Promise<number> {
 	const event = await lockEvent(tx, eventId, 'all');
 	if (!event || event.status !== 'published' || now >= event.bookingClosesAt) return 0;
-	const waiting = await waitingRows(tx, eventId);
+	const free = await readCapacity(tx, event);
+	const waiting = free.event > 0 ? await waitingRows(tx, eventId, free) : [];
 	if (!waiting.length) return 0;
-	const [free, needs] = await Promise.all([readCapacity(tx, event), waitingNeeds(tx, waiting)]);
+	const needs = await waitingNeeds(tx, waiting);
 	const chosen = new Set(
 		pickOffers(
 			free,
@@ -50,6 +56,15 @@ export async function offerFreed(tx: Tx, eventId: string, now: Date, holdMinutes
 		needs,
 		new Date(+now + minutes * 60_000)
 	);
-	await sendBookingEmails(tx, offered, 'offer');
-	return chosen.size;
+	for (const [status, kind] of [
+		['pending', 'offer'],
+		['confirmed', 'confirmed']
+	] as const)
+		await sendBookingEmails(
+			tx,
+			offered.filter((booking) => booking.status === status),
+			kind
+		);
+	// Every row read fits on its own, so each round offers at least one and the line runs out.
+	return chosen.size + (await offerFreed(tx, eventId, now, minutes));
 }
