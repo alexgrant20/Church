@@ -138,7 +138,7 @@ test('an usher alone has no access to another Booker’s payment or staff paymen
 		[booking + '/pay', undefined],
 		['public/' + booking + '/pay', undefined],
 		[booking + '/adjust', { amount: 0, reason: 'Change' }],
-		[booking + '/refunded', { note: 'Refund sent' }],
+		[booking + '/refunded', { amount: 1, note: 'Refund sent' }],
 		[booking + '/payments', { method: 'cash', amount: 1 }]
 	] as const)
 		await expectDenied(path, await request('POST', path, cookie, body));

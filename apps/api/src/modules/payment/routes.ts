@@ -1,10 +1,10 @@
 import { branchParams, refundInput } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff, requireUsher } from '../../http/actor-plugin';
-import { adjustBooking, markRefunded } from './adjust-service';
+import { adjustBooking } from './adjust-service';
 import { startOnlinePayment } from './pay-service';
 import { handleNotification } from './midtrans/notify';
-import { counterBooking, myTakings, recordPayment } from './counter-service';
+import { counterBooking, markRefunded, myTakings, recordPayment } from './counter-service';
 
 export const paymentRoutes = new Elysia({ name: 'payments' })
 	.post('/payments/midtrans/notify', async ({ body }) => {
@@ -31,7 +31,7 @@ export const paymentRoutes = new Elysia({ name: 'payments' })
 	)
 	.post(
 		'/bookings/:id/refunded',
-		({ actor, params, body }) => markRefunded(actor, params.id, body.note),
+		({ actor, params, body }) => markRefunded(actor, params.id, body),
 		{
 			params: branchParams,
 			body: refundInput

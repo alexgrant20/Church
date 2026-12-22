@@ -8,7 +8,8 @@ export const counterMethods = {
 
 export const paymentMethods = {
 	...counterMethods,
-	midtrans: m.staff_booking_midtrans
+	midtrans: m.staff_booking_midtrans,
+	refund: m.staff_booking_refund_method
 };
 
 export function counterMethodsFor(allowTransfer: boolean) {

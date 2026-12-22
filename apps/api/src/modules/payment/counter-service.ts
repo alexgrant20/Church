@@ -2,6 +2,7 @@ import {
 	counterBookingInput,
 	eventUuid,
 	recordPaymentInput,
+	refundInput,
 	type RecordPaymentInput
 } from '@grii/shared';
 import { z } from 'zod';
@@ -11,7 +12,12 @@ import { createdDiff } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { placeCounterBooking, prepareCounterBooking } from '../event/booking/counter-service';
 import { sendBookingEmail } from '../event/booking/guest-link';
-import { bookingBalance, type LockedBooking } from '../event/booking/payment-service';
+import {
+	bookingBalance,
+	changeBookingForPayment,
+	refundable,
+	type LockedBooking
+} from '../event/booking/payment-service';
 import type { Actor } from '../scope/actor';
 import { getAccessibleBranchIds, getCheckInBranchIds } from '../scope/scope';
 import { supersedeSnap, withAdminBooking } from './adjust-service';
@@ -23,7 +29,7 @@ async function recordCounter(
 	tx: Tx,
 	{ event, booking }: LockedBooking,
 	actor: Actor,
-	input: RecordPaymentInput,
+	input: Omit<RecordPaymentInput, 'method'> & { method: string },
 	paid: boolean
 ) {
 	const fields = {
@@ -80,6 +86,28 @@ export function recordPayment(actor: Actor, bookingId: string, body: unknown) {
 		const row = await recordCounter(tx, locked, actor, input, false);
 		const result = await applyPaid(tx, row.id);
 		return { paymentId: row.id, amountDue: due - input.amount, result };
+	});
+}
+
+export function markRefunded(actor: Actor, bookingId: string, body: unknown) {
+	const { amount, note } = refundInput.parse(body);
+	return withAdminBooking(actor, bookingId, async (tx, locked) => {
+		const { booking } = locked;
+		if (!booking.refundDue) throw new ConflictError();
+		const { paid } = await bookingBalance(tx, booking);
+		if (amount > refundable(booking, paid))
+			throw new ValidationError({ amount: 'error_not_refundable' });
+		// A negative payment, so every sum over payments is already net of refunds.
+		await recordCounter(tx, locked, actor, { method: 'refund', amount: -amount, note }, true);
+		await changeBookingForPayment(
+			tx,
+			locked,
+			{ refundDue: false },
+			'refunded',
+			actor.personId,
+			createdDiff({ amount, note })
+		);
+		return { refundDue: false };
 	});
 }
 

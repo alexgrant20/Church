@@ -7,7 +7,10 @@ export const adjustInput = z.object({
 	reason: eventText(300)
 });
 
-export const refundInput = z.object({ note: eventText(300) });
+export const refundInput = z.object({
+	amount: z.int('error_invalid').positive('error_invalid'),
+	note: eventText(300)
+});
 
 export const recordPaymentInput = z.object({
 	method: z.enum(['cash', 'qris', 'transfer'], 'error_invalid'),

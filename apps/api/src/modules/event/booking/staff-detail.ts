@@ -11,6 +11,7 @@ import {
 	bookingPayments
 } from './detail-repository';
 import { bookingStats, findStaffBookingRow } from './list-repository';
+import { refundable } from './payment-service';
 import { bookingView } from './staff-list';
 
 async function staffRow(actor: Actor, eventId: string, bookingId: string) {
@@ -37,6 +38,7 @@ export async function getStaffBooking(actor: Actor, eventId: string, bookingId: 
 		...view,
 		adjustedTotal,
 		due: Math.max(0, adjustedTotal - view.paid),
+		refundable: refundable(row, view.paid),
 		adjustment: row.adjustment,
 		cancelReason: row.cancelReason,
 		attendees: attendees.map(({ id, name, ticket, price }) => ({

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import type { Currency } from '@grii/shared';
 import { db } from '../../db/client';
 import { bookings, branches, events, payments } from '../../db/schema';
@@ -30,6 +30,7 @@ export function takingsRows(personId: string, scope: 'all' | string[], date?: st
 				eq(payments.recordedByPersonId, personId),
 				eq(payments.status, 'paid'),
 				eq(payments.provider, 'counter'),
+				gt(payments.amount, 0),
 				isNull(payments.deletedAt),
 				scope === 'all' ? undefined : inArray(events.branchId, scope),
 				sql`${payments.paidAt} >= ((${day})::timestamp at time zone ${branches.timezone})`,

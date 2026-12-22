@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { formatMoney, refundInput, type StaffBookingRow } from '@grii/shared';
-	import { ApiError, call } from '$lib/api/api';
+	import { formatMoney, type StaffBookingRow } from '@grii/shared';
 	import { m } from '$lib/paraglide/messages.js';
-	import { issueFields } from '$lib/utils/form';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
 	import StaffSheet from '$lib/components/StaffSheet.svelte';
@@ -11,11 +9,10 @@
 	import AdjustDialog from './AdjustDialog.svelte';
 	import BookingAdjustments from './BookingAdjustments.svelte';
 	import BookingLineItems from './BookingLineItems.svelte';
-	import BookingReasonDialog from './BookingReasonDialog.svelte';
 	import CancelDialog from './CancelDialog.svelte';
 	import RecordPaymentDialog from './RecordPaymentDialog.svelte';
+	import RefundDialog from './RefundDialog.svelte';
 	import {
-		bookingAction,
 		bookingLabels,
 		bookingTones,
 		loadStaffBooking,
@@ -64,13 +61,6 @@
 		revision++;
 		changed();
 	}
-
-	async function markRefunded(reason: string) {
-		const result = refundInput.safeParse({ note: reason });
-		if (!result.success) throw new ApiError(422, 'error_invalid', issueFields(result.error));
-		await call(bookingAction(selected.id).refunded.post(result.data));
-		refresh();
-	}
 </script>
 
 <StaffSheet bind:open title={selected.ticketCode} description={selected.bookerName ?? undefined}>
@@ -88,9 +78,11 @@
 						amount: formatMoney(booking.adjustedTotal, booking.currency)
 					})}
 				</p>
-				<p class="tabular-nums">
-					{m.booking_amount_due({ total: formatMoney(booking.due, booking.currency) })}
-				</p>
+				{#if booking.status !== 'cancelled' && booking.status !== 'expired'}
+					<p class="tabular-nums">
+						{m.booking_amount_due({ total: formatMoney(booking.due, booking.currency) })}
+					</p>
+				{/if}
 				<p class="tabular-nums">
 					{m.staff_booking_paid_amount({ amount: formatMoney(booking.paid, booking.currency) })}
 				</p>
@@ -120,12 +112,7 @@
 				<AdjustDialog {booking} bind:open={adjusting} changed={refresh} />
 				<CancelDialog {booking} bind:open={cancelling} changed={refresh} />
 				<RecordPaymentDialog {booking} bind:open={paying} changed={refresh} />
-				<BookingReasonDialog
-					bind:open={refunding}
-					title={m.staff_booking_refund_title({ code: booking.ticketCode })}
-					label={m.staff_booking_mark_refunded()}
-					run={markRefunded}
-				/>
+				<RefundDialog {booking} bind:open={refunding} changed={refresh} />
 			{/if}
 			<BookingLineItems {booking} />
 			<BookingAdjustments {eventId} id={booking.id} currency={booking.currency} {revision} />
