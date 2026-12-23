@@ -1,9 +1,17 @@
-import type { Tx } from '../../db/client';
+import { localeInput } from '@grii/shared';
+import { inTransaction, type Tx } from '../../db/client';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { enqueueMail } from '../outbox/service';
 import { endAllSessions } from '../auth/session/session';
-import { findEmailOwner, insertAccount, suspendActive } from './repository';
+import type { Actor } from '../scope/actor';
+import {
+	findEmailOwner,
+	insertAccount,
+	lockAccountLocale,
+	saveLocale,
+	suspendActive
+} from './repository';
 
 type AccountHolder = { id: string; email: string | null; homeBranchId: string };
 
@@ -46,6 +54,25 @@ export function inviteToSetPassword(tx: Tx, emails: string | string[]) {
 			body: 'An account was made for this email. Open the sign-in page, choose "Set or reset password" and enter this email to set your password.'
 		}))
 	);
+}
+
+export function setMyLocale({ personId }: Actor, input: unknown) {
+	const { locale } = localeInput.parse(input);
+	return inTransaction(async (tx) => {
+		const before = await lockAccountLocale(tx, personId);
+		if (before.locale !== locale) {
+			await saveLocale(tx, personId, locale);
+			await recordAudit(tx, {
+				actorPersonId: personId,
+				action: 'account.locale_changed',
+				entityType: 'account',
+				entityId: personId,
+				branchId: before.branchId,
+				diff: diffChanges({ locale: before.locale }, { locale })
+			});
+		}
+		return { locale };
+	});
 }
 
 export async function isEmailFree(email: string) {

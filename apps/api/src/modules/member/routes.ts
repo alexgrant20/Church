@@ -3,6 +3,7 @@ import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
 import { clientIp } from '../../http/client-ip';
+import { setMyLocale } from '../account/service';
 import { requestAddition } from './addition-service';
 import { updateMyPerson } from './edit-service';
 import { confirmEmailChange, requestEmailChange } from './email-service';
@@ -12,6 +13,7 @@ import { getMyHousehold, getMyPerson } from './household-service';
 export const memberRoutes = new Elysia({ prefix: '/me' })
 	.use(actorPlugin)
 	.resolve(requireActor)
+	.put('/locale', ({ actor, body }) => setMyLocale(actor, body))
 	.get('/household', ({ actor, query }) => getMyHousehold(actor, query))
 	.get('/people/:id', ({ actor, params }) => getMyPerson(actor, params.id), {
 		params: personParams
