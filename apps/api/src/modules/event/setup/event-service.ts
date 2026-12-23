@@ -18,7 +18,6 @@ import {
 	eventParts,
 	eventShares,
 	findEvent,
-	firstEventSessionDates,
 	insertEvent,
 	listEventRows,
 	liveBranchIds,
@@ -54,18 +53,13 @@ export async function listBranchEvents(actor: Actor, branchId: string, query: un
 	const scope = getReadableBranchIds(actor);
 	const rows = await listEventRows(scope, branchId, limit, cursor);
 	const items = rows.slice(0, limit);
-	const dates = items.length
-		? await firstEventSessionDates(
-				items.map(({ id }) => id),
-				scope
-			)
-		: [];
-	const firstStarts = new Map(dates.map(({ id, firstStartsAt }) => [id, firstStartsAt]));
 	const last = items.at(-1);
 	return {
-		items: items.map((item) => ({ ...item, firstStartsAt: firstStarts.get(item.id) ?? null })),
+		items,
 		nextCursor:
-			last && rows.length > limit ? last.bookingClosesAt.toISOString() + '/' + last.id : null
+			last && rows.length > limit
+				? (last.firstStartsAt ?? last.bookingClosesAt).toISOString() + '/' + last.id
+				: null
 	};
 }
 

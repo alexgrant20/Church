@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { m } from '$lib/paraglide/messages.js';
 	import Field from '$lib/components/Field.svelte';
@@ -10,23 +11,24 @@
 	import { Input } from '$lib/components/ui/input';
 	import * as Sheet from '$lib/components/ui/sheet';
 	import { getBranches } from './public-api';
-	import { chooseBranch, chosenBranch } from './worship';
+	import { chooseBranch, chosenBranch, churchReturn } from './worship';
 
 	let query = $state('');
 	const search = $derived(query.trim());
 	let input = $state<HTMLInputElement | null>(null);
 	const id = $props.id();
+	const next = $derived(churchReturn(page.url.searchParams.get('next')));
 
 	function select(code: string) {
 		chooseBranch(code);
-		void goto(resolve('/'), { replaceState: true });
+		void goto(resolve(next), { replaceState: true });
 	}
 </script>
 
 <Sheet.Root
 	open
 	onOpenChange={(open) => {
-		if (!open && chosenBranch()) void goto(resolve('/'), { replaceState: true });
+		if (!open && chosenBranch()) void goto(resolve(next), { replaceState: true });
 	}}
 >
 	<Sheet.Content

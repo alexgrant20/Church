@@ -8,7 +8,7 @@
 	import type { QueueItem } from './registrations';
 
 	let { item, phone }: { item: QueueItem; phone: boolean } = $props();
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 	const name = $derived(item.registrantName ?? m.new_person());
 	const kind = $derived(item.kind === 'household' ? m.kind_household() : m.kind_addition());
 	const count = $derived(m.people_count({ count: number.format(item.peopleCount) }));
@@ -25,7 +25,7 @@
 	</Table.Cell>
 	{#if !phone}
 		<Table.Cell><StatusPill tone="neutral" label={kind} /></Table.Cell>
-		<Table.Cell class="text-right tabular-nums">{count}</Table.Cell>
+		<Table.Cell class="tabular-nums">{count}</Table.Cell>
 		<Table.Cell class="tabular-nums">{date}</Table.Cell>
 	{/if}
 </Table.Row>

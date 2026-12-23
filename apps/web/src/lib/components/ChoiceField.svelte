@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Field from './Field.svelte';
 	import * as Select from './ui/select';
+	import { m } from '$lib/paraglide/messages.js';
 	let {
 		label,
 		value = $bindable(''),
@@ -22,9 +23,7 @@
 <Field {id} {label} {error}>
 	{#snippet children(props)}
 		<Select.Root type="single" items={options} {disabled} bind:value>
-			<Select.Trigger {...props}
-				>{options.find((option) => option.value === value)?.label}</Select.Trigger
-			>
+			<Select.Trigger {...props}><Select.Value placeholder={m.choose_option()} /></Select.Trigger>
 			<Select.Content
 				class={density === 'member' ? 'density-member max-w-[calc(100vw-2rem)]' : undefined}
 			>

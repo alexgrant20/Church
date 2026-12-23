@@ -36,17 +36,15 @@
 			<TextField label={m.address()} bind:value={guest.address} error={errors['guest.address']} />
 		</div>
 	{/if}
-	<Checkbox
-		label={m.booking_guest_consent()}
-		class="min-h-12"
-		bind:checked={guest.consent}
-		aria-invalid={!!errors['guest.consent']}
-	/>
-	{#if errors['guest.consent']}<p
-			{@attach track('guest.consent')}
-			class="text-negative"
-			role="alert"
-		>
-			{fieldError(errors['guest.consent'])}
-		</p>{/if}
+	<div class="contents" {@attach track('guest.consent')}>
+		<Checkbox
+			label={m.booking_guest_consent()}
+			class="min-h-12"
+			bind:checked={guest.consent}
+			aria-invalid={!!errors['guest.consent']}
+		/>
+		{#if errors['guest.consent']}<p class="text-negative" role="alert">
+				{fieldError(errors['guest.consent'])}
+			</p>{/if}
+	</div>
 </fieldset>

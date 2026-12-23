@@ -17,9 +17,15 @@ import {
 
 const minute = 60_000;
 
-export async function hitIpLimit(tx: Tx, ip: string, action: 'code' | 'submit') {
-	const limit = action === 'code' ? config.IP_CODES_PER_HOUR : config.IP_SUBMITS_PER_HOUR;
-	if ((await countIpHit(tx, ipHash(ip), action)) > limit) throw new TooManyRequestsError();
+const ipLimits = {
+	code: { max: config.IP_CODES_PER_HOUR, seconds: 3600 },
+	submit: { max: config.IP_SUBMITS_PER_HOUR, seconds: 3600 },
+	login: { max: config.IP_LOGINS_PER_MINUTE, seconds: 60 }
+};
+
+export async function hitIpLimit(tx: Tx, ip: string, action: keyof typeof ipLimits) {
+	const { max, seconds } = ipLimits[action];
+	if ((await countIpHit(tx, ipHash(ip), action, seconds)) > max) throw new TooManyRequestsError();
 }
 
 async function storeCode(purpose: CodePurpose, email: string, ip: string, personId: string | null) {

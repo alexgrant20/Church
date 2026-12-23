@@ -1,3 +1,4 @@
+import { locales } from '@grii/shared';
 import { sql } from 'drizzle-orm';
 import {
 	char,
@@ -13,6 +14,7 @@ import { updatedAt } from './columns';
 import { people } from './person';
 
 export const accountStatus = pgEnum('account_status', ['active', 'suspended']);
+export const locale = pgEnum('locale', locales);
 export const otpPurpose = pgEnum('otp_purpose', ['login', 'password']);
 
 export const accounts = pgTable('accounts', {
@@ -23,6 +25,7 @@ export const accounts = pgTable('accounts', {
 	passwordSetAt: timestamp({ withTimezone: true }),
 	lastLoginAt: timestamp({ withTimezone: true }),
 	status: accountStatus().default('active').notNull(),
+	locale: locale(),
 	createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 	updatedAt: updatedAt()
 });

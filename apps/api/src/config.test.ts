@@ -25,6 +25,7 @@ test('development defaults to port 3000, five login attempts, per-IP limits and 
 		LOGIN_MAX_FAILED_ATTEMPTS: 5,
 		IP_CODES_PER_HOUR: 60,
 		IP_SUBMITS_PER_HOUR: 30,
+		IP_LOGINS_PER_MINUTE: 60,
 		MAIL_TRANSPORT: 'log'
 	});
 	expect(Object.isFrozen(config)).toBe(true);

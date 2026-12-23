@@ -1,5 +1,6 @@
 import { m } from '$lib/paraglide/messages.js';
 import { getLocale } from '$lib/paraglide/runtime.js';
+import { dateLocale, formatClock } from '$lib/utils/locale';
 
 export type Density = 'staff' | 'member';
 type ServiceLanguage = 'id' | 'en' | 'zh';
@@ -25,8 +26,7 @@ export function serviceLanguage(language: ServiceLanguage) {
 }
 
 export function serviceDay(value: string | Date, timeZone: string, full = false) {
-	const locale = getLocale();
-	return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+	return new Intl.DateTimeFormat(dateLocale(), {
 		weekday: full ? 'long' : 'short',
 		day: 'numeric',
 		month: full ? 'long' : 'short',
@@ -35,25 +35,26 @@ export function serviceDay(value: string | Date, timeZone: string, full = false)
 }
 
 export function serviceHours(startsAt: string | Date, endsAt: string | Date, timeZone: string) {
-	const clock = new Intl.DateTimeFormat(getLocale(), {
-		hour: '2-digit',
-		minute: '2-digit',
-		hourCycle: 'h23',
-		timeZone
-	});
 	return m.service_time_range({
-		start: clock.format(new Date(startsAt)),
-		end: clock.format(new Date(endsAt))
+		start: formatClock(startsAt, timeZone),
+		end: formatClock(endsAt, timeZone)
+	});
+}
+
+/** Start and end; an event session can end on a later day than it starts. */
+export function sessionTime(startsAt: string | Date, endsAt: string | Date, timeZone: string) {
+	const day = serviceDay(startsAt, timeZone);
+	const lastDay = serviceDay(endsAt, timeZone);
+	if (day === lastDay)
+		return m.event_date_time({ day, time: serviceHours(startsAt, endsAt, timeZone) });
+	return m.time_span({
+		start: m.event_date_time({ day, time: formatClock(startsAt, timeZone) }),
+		end: m.event_date_time({ day: lastDay, time: formatClock(endsAt, timeZone) })
 	});
 }
 
 export function serviceClock(value: string | Date, timeZone: string) {
-	return new Intl.DateTimeFormat(getLocale(), {
-		hour: '2-digit',
-		minute: '2-digit',
-		hourCycle: 'h23',
-		timeZone
-	}).format(new Date(value));
+	return formatClock(value, timeZone);
 }
 
 export function staffServiceHours(

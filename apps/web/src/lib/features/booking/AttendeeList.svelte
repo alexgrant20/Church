@@ -5,7 +5,7 @@
 	let { attendees }: { attendees: BookingDetail['attendees'] } = $props();
 </script>
 
-<ul class="grid gap-1">
+<ul class="m-0 grid list-none gap-1 p-0">
 	{#each attendees as attendee, index (attendee.id)}
 		<li>{attendee.name ?? m.booking_guest_person({ number: index + 1 })}</li>
 	{/each}

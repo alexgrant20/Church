@@ -1,31 +1,25 @@
 import { personInput, type PersonInput } from '@grii/shared';
 import { getLocale } from '$lib/paraglide/runtime.js';
 import { m } from '$lib/paraglide/messages.js';
-
-const locale = getLocale();
-const birthDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+import { dateLocale, formatClock } from './locale';
 
 export function formatBirthDate(value: string) {
-	return birthDate.format(new Date(value));
+	return new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(
+		new Date(value)
+	);
 }
 
-const clock = new Intl.DateTimeFormat(locale, {
-	hour: '2-digit',
-	minute: '2-digit',
-	hourCycle: 'h23'
-});
-const day = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
-	weekday: 'short',
-	day: 'numeric',
-	month: 'short'
-});
-
 export function formatHistoryDate(date: Date, today = new Date()) {
-	const time = clock.format(date);
+	const time = formatClock(date);
 	if (date.toDateString() === today.toDateString()) return m.history_today({ time });
 	const yesterday = new Date(today);
 	yesterday.setDate(today.getDate() - 1);
 	if (date.toDateString() === yesterday.toDateString()) return m.history_yesterday({ time });
+	const day = new Intl.DateTimeFormat(dateLocale(), {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short'
+	});
 	return m.history_dated({ date: day.format(date), time });
 }
 
@@ -39,8 +33,6 @@ export function personValue(field: keyof PersonInput, value: string | null | und
 	return value;
 }
 
-const regions = new Intl.DisplayNames([locale], { type: 'region' });
-
 type Place = {
 	addressLine: string;
 	countryCode: string;
@@ -49,7 +41,6 @@ type Place = {
 };
 
 export function formatAddress({ addressLine, countryCode, cityLabel, provinceLabel }: Place) {
-	return [addressLine, cityLabel, provinceLabel, regions.of(countryCode)]
-		.filter(Boolean)
-		.join(', ');
+	const country = new Intl.DisplayNames([getLocale()], { type: 'region' }).of(countryCode);
+	return [addressLine, cityLabel, provinceLabel, country].filter(Boolean).join(', ');
 }

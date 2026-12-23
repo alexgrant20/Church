@@ -48,7 +48,7 @@
 </script>
 
 {#if card.open}
-	<ul class="divide-rule divide-y">
+	<ul class="divide-rule m-0 list-none divide-y p-0">
 		{#each card.household as person (person.personId)}
 			<li>
 				{#if person.checkedIn}

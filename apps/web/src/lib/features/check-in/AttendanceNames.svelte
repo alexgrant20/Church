@@ -43,7 +43,9 @@
 		key={(person) => person.personId}
 		errorText={m.check_in_load_error()}
 	>
-		{#snippet list(rows)}<ul class="divide-rule divide-y">{@render rows()}</ul>{/snippet}
+		{#snippet list(rows)}<ul class="divide-rule m-0 list-none divide-y p-0">
+				{@render rows()}
+			</ul>{/snippet}
 		{#snippet row(person)}
 			<li class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
 				<div class="min-w-0 wrap-anywhere">
@@ -77,5 +79,6 @@
 	bind:open={confirm}
 	title={m.door_undo_title({ name: target?.fullName ?? '' })}
 	label={m.undo()}
+	dismiss={m.keep_check_in()}
 	run={undo}
 />

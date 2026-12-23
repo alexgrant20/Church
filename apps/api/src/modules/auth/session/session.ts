@@ -52,6 +52,7 @@ export async function sessionActor(token: string) {
 			fullName: rows[0].fullName,
 			homeBranchCode: rows[0].homeBranchCode,
 			homeBranchName: rows[0].homeBranchName,
+			locale: rows[0].locale,
 			roles: rows.flatMap(({ role, branchId, branchName, branchTimezone }) =>
 				role && (!branchId || branchName) ? [{ role, branchId, branchName, branchTimezone }] : []
 			)

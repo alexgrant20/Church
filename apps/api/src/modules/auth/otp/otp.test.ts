@@ -55,20 +55,20 @@ test('concurrent issuance enforces three codes per purpose per rolling fifteen m
 	expect(await verify(await issue(personId))).toBe(personId);
 });
 
-test('password codes are capped at ten per account per rolling day', async () => {
+test.each(['login', 'password'] as const)('%s codes are capped at ten a day', async (purpose) => {
 	const { personId } = await seedStaff();
 	const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
 	await db.insert(otpCodes).values(
 		Array.from({ length: 10 }, (_, i) => ({
 			personId,
-			purpose: 'password' as const,
+			purpose,
 			codeHash: 'x'.repeat(64),
 			challengeHash: String(i).padStart(64, '0'),
 			createdAt: hoursAgo(i + 1),
 			expiresAt: hoursAgo(i + 1)
 		}))
 	);
-	await expect(issue(personId, 'password')).rejects.toBeInstanceOf(TooManyRequestsError);
+	await expect(issue(personId, purpose)).rejects.toMatchObject({ code: 'error_daily_codes' });
 	await db.update(otpCodes).set({ createdAt: hoursAgo(25) });
-	expect((await issue(personId, 'password')).code).toMatch(/^\d{6}$/);
+	expect((await issue(personId, purpose)).code).toMatch(/^\d{6}$/);
 });

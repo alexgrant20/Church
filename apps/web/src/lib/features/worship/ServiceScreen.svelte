@@ -69,11 +69,15 @@
 		</header>
 		<div data-print-content class="member-print">
 			{#if service.summary}<MarkdownView value={service.summary} />
-			{:else}<EmptyState text={m.summary_after_service()} />{/if}
+			{:else}<EmptyState
+					text={new Date(service.endsAt).getTime() > Date.now()
+						? m.summary_after_service()
+						: m.no_summary_yet()}
+				/>{/if}
 		</div>
 	</MemberShell>
 {:catch error}
-	{@const missing = error instanceof ApiError && (error.status === 404 || error.status === 422)}
+	{@const missing = error instanceof ApiError && (error.status === 404 || error.status === 400)}
 	<MemberShell title={m.app_name()} signedIn={!!actor} pathname="/worship">
 		<h1 class="text-2xl font-semibold">{missing ? m.page_not_found() : m.sermon_summary()}</h1>
 		<BlockError

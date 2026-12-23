@@ -59,6 +59,7 @@ export type BookingView = BookingRow & {
 	sessionId: string;
 	sessionName: string;
 	sessionStartsAt: string;
+	location: string;
 	timezone: string;
 	holdUntil: string | null;
 	serverNow: string;
@@ -67,6 +68,7 @@ export type BookingView = BookingRow & {
 export type BookingDetail = BookingView & {
 	attendees: { id: string; name: string | null }[];
 	due: number;
+	refundable: number;
 	canCancel: boolean;
 	replay: Pick<BookingInput, 'sessionId' | 'people' | 'answers'> | null;
 };

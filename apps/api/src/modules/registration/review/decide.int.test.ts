@@ -13,6 +13,13 @@ import { approveRegistration, declineRegistration } from './decide-service';
 
 beforeEach(resetDb);
 
+const known = ({ fullName, birthDate, identityNumber }: ReturnType<typeof registrant>) => ({
+	fullName,
+	birthDate,
+	identityNumber,
+	identityType: 'nik' as const
+});
+
 test('approving a new family creates the household, people, accounts and notices', async () => {
 	const { actor, branchId } = await signIn();
 	const head = registrant();
@@ -68,10 +75,8 @@ test('two approvals at once: one wins, one conflicts', async () => {
 
 test('same family adds only the new people and leaves matched records untouched', async () => {
 	const { actor, branchId } = await signIn();
-	const head = registrant({ fullName: 'Changed Name' });
-	const stored = await seedHousehold(branchId, [
-		{ householdRelation: 'head', identityType: 'nik', identityNumber: head.identityNumber }
-	]);
+	const head = registrant({ addressLine: 'New Street' });
+	const stored = await seedHousehold(branchId, [{ ...known(head), householdRelation: 'head' }]);
 	const baby = member({
 		birthDate: daysAgo(30),
 		householdRelation: 'child',
@@ -90,9 +95,7 @@ test('same family adds only the new people and leaves matched records untouched'
 test('approval succeeds without inserting people when all identities match the household', async () => {
 	const { actor, branchId } = await signIn();
 	const head = registrant();
-	const stored = await seedHousehold(branchId, [
-		{ householdRelation: 'head', identityType: 'nik', identityNumber: head.identityNumber }
-	]);
+	const stored = await seedHousehold(branchId, [{ ...known(head), householdRelation: 'head' }]);
 	const { id } = await submitFamily(actor, branchId, [head]);
 	expect(await approveRegistration(actor, id, { householdId: stored.id })).toEqual({
 		householdId: stored.id
@@ -169,4 +172,27 @@ test('approval writes accounts and invites for the whole family at once', async 
 	expect(mailInserts).toHaveBeenCalledTimes(2);
 	expect(await db.$count(accounts)).toBe(4);
 	expect(await db.$count(emailOutbox)).toBe(4);
+});
+
+test('knowing an identity number is not enough to join the household', async () => {
+	const { actor, branchId } = await signIn();
+	const child = member({ householdRelation: 'head', fullName: 'Someone Else' });
+	const stored = await seedHousehold(branchId, [
+		{ ...known(child), fullName: 'Real Child', householdRelation: 'child' }
+	]);
+	const { id } = await submitFamily(actor, branchId, [
+		registrant({ householdRelation: 'other' }),
+		child
+	]);
+	await expect(approveRegistration(actor, id, { householdId: stored.id })).rejects.toMatchObject({
+		code: 'error_registration_changed'
+	});
+	expect(await db.$count(people, eq(people.householdId, stored.id))).toBe(1);
+	await db
+		.update(people)
+		.set({ fullName: 'Someone Else' })
+		.where(eq(people.fullName, 'Real Child'));
+	expect(await approveRegistration(actor, id, { householdId: stored.id })).toEqual({
+		householdId: stored.id
+	});
 });

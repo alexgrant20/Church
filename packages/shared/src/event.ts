@@ -72,6 +72,7 @@ export type EventDetail = EventSummary & {
 	description: string;
 	bookingOpensAt: string;
 	bookingClosesAt: string;
+	placesLeft: number | null;
 	maxPeoplePerBooking: number;
 	oneBookingPerPerson: boolean;
 	namesRequired: boolean;

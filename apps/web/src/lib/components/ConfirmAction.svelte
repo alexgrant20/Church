@@ -8,6 +8,7 @@
 		title,
 		description,
 		label,
+		dismiss = m.cancel(),
 		run,
 		errorText,
 		density = 'staff'
@@ -16,6 +17,7 @@
 		title: string;
 		description?: string;
 		label: string;
+		dismiss?: string;
 		run: () => void | Promise<void>;
 		errorText?: string;
 		density?: 'staff' | 'member';
@@ -49,8 +51,8 @@
 		{#if description}<Alert.Description>{description}</Alert.Description>{/if}
 		{#if failed}<BlockError text={errorText ?? m.error_unexpected()} onretry={confirm} />{/if}
 		<Alert.Footer>
-			<Alert.Cancel disabled={busy}>{m.cancel()}</Alert.Cancel>
-			<Button variant="secondary" loading={busy} onclick={confirm}>{label}</Button>
+			<Alert.Cancel disabled={busy}>{dismiss}</Alert.Cancel>
+			<Button variant="danger-outline" loading={busy} onclick={confirm}>{label}</Button>
 		</Alert.Footer>
 	</Alert.Content>
 </Alert.Root>

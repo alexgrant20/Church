@@ -11,7 +11,7 @@
 	href={'/events/' + event.id}
 	class={[
 		'hover:bg-raised grid min-h-12 min-w-0 gap-1 rounded-xl p-3 no-underline',
-		!compact && 'border-border border'
+		compact ? '-mx-3' : 'border-border border'
 	]}
 >
 	{#if event.coverUrl && !compact}

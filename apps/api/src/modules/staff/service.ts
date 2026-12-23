@@ -7,7 +7,7 @@ import { recordAudit } from '../audit/record';
 import type { Actor } from '../scope/actor';
 import { assertBranchInScope, isBranchAdminOrSuper, requireSuperadmin } from '../scope/scope';
 import { staffPage } from './list-repository';
-import { givePersonEmail } from '../person/service';
+import { assertMayChangeLogin, givePersonEmail } from '../person/service';
 import {
 	findGrantBranch,
 	inTransaction,
@@ -30,7 +30,10 @@ type GrantTarget = { id: string; email: string | null; homeBranchId: string };
 async function activateAccount(tx: Tx, actor: Actor, person: GrantTarget, email: string) {
 	if (person.email && person.email !== email)
 		throw new ValidationError({ email: 'error_email_mismatch' });
-	if (!person.email) await givePersonEmail(tx, actor.personId, person, email);
+	if (!person.email) {
+		await assertMayChangeLogin(actor, person.id, 'email', tx);
+		await givePersonEmail(tx, actor.personId, person, email);
+	}
 	await ensureAccount(tx, actor.personId, { ...person, email });
 }
 

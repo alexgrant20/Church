@@ -26,7 +26,7 @@
 
 	let { session }: { session: DoorSession } = $props();
 	const id = $props.id();
-	const numbers = new Intl.NumberFormat(getLocale());
+	const numbers = $derived(new Intl.NumberFormat(getLocale()));
 	let input = $state<HTMLInputElement | null>(null);
 	let code = $state('');
 	let ticket = $state<DoorTicket>();

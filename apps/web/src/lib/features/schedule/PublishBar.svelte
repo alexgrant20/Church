@@ -13,7 +13,10 @@
 	const count = $derived(new Intl.NumberFormat(getLocale()).format(ready));
 </script>
 
-<footer class="border-border bg-surface sticky bottom-0 z-10 grid gap-2 border-t py-3">
+<!-- The bar reaches over the sheet's padding, so rows never show below it. -->
+<footer
+	class="border-border bg-surface sticky -bottom-4 z-10 -mb-4 grid gap-2 border-t pt-3 pb-4 min-[1100px]:-bottom-6 min-[1100px]:-mb-6 min-[1100px]:pb-6"
+>
 	{#if failed}<BlockError text={m.publish_error()} onretry={publish} />{/if}
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<p class="font-medium tabular-nums">

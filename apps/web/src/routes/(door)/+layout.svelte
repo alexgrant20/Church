@@ -6,6 +6,7 @@
 	import { canUseDoor } from '$lib/api/staff-access';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import BrandTile from '$lib/components/BrandTile.svelte';
+	import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
 	import ThemeSwitch from '$lib/components/ThemeSwitch.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Skeleton } from '$lib/components/ui/skeleton';
@@ -28,9 +29,10 @@
 
 <div class="density-member bg-surface min-h-dvh">
 	<header class="border-border bg-ground border-b">
-		<div class="mx-auto flex min-h-12 max-w-160 flex-wrap items-center gap-2 px-4 py-1">
+		<div class="mx-auto flex min-h-12 max-w-160 flex-wrap items-center gap-x-1 gap-y-2 px-4 py-1">
 			<BrandTile height={40} />
-			<span class="flex-1 font-semibold">{m.door()}</span>
+			<span class="flex-1 text-[0.9375rem] font-semibold">{m.door()}</span>
+			<LanguageSwitch />
 			<ThemeSwitch />
 			{#if session.actor}<Button variant="tertiary" onclick={signOut}>{m.sign_out()}</Button>{/if}
 		</div>

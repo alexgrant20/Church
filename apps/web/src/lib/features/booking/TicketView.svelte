@@ -2,8 +2,8 @@
 	import { formatMoney, type BookingDetail } from '@grii/shared';
 	import QrCode from '$lib/features/registrations/QrCode.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { serviceClock, serviceDay } from '$lib/components/service-format';
 	import AttendeeList from './AttendeeList.svelte';
+	import BookingSession from './BookingSession.svelte';
 
 	let { booking }: { booking: BookingDetail } = $props();
 </script>
@@ -16,13 +16,7 @@
 		<p role="status" class="font-semibold">
 			{booking.paid > 0 && !booking.due ? m.booking_paid() : m.booking_confirmed()}
 		</p>
-		<p>{booking.sessionName}</p>
-		<p class="text-muted tabular-nums">
-			{m.event_date_time({
-				day: serviceDay(booking.sessionStartsAt, booking.timezone),
-				time: serviceClock(booking.sessionStartsAt, booking.timezone)
-			})}
-		</p>
+		<BookingSession {booking} />
 	</div>
 	<div class="grid min-w-0 justify-items-center gap-2 text-center">
 		<QrCode text={booking.ticketCode} label={m.booking_qr_code()} />

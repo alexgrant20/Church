@@ -1,5 +1,5 @@
 import { historyQuery, listQuery, personParams, personUpdateInput } from '@grii/shared';
-import { ConflictError, NotFoundError } from '../../errors';
+import { ConflictError, ForbiddenError, NotFoundError } from '../../errors';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { listHistory } from '../audit/service';
@@ -7,6 +7,8 @@ import { peopleWithPhotos, personPhotoUrl } from '../attachment/service';
 import { ensureAccount } from '../account/service';
 import { assertCitiesExist } from '../location/service';
 import type { Actor } from '../scope/actor';
+import { getAccessibleBranchIds } from '../scope/scope';
+import { hasLiveRole } from './household/household-repository';
 import { peoplePage } from './list/list-repository';
 import type { Tx } from '../../db/client';
 import { editIdentity } from './identity';
@@ -52,6 +54,18 @@ export async function personHistory(actor: Actor, id: string, cursor: string | n
 	return listHistory(actor, 'person', id, cursor);
 }
 
+// Whoever sets the email can reset the password, and a child's email belongs to the household's
+// adults, so either field on a person with a role would hand that role to someone else.
+export async function assertMayChangeLogin(
+	actor: Actor,
+	personId: string,
+	field: 'email' | 'birthDate',
+	tx?: Tx
+) {
+	if (getAccessibleBranchIds(actor) !== 'all' && (await hasLiveRole([personId], tx)))
+		throw new ForbiddenError({ [field]: 'error_superadmin_only' });
+}
+
 export async function updatePerson(actor: Actor, id: string, input: unknown) {
 	personParams.parse({ id });
 	const { updatedAt, ...fields } = personUpdateInput.parse(input);
@@ -64,6 +78,8 @@ export async function updatePerson(actor: Actor, id: string, input: unknown) {
 		const changes = editIdentity(fields, { identityHash, identityType: before.identityType });
 		const diff = diffChanges({ ...before, identityHash }, changes);
 		if (!Object.keys(diff).length) return before;
+		for (const field of ['email', 'birthDate'] as const)
+			if (diff[field]) await assertMayChangeLogin(actor, id, field, tx);
 		await assertCitiesExist(tx, [fields]);
 		const person = await updatePersonFields(tx, actor, id, version, changes);
 		if (!person) throw new ConflictError();

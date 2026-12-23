@@ -44,6 +44,7 @@ export function findActorBySession(id: string, now: Date) {
 			fullName: people.fullName,
 			homeBranchCode: homeBranch.code,
 			homeBranchName: homeBranch.name,
+			locale: accounts.locale,
 			role: roleAssignments.role,
 			branchId: roleAssignments.branchId,
 			branchName: branches.name,

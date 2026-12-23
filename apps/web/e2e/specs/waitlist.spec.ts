@@ -59,7 +59,7 @@ test('an open waitlist refreshes to an offer with Pay within 30 seconds', async 
 	await context.addCookies(cookies);
 	await page.clock.install();
 	await beginMemberBooking(page, memberEvent.id);
-	await page.getByRole('button', { name: /Pay Rp\s*850\.000/ }).click();
+	await page.getByRole('button', { name: 'Join the waitlist' }).click();
 	await expect(
 		page.getByText('You are number 1 in line · 0 places needed ahead of you')
 	).toBeVisible();

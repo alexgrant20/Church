@@ -2,7 +2,7 @@ import { normalizeEmail, passwordRequestInput, personParams } from '@grii/shared
 import { inTransaction, type Tx } from '../../db/client';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import { ensureAccount, isEmailFree } from '../account/service';
-import { givePersonEmail } from '../person/service';
+import { assertMayChangeLogin, givePersonEmail } from '../person/service';
 import {
 	consumeVerifiedEmail,
 	requestEmailCode,
@@ -20,6 +20,7 @@ async function editable(actor: Actor, personId: string, tx?: Tx) {
 	const person = people.find((p) => p.id === personId);
 	if (!person) throw new NotFoundError();
 	if (!person.canEdit) throw new ForbiddenError();
+	if (personId !== actor.personId) await assertMayChangeLogin(actor, personId, 'email', tx);
 	return person;
 }
 

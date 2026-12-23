@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { base, resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 	import type { Me } from '$lib/api/session.svelte';
 	import { ApiError } from '$lib/api/api';
@@ -39,7 +40,9 @@
 	});
 
 	function chooseChurch() {
-		void goto(resolve('/choose-church'), { replaceState: true });
+		void goto(resolve(`/choose-church?next=${page.url.pathname.slice(base.length)}`), {
+			replaceState: true
+		});
 	}
 
 	$effect(() => {

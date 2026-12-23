@@ -7,10 +7,10 @@
 	import { serviceClock, serviceDay } from '$lib/components/service-format';
 	import { listMyBookings } from './booking-api';
 
-	const groups = [
+	const groups = $derived([
 		{ key: 'upcoming', label: m.booking_upcoming() },
 		{ key: 'past', label: m.booking_past() }
-	] as const;
+	] as const);
 	const status: Record<BookingStatus, () => string> = {
 		pending: m.booking_waiting_payment,
 		waitlisted: m.booking_waitlisted,

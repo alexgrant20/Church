@@ -17,11 +17,15 @@ test('a guest chooses a church and a shared bulletin changes that choice', async
 	request
 }) => {
 	await page.goto('/');
-	await expect(page).toHaveURL(/choose-church$/);
+	await expect(page).toHaveURL(/choose-church\?next=\/$/);
 	await page.getByLabel('Search churches').fill('JKT');
 	await page.getByRole('button', { name: 'Test branch' }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.locator('header')).toContainText('Test branch');
+	await page.getByRole('link', { name: 'Events', exact: true }).click();
+	await page.getByRole('link', { name: 'Change church' }).click();
+	await page.getByRole('button', { name: 'Test branch' }).click();
+	await expect(page).toHaveURL(/\/events$/);
 	const bulletin = await request.get('/api/public/branches/SBY/bulletin');
 	expect(bulletin.ok(), await bulletin.text()).toBe(true);
 	await page.goto('/bulletin/SBY');

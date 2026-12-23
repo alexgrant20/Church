@@ -135,9 +135,11 @@ test('returning without settling stops after two minutes and explains what happe
 	).toBeVisible();
 });
 
-test('member cancels a waitlisted booking and sees it first in My bookings', async ({ page }) => {
+test('member joins the waitlist of a full event, cancels, and sees it in My bookings', async ({
+	page
+}) => {
 	await beginMemberBooking(page, ids['Full retreat'], ['Andreas Wijaya', 'Cindy Wijaya']);
-	await page.getByRole('button', { name: /Pay Rp\s*250\.000/ }).click();
+	await page.getByRole('button', { name: 'Join the waitlist' }).click();
 	await page.getByRole('button', { name: 'Cancel booking', exact: true }).click();
 	const dialog = page.getByRole('alertdialog');
 	await expect(dialog).toContainText('Full retreat');
@@ -146,7 +148,7 @@ test('member cancels a waitlisted booking and sees it first in My bookings', asy
 	await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
 	await page.goto('/bookings');
 	const upcoming = page.getByRole('region', { name: 'Upcoming bookings' });
-	await expect(upcoming.getByRole('link').first()).toContainText('Full retreat');
+	await expect(upcoming.getByRole('link', { name: /Full retreat/ })).toBeVisible();
 	await page.setViewportSize({ width: 360, height: 760 });
 	await page.addStyleTag({ content: 'html { font-size: 200%; }' });
 	expect(await auditPage(page)).toEqual([]);

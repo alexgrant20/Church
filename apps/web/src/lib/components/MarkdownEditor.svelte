@@ -59,42 +59,41 @@
 </script>
 
 <div class:density-member={density === 'member'} class="grid min-w-0 gap-3">
-	<div role="group" aria-label={m.markdown_formatting()} class="flex flex-wrap gap-2">
-		{#each actions as { action, text, icon: Icon } (action)}
-			<Button
-				variant="secondary"
-				size={density === 'staff' ? 'icon' : 'default'}
-				aria-label={text()}
-				title={density === 'staff' ? text() : undefined}
-				disabled={preview}
-				onclick={() => apply(action)}
-			>
-				<Icon aria-hidden="true" />
-				{#if density === 'member'}{text()}{/if}
-			</Button>
-		{/each}
-		<Button variant="tertiary" aria-pressed={preview} onclick={() => (preview = !preview)}
-			>{m.markdown_preview()}</Button
-		>
-	</div>
-	<div hidden={preview}>
-		<Field {id} {label} {error}>
-			{#snippet children(control)}
-				<textarea
-					{...control}
-					bind:this={textarea}
-					bind:value
-					rows="8"
-					onpaste={paste}
-					class="ui-control w-full resize-y appearance-none"></textarea>
-			{/snippet}
-		</Field>
-	</div>
-	{#if preview}
-		<div class="border-control rounded-lg border p-3">
-			{#if value.trim()}<MarkdownView {value} />{:else}<p class="text-muted">
-					{m.markdown_empty()}
-				</p>{/if}
-		</div>
-	{/if}
+	<Field {id} {label} {error}>
+		{#snippet children(control)}
+			<div role="group" aria-label={m.markdown_formatting()} class="flex flex-wrap gap-2">
+				{#each actions as { action, text, icon: Icon } (action)}
+					<Button
+						variant="secondary"
+						size={density === 'staff' ? 'icon' : 'default'}
+						aria-label={text()}
+						title={density === 'staff' ? text() : undefined}
+						disabled={preview}
+						onclick={() => apply(action)}
+					>
+						<Icon aria-hidden="true" />
+						{#if density === 'member'}{text()}{/if}
+					</Button>
+				{/each}
+				<Button variant="tertiary" aria-pressed={preview} onclick={() => (preview = !preview)}
+					>{m.markdown_preview()}</Button
+				>
+			</div>
+			<textarea
+				{...control}
+				bind:this={textarea}
+				hidden={preview}
+				bind:value
+				rows="8"
+				onpaste={paste}
+				class="ui-control w-full resize-y appearance-none"></textarea>
+			{#if preview}
+				<div class="border-control rounded-lg border p-3">
+					{#if value.trim()}<MarkdownView {value} />{:else}<p class="text-muted">
+							{m.markdown_empty()}
+						</p>{/if}
+				</div>
+			{/if}
+		{/snippet}
+	</Field>
 </div>

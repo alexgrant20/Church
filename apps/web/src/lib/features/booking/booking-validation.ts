@@ -19,6 +19,7 @@ export function validateWho(event: EventDetail, draft: Draft, mode: Mode): Field
 			? counterWhoInput.safeParse(counterBody(draft))
 			: whoInput.safeParse(bookingBody(draft, mode));
 	const errors = result.success ? {} : issueFields(result.error);
+	if (!draft.sessionId) errors.sessionId = 'error_required';
 	if (mode === 'guest' && !draft.guest.email?.trim()) errors['guest.email'] = 'error_required';
 	if (
 		event.askAddress &&

@@ -1,3 +1,4 @@
+import { fillDate } from '../support/date-field';
 import { expect, test } from '@playwright/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { setPassword } from '../support/member';
@@ -59,7 +60,7 @@ test('pre-check-in estimates remain separate from attendance and pastors have re
 			.getByRole('group', { name: 'Close date (optional)' })
 			.getByRole('spinbutton', { name: new RegExp(part, 'i') })
 			.pressSequentially(value);
-	await sheet.getByLabel('Close time (optional)').fill(time);
+	await fillDate(sheet, 'Close time (optional)', time);
 	await sheet.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('Service saved', { exact: true })).toBeVisible();
 

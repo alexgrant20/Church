@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { bulletinWeek } from './bulletin-week';
-import { chooseBranch, chosenBranch, currentBranchCode } from './worship';
+import { chooseBranch, chosenBranch, churchReturn, currentBranchCode } from './worship';
 
 test('the bulletin labels the date range sent by the server', () => {
 	const label = bulletinWeek({ from: '2027-02-10', to: '2027-02-13' });
@@ -18,4 +18,10 @@ test('a guest stores only their branch code', () => {
 	expect(chosenBranch(storage)).toBe('PST');
 	expect([...values]).toEqual([['grii.branch', 'PST']]);
 	expect(currentBranchCode({ homeBranchCode: 'KBJ' }, storage)).toBe('KBJ');
+});
+
+test('choosing a church returns to the screen that asked, never to an outside address', () => {
+	expect(churchReturn('/events')).toBe('/events');
+	expect(churchReturn('//evil.example')).toBe('/');
+	expect(churchReturn(null)).toBe('/');
 });

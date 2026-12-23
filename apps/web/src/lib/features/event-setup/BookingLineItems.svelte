@@ -16,7 +16,10 @@
 	const paymentLabel = (method: string) =>
 		Object.hasOwn(paymentMethods, method)
 			? paymentMethods[method as keyof typeof paymentMethods]()
-			: method;
+			: m.staff_booking_midtrans();
+	type Answer = StaffBookingDetail['answers'][number];
+	const answerText = ({ kind, value }: Answer) =>
+		kind !== 'yes_no' ? value : value === 'yes' ? m.booking_yes() : m.booking_no();
 </script>
 
 <section>
@@ -33,14 +36,13 @@
 				{#each person.addOns as addOn (addOn.addOnId)}
 					<div class="flex justify-between gap-2">
 						<span
-							>{addOn.name}{#if addOn.choice}
-								· {addOn.choice}{/if}</span
+							>{addOn.name}{#if addOn.choice}{' · ' + addOn.choice}{/if}</span
 						>
 						<span class="tabular-nums">{formatMoney(addOn.price, booking.currency)}</span>
 					</div>
 				{/each}
 				{#each byPerson.get(person.id) ?? [] as answer (answer.questionId)}
-					<p><span class="font-medium">{answer.label}</span> · {answer.value}</p>
+					<p><span class="font-medium">{answer.label}</span> · {answerText(answer)}</p>
 				{/each}
 			</li>
 		{/each}
@@ -55,7 +57,7 @@
 				<div>
 					<dt class="inline font-medium">{answer.label}</dt>
 					·
-					<dd class="inline">{answer.value}</dd>
+					<dd class="inline">{answerText(answer)}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -69,8 +71,8 @@
 			<li class="grid gap-1 py-2 wrap-anywhere">
 				<div class="flex justify-between gap-2">
 					<span
-						>{paymentLabel(payment.method)}{#if payment.amount > 0}
-							· {paidStatus[payment.status]()}{/if}</span
+						>{paymentLabel(payment.method)}{#if payment.amount > 0}{' · ' +
+								paidStatus[payment.status]()}{/if}</span
 					>
 					<span class="tabular-nums">{formatMoney(payment.amount, booking.currency)}</span>
 				</div>

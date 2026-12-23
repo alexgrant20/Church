@@ -2,6 +2,7 @@ import { loginInput, passwordRequestInput, passwordSetInput, verifyCodeInput } f
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
+import { clientIp } from '../../http/client-ip';
 import { newToken } from './identifier';
 import { login, verifyLogin } from './login/login-service';
 import { requestPassword, setPassword } from './password/password-service';
@@ -11,8 +12,8 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 	.use(actorPlugin)
 	.post(
 		'/login',
-		async ({ body, cookie: { grii_challenge } }) => {
-			const { challengeToken } = await login(body);
+		async ({ body, request, server, cookie: { grii_challenge } }) => {
+			const { challengeToken } = await login(body, clientIp(request, server));
 			setAuthCookie(grii_challenge, challengeToken, 600);
 			return {};
 		},
@@ -30,8 +31,8 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 	)
 	.post(
 		'/password',
-		async ({ body, cookie: { grii_challenge }, status }) => {
-			const { challengeToken } = await requestPassword(body.email);
+		async ({ body, request, server, cookie: { grii_challenge }, status }) => {
+			const { challengeToken } = await requestPassword(body.email, clientIp(request, server));
 			setAuthCookie(grii_challenge, challengeToken ?? newToken(), 600);
 			return status(202, {});
 		},
@@ -47,13 +48,17 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 		{ body: passwordSetInput }
 	)
 	.resolve(requireActor)
-	.get('/me', ({ actor: { personId, fullName, roles, homeBranchCode, homeBranchName } }) => ({
-		personId,
-		fullName,
-		roles,
-		homeBranchCode,
-		homeBranchName
-	}))
+	.get(
+		'/me',
+		({ actor: { personId, fullName, roles, homeBranchCode, homeBranchName, locale } }) => ({
+			personId,
+			fullName,
+			roles,
+			homeBranchCode,
+			homeBranchName,
+			locale
+		})
+	)
 	.post('/logout', async ({ cookie: { grii_session } }) => {
 		await endSession(cookieToken(grii_session));
 		setAuthCookie(grii_session, '', 0);

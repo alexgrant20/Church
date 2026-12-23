@@ -1,9 +1,14 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { accounts, people } from '../../db/schema';
+import { accounts, people, roleAssignments } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
-import { TooManyRequestsError, UnauthorizedError, ValidationError } from '../../errors';
+import {
+	ForbiddenError,
+	TooManyRequestsError,
+	UnauthorizedError,
+	ValidationError
+} from '../../errors';
 import * as mail from '../mail/send';
 import { seedHousehold, signIn } from '../person/test-fixtures';
 import { nextIp } from '../registration/test-fixtures';
@@ -91,4 +96,22 @@ test('looking up taken addresses counts toward the per-IP code limit', async () 
 	await expect(
 		requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', ip)
 	).rejects.toBeInstanceOf(TooManyRequestsError);
+});
+
+test('a parent cannot take over the email of a child who holds a role', async () => {
+	const { branchId } = await signIn();
+	const { as, byName } = await seedFamily(branchId);
+	const { challengeToken, code } = await ask(as('Parent'), byName.Teen.id, 'teen@mail.id');
+	const role = { personId: byName.Teen.id, role: 'usher' as const, branchId };
+	await db.insert(roleAssignments).values(role);
+	await expect(ask(as('Parent'), byName.Teen.id, 'other@mail.id')).rejects.toBeInstanceOf(
+		ForbiddenError
+	);
+	await expect(
+		confirmEmailChange(as('Parent'), byName.Teen.id, challengeToken, code)
+	).rejects.toBeInstanceOf(ForbiddenError);
+	const own = await ask(as('Teen'), byName.Teen.id, 'own@mail.id');
+	await confirmEmailChange(as('Teen'), byName.Teen.id, own.challengeToken, own.code);
+	const [teen] = await db.select().from(people).where(eq(people.id, byName.Teen.id));
+	expect(teen.email).toBe('own@mail.id');
 });

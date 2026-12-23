@@ -1,6 +1,7 @@
-import { beforeEach, expect, test } from 'bun:test';
+import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { db } from '../../../db/client';
 import { loginThrottles } from '../../../db/schema';
+import { config } from '../../../config';
 import { resetDb } from '../../../db/test-setup';
 import { email, password, request, seedStaff, beginLogin } from '../test-fixtures';
 
@@ -36,4 +37,29 @@ test('an unknown email reaches the same lock and restarts at one after expiry', 
 		.select({ count: loginThrottles.failedCount, until: loginThrottles.lockedUntil })
 		.from(loginThrottles);
 	expect(row).toEqual({ count: 1, until: null });
+});
+
+test('one visitor cannot flood sign-in or password codes across many emails', async () => {
+	using verify = spyOn(Bun.password, 'verify').mockResolvedValue(false);
+	const status = async (path: string, body: object) => (await request(path, body)).status;
+	for (let i = 0; i < config.IP_LOGINS_PER_MINUTE; i++)
+		expect(await status('login', { email: `visitor${i}@mail.com`, password })).toBe(401);
+	expect(await status('login', { email: 'last@mail.com', password })).toBe(429);
+	expect(verify).toHaveBeenCalledTimes(config.IP_LOGINS_PER_MINUTE);
+	for (let i = 0; i < config.IP_CODES_PER_HOUR; i++)
+		expect(await status('password', { email: `visitor${i}@mail.com` })).toBe(202);
+	expect(await status('password', { email: 'last@mail.com' })).toBe(429);
+});
+
+test('password checks hold no database connection', async () => {
+	const release = Promise.withResolvers<boolean>();
+	using verify = spyOn(Bun.password, 'verify').mockReturnValue(release.promise);
+	const count = config.DATABASE_POOL_SIZE + 5;
+	const logins = Array.from({ length: count }, (_, i) =>
+		request('login', { email: `visitor${i}@mail.com`, password })
+	);
+	while (verify.mock.calls.length < count) await Bun.sleep(5);
+	expect(await db.$count(loginThrottles)).toBe(0);
+	release.resolve(false);
+	for (const response of await Promise.all(logins)) expect(response.status).toBe(401);
 });

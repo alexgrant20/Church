@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
-import { decideApproval } from './flags';
+import { decideApproval, isSamePerson } from './flags';
 
 const branchId = 'B';
 const person = (
-	matches: { householdId: string; branchId: string }[] = [],
+	matches: { householdId: string; branchId: string; samePerson?: boolean }[] = [],
 	householdRelation = 'spouse'
 ) => ({
 	householdRelation,
-	matches
+	matches: matches.map((match) => ({ samePerson: true, ...match }))
 });
 const decide = (people: ReturnType<typeof person>[], extra: object = {}) =>
 	decideApproval({
@@ -63,4 +63,16 @@ test('an addition goes to its household, and a match elsewhere splits it', () =>
 		approvable: false,
 		reason: 'matches_split'
 	});
+});
+
+test('a match under another name or birth date cannot be approved', () => {
+	expect(decide([person([{ householdId: 'X', branchId, samePerson: false }]), person()])).toEqual({
+		approvable: false,
+		householdId: null,
+		reason: 'identity_mismatch'
+	});
+	const stored = { fullName: 'Budi Santoso', birthDate: '1980-01-01' };
+	expect(isSamePerson({ ...stored, fullName: ' budi  SANTOSO ' }, stored)).toBe(true);
+	expect(isSamePerson({ ...stored, fullName: 'Budi' }, stored)).toBe(false);
+	expect(isSamePerson({ ...stored, birthDate: '1980-01-02' }, stored)).toBe(false);
 });

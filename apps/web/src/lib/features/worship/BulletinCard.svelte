@@ -21,7 +21,8 @@
 		{:else}<EmptyState text={m.no_bulletin_announcements()} />{/if}
 		<TextLink
 			href={'/bulletin/' + branch.code}
-			class={[buttonVariants({}), 'min-h-14 w-full no-underline']}>{m.see_bulletin()}</TextLink
+			class={[buttonVariants({ variant: 'secondary' }), 'min-h-14 w-full no-underline']}
+			>{m.see_bulletin()}</TextLink
 		>
 	{/snippet}
 </HomeBlock>

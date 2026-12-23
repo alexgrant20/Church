@@ -19,6 +19,7 @@
 		blankDraft,
 		bookingBody,
 		errorStep,
+		joinsWaitlist,
 		prepareTickets,
 		stepCount,
 		takeDraft,
@@ -63,7 +64,13 @@
 	const counter = $derived(mode === 'counter');
 	const count = $derived(stepCount(event));
 	let step = $state(1);
-	let errors = $state<FieldErrors>({});
+	let found = $state<FieldErrors>({});
+	let checkedHere = $state(false);
+	// What this step's own check found goes away as soon as the field is right.
+	const errors = $derived.by(() => {
+		if (!checkedHere) return found;
+		return Object.fromEntries(Object.entries(check()).filter(([path]) => path in found));
+	});
 	let submitFailure = $state('');
 	const shown = setBookingFields(new SvelteSet());
 	const failure = $derived(
@@ -99,20 +106,22 @@
 		void tick().then(() => heading.focus());
 	}
 
+	function check() {
+		if (step === 1) return validateWho(event, draft, mode);
+		return step === 2 ? validateTickets(event, draft) : validateQuestions(event, draft);
+	}
+
 	function advance() {
-		errors =
-			step === 1
-				? validateWho(event, draft, mode)
-				: step === 2
-					? validateTickets(event, draft)
-					: validateQuestions(event, draft);
-		if (Object.keys(errors).length) return showIssues(errors);
+		found = check();
+		checkedHere = true;
+		if (Object.keys(found).length) return void focusFirstInvalid(form);
 		if (step === 1) prepareTickets(event, draft, counter);
 		move(step + 1);
 	}
 
 	function showIssues(fields: FieldErrors, code = 'error_invalid') {
-		errors = fields;
+		found = fields;
+		checkedHere = false;
 		const paths = Object.keys(fields);
 		if (!paths.length) {
 			submitFailure = fieldError(code);
@@ -184,14 +193,16 @@
 			? m.booking_next()
 			: counter
 				? m.counter_book()
-				: quote?.total
-					? m.booking_pay_total({ total: formatMoney(quote.total, event.currency) })
-					: m.event_book()}
+				: joinsWaitlist(event, draft)
+					? m.booking_join_waitlist()
+					: quote?.total
+						? m.booking_pay_total({ total: formatMoney(quote.total, event.currency) })
+						: m.event_book()}
 		back={step > 1
 			? () => {
 					submitFailure = '';
 					amountError = undefined;
-					errors = {};
+					found = {};
 					move(step - 1);
 				}
 			: undefined}

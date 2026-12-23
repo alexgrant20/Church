@@ -66,6 +66,7 @@ export function bookingAnswerValues(id: string) {
 			attendeeId: bookingAnswers.bookingPersonId,
 			questionId: bookingAnswers.questionId,
 			value: bookingAnswers.value,
+			kind: eventQuestions.kind,
 			label: eventQuestions.label
 		})
 		.from(bookingAnswers)

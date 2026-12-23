@@ -21,7 +21,7 @@
 </script>
 
 <AuthForm
-	title={m.staff_sign_in()}
+	title={m.sign_in()}
 	fields={['email', 'password']}
 	schema={loginInput}
 	action={m.continue_action()}

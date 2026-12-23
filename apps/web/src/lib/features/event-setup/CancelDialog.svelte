@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatMoney } from '@grii/shared';
 	import { call } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { bookingAction, type StaffBookingDetail } from './staff-bookings';
@@ -22,7 +23,10 @@
 <BookingReasonDialog
 	bind:open
 	title={m.staff_booking_cancel_title({ code: booking.ticketCode })}
-	description={booking.paid > 0 ? m.booking_refund_due() : undefined}
+	description={booking.paid > 0
+		? m.staff_booking_cancel_paid({ amount: formatMoney(booking.paid, booking.currency) })
+		: undefined}
+	destructive
 	dismiss={m.staff_booking_cancel_keep()}
 	label={m.booking_cancel()}
 	run={cancel}

@@ -22,6 +22,7 @@
 	title={m.booking_cancel_title({ event: booking.eventTitle })}
 	description={names}
 	label={m.booking_cancel()}
+	dismiss={m.staff_booking_cancel_keep()}
 	density="member"
 	{run}
 />

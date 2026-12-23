@@ -212,3 +212,36 @@ Code and English copy use the English word.
 | Penerima Tamu           | usher                 |
 | Absensi, Presensi       | attendance            |
 | Tamu                    | walk-in               |
+
+## Words on screen
+
+Approved by the user on 2026-12-23. The Chinese words are drafts until a
+church reviewer has checked them.
+
+| English           | Indonesian        | 简体     | 繁體     |
+| ----------------- | ----------------- | -------- | -------- |
+| Branch            | Cabang            | 分堂     | 分堂     |
+| Member            | Jemaat            | 会友     | 會友     |
+| Member ID         | Nomor Jemaat      | 会友编号 | 會友編號 |
+| Household         | Keluarga          | 家庭     | 家庭     |
+| Head of household | Kepala keluarga   | 户主     | 戶主     |
+| Registration      | Pendaftaran       | 登记     | 登記     |
+| Pastor            | Pendeta           | 牧师     | 牧師     |
+| Speaker           | Pengkhotbah       | 讲员     | 講員     |
+| Usher             | Penerima Tamu     | 招待员   | 招待員   |
+| Service           | Ibadah            | 崇拜     | 崇拜     |
+| Joint Service     | Ibadah Gabungan   | 联合崇拜 | 聯合崇拜 |
+| Bulletin          | Warta             | 周报     | 週報     |
+| Announcement      | Pengumuman        | 报告     | 報告     |
+| Sermon Summary    | Ringkasan Khotbah | 讲道摘要 | 講道摘要 |
+| Check in          | Check-in          | 签到     | 簽到     |
+| Pre-check-in      | Konfirmasi hadir  | 预先登记 | 預先登記 |
+| Attendance        | Kehadiran         | 出席     | 出席     |
+| Walk-in           | Tamu              | 访客     | 訪客     |
+| Event             | Acara             | 活动     | 活動     |
+| Event Session     | Sesi              | 场次     | 場次     |
+| Booking           | Pendaftaran Acara | 报名     | 報名     |
+| Ticket            | Tiket             | 票       | 票       |
+| Waitlist          | Daftar Tunggu     | 候补名单 | 候補名單 |
+| Amount due        | Sisa tagihan      | 待付金额 | 待付金額 |
+| Refund            | Pengembalian dana | 退款     | 退款     |

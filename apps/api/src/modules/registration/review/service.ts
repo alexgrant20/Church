@@ -2,7 +2,7 @@ import { personParams, registrationListQuery, type StoredRegistrationPerson } fr
 import type { Tx } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
 import type { Actor } from '../../scope/actor';
-import { decideApproval, type PersonFlag } from './flags';
+import { decideApproval, isSamePerson, type PersonFlag } from './flags';
 import {
 	findByIdentity,
 	findHouseholdsWithHead,
@@ -43,6 +43,7 @@ function personFlags(
 	if (match && match.homeBranchId === branchId) {
 		const { id: personId, fullName, memberId, householdId } = match.person;
 		flags.push({ type: 'identity_match', personId, fullName, memberId, householdId });
+		if (!isSamePerson(submitted, match.person)) flags.push({ type: 'identity_mismatch' });
 	} else if (match) flags.push({ type: 'other_branch', branchName: match.branchName });
 	if (emailTaken) flags.push({ type: 'email_in_use' });
 	if (headConflict) flags.push({ type: 'head_conflict' });
@@ -86,7 +87,13 @@ export async function evaluateRegistration(registration: Registration, tx?: Tx) 
 		people: people.map(({ submitted, match }) => ({
 			householdRelation: submitted.householdRelation,
 			matches: match
-				? [{ householdId: match.person.householdId, branchId: match.homeBranchId }]
+				? [
+						{
+							householdId: match.person.householdId,
+							branchId: match.homeBranchId,
+							samePerson: isSamePerson(submitted, match.person)
+						}
+					]
 				: []
 		})),
 		householdsWithHead

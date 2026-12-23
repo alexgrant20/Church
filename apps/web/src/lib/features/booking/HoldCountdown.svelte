@@ -33,10 +33,12 @@
 		return () => clearInterval(timer);
 	});
 
-	const digits = new Intl.NumberFormat(getLocale(), {
-		minimumIntegerDigits: 2,
-		useGrouping: false
-	});
+	const digits = $derived(
+		new Intl.NumberFormat(getLocale(), {
+			minimumIntegerDigits: 2,
+			useGrouping: false
+		})
+	);
 	const time = $derived(
 		digits.format(Math.floor(remaining / 60)) + ':' + digits.format(remaining % 60)
 	);

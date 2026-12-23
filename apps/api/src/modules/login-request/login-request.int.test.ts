@@ -64,7 +64,7 @@ test('approving sets the email so the person can ask for a password', async () =
 	await approveLoginRequest(actor, items[0].id);
 	const [saved] = await db.select().from(people).where(eq(people.id, person.id));
 	expect(saved.email).toBe('ask@mail.id');
-	expect((await requestPassword('ask@mail.id')).challengeToken).toBeString();
+	expect((await requestPassword('ask@mail.id', nextIp())).challengeToken).toBeString();
 	expect((await db.select().from(emailOutbox)).map((m) => m.toEmail)).toEqual(['ask@mail.id']);
 	await expect(approveLoginRequest(actor, items[0].id)).rejects.toBeInstanceOf(ConflictError);
 });

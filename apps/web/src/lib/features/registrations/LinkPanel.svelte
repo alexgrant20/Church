@@ -57,7 +57,7 @@
 				<div class="rounded-lg bg-white p-2">
 					<QrCode text={url} label={m.qr_code_for({ branch: branchName })} />
 				</div>
-				<div class="grid min-w-0 flex-1 content-start gap-2">
+				<div class="grid min-w-0 flex-[1_1_18rem] content-start gap-2">
 					<p class="print-only text-lg font-semibold">{branchName}</p>
 					<p data-testid="registration-url" class="font-mono wrap-anywhere">{url}</p>
 					<small class="no-print">{m.registration_link_hint()}</small>

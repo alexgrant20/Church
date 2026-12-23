@@ -39,7 +39,7 @@ Built for one Reformed Evangelical church and its own branch structure, roles, a
 - Data is scoped by branch through `role_assignments`. Staff must never see data from another branch, with one exception decided on 2026-12-10: for check-in and attendance, staff and ushers at any branch see a member's name, Member ID, Home Branch, household and age, so visiting members can be checked in. Phone, email, address, NIK, history, photos and edits stay with the person's own branch.
 - Expected scale is 20,000+ registered users, not concurrent.
 - Code identifiers are English only. Indonesian domain terms map to English names through the table in the foundation spec.
-- **UI languages:** Indonesian, English, and Chinese (Simplified and Traditional). Users can switch. Layouts must handle the different text lengths and CJK glyphs. Current UI copy is English only; i18n has not been built yet.
+- **UI languages:** Indonesian, English, and Chinese (Simplified and Traditional). Users can switch. Layouts must handle the different text lengths and CJK glyphs. Every screen is in Indonesian and English; Chinese follows for member and guest screens.
 
 ## Phases
 
@@ -76,6 +76,12 @@ Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs
 - Members check in their household from Home, at their own branch or any branch they visit. The `usher` staff role runs a fast door screen and counts walk-ins. Branch admins can switch on pre-check-in for a service to estimate numbers.
 - Branch admins create events with sessions, ticket types, add-ons, questions, quotas and a waitlist. Members and guests book online and pay through Midtrans; ushers book and take cash or QRIS at the church counter.
 - Church-wide settings with per-branch overrides, a currency per branch, and NIK and passport numbers encrypted at rest.
+
+**Phase 4: Indonesian and Chinese screens and emails.** Spec: `docs/specs/2026-12-23-phase-4-design.md`.
+
+- Everyone chooses their language on any screen. It is kept on the device, and on the account once signed in.
+- Member, guest and sign-in screens and all emails are in Indonesian, English, and Simplified and Traditional Chinese. Staff screens are in Indonesian and English.
+- The Chinese texts need a church reviewer before launch.
 
 **Not in phase 0:** self-registration and approval, Member IDs, member login and activation, the family tree and its view, export, life changes, the member directory, branch transfer, the `pastor` and `group_admin` roles, a global audit screen, WhatsApp, NIK, photos, the location tables, and UI languages other than English.
 

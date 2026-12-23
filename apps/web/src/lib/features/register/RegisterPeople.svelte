@@ -12,7 +12,7 @@
 		formError = $bindable(''),
 		oncontinue
 	}: { blocks: RegisterBlock[]; formError?: string; oncontinue: () => void } = $props();
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 	let form: HTMLFormElement;
 
 	async function submit(event: SubmitEvent) {

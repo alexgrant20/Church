@@ -34,7 +34,7 @@ export function loadCities(provinceCode: string) {
 	return list;
 }
 
-export function countryItems(locale = 'en'): SelectItem[] {
+export function countryItems(locale: string): SelectItem[] {
 	const names = new Intl.DisplayNames([locale], { type: 'region' });
 	const items = countryCodes.map((code) => ({ value: code, label: names.of(code) ?? code }));
 	items.sort((a, b) =>

@@ -26,7 +26,7 @@ export const emailCodePurpose = pgEnum('email_code_purpose', [
 	'login_request',
 	'email_change'
 ]);
-export const ipAction = pgEnum('ip_action', ['code', 'submit', 'booking']);
+export const ipAction = pgEnum('ip_action', ['code', 'submit', 'booking', 'login']);
 
 export const registrationLinks = pgTable(
 	'registration_links',

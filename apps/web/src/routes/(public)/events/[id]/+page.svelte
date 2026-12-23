@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { ApiError } from '$lib/api/api';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import MemberShell from '$lib/components/MemberShell.svelte';
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
@@ -23,8 +24,12 @@
 				<SkeletonRows rows={3} columns={['minmax(0, 1fr)']} />
 			{:then event}
 				{#if event}<EventPage {event} signedIn={!!actor} />{/if}
-			{:catch}
-				<BlockError text={m.load_event_error()} onretry={() => revision++} />
+			{:catch error}
+				{#if error instanceof ApiError && (error.status === 404 || error.status === 400)}
+					<BlockError text={m.event_not_found()} />
+				{:else}
+					<BlockError text={m.load_event_error()} onretry={() => revision++} />
+				{/if}
 			{/await}
 		</MemberShell>
 	{/snippet}

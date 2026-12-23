@@ -15,6 +15,7 @@
 	class="grii-toaster"
 	style="--normal-bg:var(--surface); --normal-text:var(--text); --normal-border:var(--control); --normal-bg-hover:var(--raised); --normal-border-hover:var(--muted); --border-radius:0.625rem;"
 	position={phone.current ? 'bottom-center' : 'bottom-right'}
+	mobileOffset={{ bottom: '5.5rem' }}
 	closeButton
 	containerAriaLabel={m.notifications()}
 	closeButtonAriaLabel={m.dismiss_notification()}

@@ -35,6 +35,18 @@
 		});
 	}
 
+	const events: Record<string, (inputs: { actor: string }) => string> = {
+		'person.created': m.history_created,
+		'person.photo_set': m.history_photo_set,
+		'person.photo_removed': m.history_photo_removed
+	};
+
+	function lines(actor: string, action: string, diff: unknown) {
+		if (Object.hasOwn(events, action)) return [events[action]({ actor })];
+		const changed = changeLines(actor, diff);
+		return changed.length ? changed : [m.history_other({ actor })];
+	}
+
 	async function load(cursor: string | null) {
 		const { items, nextCursor } = await call(
 			api.people({ id }).history.get({
@@ -48,10 +60,7 @@
 				return {
 					id: entry.id,
 					date: new Date(entry.createdAt),
-					lines:
-						entry.action === 'person.created'
-							? [m.history_created({ actor })]
-							: changeLines(actor, entry.diff)
+					lines: lines(actor, entry.action, entry.diff)
 				};
 			})
 		};

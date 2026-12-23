@@ -96,7 +96,8 @@ test('the detail flags matches, other branches, taken emails and missing numbers
 			personId: storedHead.id,
 			fullName: 'Stored Head',
 			memberId: expect.stringMatching(/^GRII-/)
-		})
+		}),
+		{ type: 'identity_mismatch' }
 	]);
 	expect(mine.stored).toMatchObject({
 		phone: '+62811',

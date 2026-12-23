@@ -1,5 +1,5 @@
 import { api, call } from '$lib/api/api';
-import { getLocale } from '$lib/paraglide/runtime.js';
+import { dateLocale } from '$lib/utils/locale';
 
 export function loadAnnouncements(id: string, cursor: string | null) {
 	return call(
@@ -10,7 +10,7 @@ export function loadAnnouncements(id: string, cursor: string | null) {
 export type Announcement = Awaited<ReturnType<typeof loadAnnouncements>>['items'][number];
 
 export function announcementDates(from: string, until?: string) {
-	const formatter = new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), {
+	const formatter = new Intl.DateTimeFormat(dateLocale(), {
 		dateStyle: 'medium',
 		timeZone: 'UTC'
 	});

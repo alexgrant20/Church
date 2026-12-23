@@ -7,7 +7,7 @@
 	import DateField from '$lib/components/DateField.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import TextField from '$lib/components/TextField.svelte';
-	import { serviceDay, serviceHours } from '$lib/components/service-format';
+	import { sessionTime } from '$lib/components/service-format';
 	import { Button } from '$lib/components/ui/button';
 	import { getMyHousehold, type HouseholdPerson } from '$lib/features/member/member';
 	import { m } from '$lib/paraglide/messages.js';
@@ -40,10 +40,7 @@
 			value: id,
 			label: m.booking_session_option({
 				name,
-				date: m.event_date_time({
-					day: serviceDay(startsAt, event.timezone),
-					time: serviceHours(startsAt, endsAt, event.timezone)
-				})
+				date: sessionTime(startsAt, endsAt, event.timezone)
 			})
 		}))
 	);
@@ -177,9 +174,11 @@
 	{#if atLimit}<p class="text-muted">
 			{m.booking_people_limit({ count: event.maxPeoplePerBooking })}
 		</p>{/if}
-	{#if errors.people}
-		<div class="contents" {@attach track('people')}>
-			<BlockError text={fieldError(errors.people)} />
-		</div>
-	{/if}
+	<div class="contents" {@attach track('people')}>
+		{#if errors.people}<BlockError
+				text={errors.people === 'error_required'
+					? m.booking_add_person_first()
+					: fieldError(errors.people)}
+			/>{/if}
+	</div>
 </div>

@@ -13,7 +13,7 @@
 	let walkIns = $derived(service.walkIns);
 	let failed = $state(false);
 	let sequence = 0;
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 	async function refresh() {
 		const started = ++sequence;
 		try {

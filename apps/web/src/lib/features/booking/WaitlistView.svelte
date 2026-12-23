@@ -23,7 +23,7 @@
 	let waiting = $state<WaitlistView>();
 	let failure = $state(false);
 	let busy = false;
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 
 	async function load() {
 		if (busy) return;

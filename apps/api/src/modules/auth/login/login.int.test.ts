@@ -81,6 +81,7 @@ test('verify sets an opaque session cookie, records the login, and logout revoke
 		fullName: 'Budi',
 		homeBranchCode: 'JKT',
 		homeBranchName: 'Central',
+		locale: null,
 		roles: [
 			{ role: 'branch_admin', branchId, branchName: 'Central', branchTimezone: 'Asia/Jakarta' }
 		]

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { DateField } from 'bits-ui';
-	import { parseDate } from '@internationalized/date';
+	import { parseDate, parseDateTime } from '@internationalized/date';
 	import { fieldError } from '$lib/utils/field-error';
+	import { dateLocale, segmentText } from '$lib/utils/locale';
 	import { m } from '$lib/paraglide/messages.js';
 
 	const id = $props.id();
@@ -10,6 +11,7 @@
 		label,
 		error,
 		max,
+		time = false,
 		disabled = false,
 		class: className
 	}: {
@@ -17,17 +19,19 @@
 		label: string;
 		error?: string;
 		max?: string;
+		/** Also ask for the time; the value is then a local date and time. */
+		time?: boolean;
 		disabled?: boolean;
 		class?: string;
 	} = $props();
-	const date = $derived(value ? parseDate(value) : undefined);
+	const date = $derived(value ? (time ? parseDateTime(value) : parseDate(value)) : undefined);
 	const limit = $derived(max ? parseDate(max) : undefined);
 	const message = $derived(
 		error
 			? fieldError(error)
 			: date && limit && date.compare(limit) > 0
 				? m.date_limit({
-						max: limit.toDate('UTC').toLocaleDateString('en-GB', { timeZone: 'UTC' })
+						max: limit.toDate('UTC').toLocaleDateString(dateLocale(), { timeZone: 'UTC' })
 					})
 				: ''
 	);
@@ -35,7 +39,9 @@
 
 <div class="grid gap-1.5">
 	<DateField.Root
-		locale="en-GB"
+		locale={dateLocale()}
+		granularity={time ? 'minute' : 'day'}
+		hourCycle={24}
 		{disabled}
 		value={date}
 		maxValue={limit}
@@ -55,7 +61,7 @@
 						<DateField.Segment
 							part={segment.part}
 							class="data-placeholder:text-muted rounded-sm px-0.5"
-							>{segment.value}</DateField.Segment
+							>{segmentText(segment.part, segment.value)}</DateField.Segment
 						>
 					{/each}
 				</div>

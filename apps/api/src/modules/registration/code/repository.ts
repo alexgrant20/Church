@@ -8,7 +8,7 @@ type NewCode = typeof emailCodes.$inferInsert;
 export async function countIpHits(
 	conn: Tx | typeof db,
 	hits: { ipHash: string; count: number }[],
-	action: 'code' | 'submit' | 'booking',
+	action: typeof ipThrottles.$inferSelect.action,
 	windowSeconds = 3600
 ) {
 	// Each action keeps its own window length.
@@ -33,7 +33,7 @@ export async function countIpHits(
 export async function countIpHit(
 	tx: Tx,
 	ipHash: string,
-	action: 'code' | 'submit' | 'booking',
+	action: typeof ipThrottles.$inferSelect.action,
 	windowSeconds = 3600
 ) {
 	const [row] = await countIpHits(tx, [{ ipHash, count: 1 }], action, windowSeconds);

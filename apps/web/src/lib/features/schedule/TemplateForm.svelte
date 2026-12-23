@@ -4,6 +4,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
 	import TextField from '$lib/components/TextField.svelte';
+	import TimeField from '$lib/components/TimeField.svelte';
 	import ChoiceField from '$lib/components/ChoiceField.svelte';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -91,12 +92,7 @@
 			options={weekdays}
 			error={errors.weekday}
 		/>
-		<TextField
-			label={m.service_start()}
-			type="time"
-			bind:value={startTime}
-			error={errors.startTime}
-		/>
+		<TimeField label={m.service_start()} bind:value={startTime} error={errors.startTime} />
 		<TextField label={m.template_duration()} bind:value={minutes} error={errors.durationMinutes} />
 		<ChoiceField
 			label={m.service_language()}

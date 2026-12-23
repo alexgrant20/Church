@@ -6,6 +6,7 @@
 	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
 	import BlockError from '$lib/components/BlockError.svelte';
+	import DateField from '$lib/components/DateField.svelte';
 	import TextField from '$lib/components/TextField.svelte';
 	import Checkbox from '$lib/components/Checkbox.svelte';
 	import Field from '$lib/components/Field.svelte';
@@ -95,18 +96,20 @@
 							<textarea
 								{...props}
 								bind:value={values[field.key]}
-								class="border-control bg-surface rounded-md border p-2"
+								class="ui-control w-full resize-y"
 								rows="3"></textarea>
 						{/snippet}
 					</Field>
 				{/if}
-			{:else}
-				<TextField
+			{:else if field.type === 'date'}
+				<DateField
+					time
 					label={field.label}
-					type={field.type === 'date' ? 'datetime-local' : 'text'}
 					bind:value={values[field.key]}
 					error={errors[field.key]}
 				/>
+			{:else}
+				<TextField label={field.label} bind:value={values[field.key]} error={errors[field.key]} />
 			{/if}
 		{/each}
 	</fieldset>

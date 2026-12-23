@@ -53,27 +53,28 @@ function bookingRow(row: Row, stats: Stats): Omit<StaffBookingRow, 'adjustedTota
 }
 
 export function bookingView(row: Row, stats: Stats, now = new Date()): BookingView {
-	const { eventId, eventTitle, sessionId, sessionName, sessionStartsAt, timezone, holdUntil } = row;
+	const { eventId, eventTitle, sessionId, sessionName, location, timezone, holdUntil } = row;
 	return {
 		...bookingRow(row, stats),
 		eventId,
 		eventTitle,
 		sessionId,
 		sessionName,
-		sessionStartsAt: sessionStartsAt.toISOString(),
+		sessionStartsAt: row.sessionStartsAt.toISOString(),
+		location,
 		timezone,
 		holdUntil: holdUntil?.toISOString() ?? null,
 		serverNow: now.toISOString()
 	};
 }
 
-async function page(rows: Row[], limit: number) {
+async function page(rows: Row[], limit: number, sortedBy: 'createdAt' | 'sessionStartsAt') {
 	const items = rows.slice(0, limit);
 	const last = items.at(-1);
 	return {
 		items,
 		stats: await bookingStats(items.map(({ id }) => id)),
-		nextCursor: last && rows.length > limit ? last.createdAt.toISOString() + '/' + last.id : null
+		nextCursor: last && rows.length > limit ? last[sortedBy].toISOString() + '/' + last.id : null
 	};
 }
 
@@ -90,7 +91,8 @@ export async function listMyBookings(actor: Actor, query: unknown) {
 		.parse(query);
 	const result = await page(
 		await memberBookingRows(actor.personId, limit + 1, cursor, when),
-		limit
+		limit,
+		'sessionStartsAt'
 	);
 	return {
 		items: result.items.map((row) => bookingView(row, result.stats)),
@@ -116,7 +118,7 @@ export async function listEventBookings(actor: Actor, eventId: string, query: un
 		),
 		bookingCounts(eventId, scope)
 	]);
-	const result = await page(rows, limit);
+	const result = await page(rows, limit, 'createdAt');
 	const counts = {
 		all: 0,
 		pending: 0,
