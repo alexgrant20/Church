@@ -25,7 +25,7 @@
 			{:then event}
 				{#if event}<EventPage {event} signedIn={!!actor} />{/if}
 			{:catch error}
-				{#if error instanceof ApiError && (error.status === 404 || error.status === 422)}
+				{#if error instanceof ApiError && (error.status === 404 || error.status === 400)}
 					<BlockError text={m.event_not_found()} />
 				{:else}
 					<BlockError text={m.load_event_error()} onretry={() => revision++} />

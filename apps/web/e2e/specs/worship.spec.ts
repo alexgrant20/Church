@@ -96,6 +96,18 @@ test('a sermon link can be copied and the print layout contains the summary alon
 	await expect(page.locator('[data-print-content]')).toHaveCSS('column-count', '2');
 });
 
+test('a damaged link says the page is missing and offers no retry', async ({ page }) => {
+	for (const [path, text] of [
+		['/worship/abc', 'The page could not be found.'],
+		['/events/abc', 'This event was not found.'],
+		['/events/abc/book', 'This event was not found.']
+	]) {
+		await page.goto(path);
+		await expect(page.getByText(text)).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+	}
+});
+
 test('a draft service shows the not found state', async ({ page }) => {
 	await page.goto('/worship/' + draft);
 	await expect(page.getByText('The page could not be found.')).toBeVisible();

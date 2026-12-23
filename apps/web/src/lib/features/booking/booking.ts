@@ -63,6 +63,7 @@ export function joinsWaitlist(event: EventDetail, draft: Draft) {
 	) => parts.some(({ id, placesLeft }) => placesLeft !== null && (wanted[id] ?? 0) > placesLeft);
 	return (
 		event.full ||
+		short([event], { [event.id]: needs.people }) ||
 		short(event.sessions, { [needs.sessionId]: needs.people }) ||
 		short(event.ticketTypes, needs.ticketTypes) ||
 		short(event.addOns, needs.addOns)

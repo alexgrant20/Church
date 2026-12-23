@@ -94,6 +94,7 @@ test('a booking joins the waitlist when any part has fewer places than it needs'
 	const roomy = {
 		...event,
 		full: false,
+		placesLeft: null,
 		sessions: event.sessions.map((session) => ({ ...session, placesLeft: 1 })),
 		ticketTypes: event.ticketTypes.map((ticket) => ({ ...ticket, placesLeft: null })),
 		addOns: event.addOns.map((addOn) => ({ ...addOn, price: 0, placesLeft: 2 }))
@@ -103,6 +104,13 @@ test('a booking joins the waitlist when any part has fewer places than it needs'
 	expect(joinsWaitlist(roomy, draft)).toBe(false);
 	expect(joinsWaitlist({ ...roomy, full: true }, draft)).toBe(true);
 	expect(joinsWaitlist(roomy, { ...draft, people: [person, person] })).toBe(true);
+	const lastPlace = {
+		...roomy,
+		placesLeft: 1,
+		sessions: roomy.sessions.map((session) => ({ ...session, placesLeft: null }))
+	};
+	expect(joinsWaitlist(lastPlace, draft)).toBe(false);
+	expect(joinsWaitlist(lastPlace, { ...draft, people: [person, person] })).toBe(true);
 	const noLunch = { ...roomy, addOns: roomy.addOns.map((addOn) => ({ ...addOn, placesLeft: 0 })) };
 	expect(joinsWaitlist(noLunch, draft)).toBe(true);
 });

@@ -78,6 +78,7 @@ export function publicEventDetail(
 	return {
 		...summarizeEvent(event, schedule, now),
 		description,
+		placesLeft: placesLeft(event.quota, event.heldCount),
 		maxPeoplePerBooking,
 		oneBookingPerPerson,
 		namesRequired,

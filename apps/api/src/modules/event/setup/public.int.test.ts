@@ -108,6 +108,8 @@ test('current prices, availability and booking hours follow the read clock', asy
 	]);
 	expect((await getPublicEvent(id, before)).ticketTypes).toMatchObject([{ price: 70 }]);
 	expect((await getPublicEvent(id, cutoff)).ticketTypes).toMatchObject([{ price: 120 }]);
+	await db.$client`update events set held_count = 3 where id = ${id}`;
+	expect(await getPublicEvent(id, before)).toMatchObject({ full: false, placesLeft: 2 });
 	await db.$client`update event_sessions set held_count = 5 where event_id = ${id}`;
 	expect(await getPublicEvent(id, new Date(at(2)))).toMatchObject({
 		bookingOpen: false,

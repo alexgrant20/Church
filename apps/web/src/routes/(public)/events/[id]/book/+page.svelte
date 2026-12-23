@@ -21,7 +21,7 @@
 			{:then event}
 				{#key event.id}<BookEvent {event} mode={actor ? 'member' : 'guest'} />{/key}
 			{:catch error}
-				{#if error instanceof ApiError && (error.status === 404 || error.status === 422)}
+				{#if error instanceof ApiError && (error.status === 404 || error.status === 400)}
 					<BlockError text={m.event_not_found()} />
 				{:else}
 					<BlockError

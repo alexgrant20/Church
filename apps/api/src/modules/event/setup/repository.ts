@@ -1,5 +1,5 @@
 import { bookings } from '../../../db/schema';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, min, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import { branches, eventBranches, events, eventSessions, ticketTypes } from '../../../db/schema';
 
@@ -24,11 +24,7 @@ export function listEventRows(
 	limit: number,
 	cursor?: [string, string]
 ) {
-	const firstStartsAt =
-		sql<Date | null>`(select min(${eventSessions.startsAt}) from ${eventSessions}
-		where ${eventSessions.eventId} = ${events.id} and ${eventSessions.deletedAt} is null)`.mapWith(
-			eventSessions.startsAt
-		);
+	const firstStartsAt = min(eventSessions.startsAt);
 	// An event without a session yet has no date: it stands where its booking closes.
 	const listDate = sql`coalesce(${firstStartsAt}, ${events.bookingClosesAt})`;
 	return db
@@ -47,13 +43,14 @@ export function listEventRows(
 		})
 		.from(events)
 		.innerJoin(branches, and(eq(branches.id, events.branchId), isNull(branches.deletedAt)))
-		.where(
-			and(
-				eq(events.branchId, branchId),
-				branchScope(scope),
-				isNull(events.deletedAt),
-				cursor && sql`(${listDate}, ${events.id}) > (${cursor[0]}::timestamptz, ${cursor[1]}::uuid)`
-			)
+		.leftJoin(
+			eventSessions,
+			and(eq(eventSessions.eventId, events.id), isNull(eventSessions.deletedAt))
+		)
+		.where(and(eq(events.branchId, branchId), branchScope(scope), isNull(events.deletedAt)))
+		.groupBy(events.id, branches.timezone)
+		.having(
+			cursor && sql`(${listDate}, ${events.id}) > (${cursor[0]}::timestamptz, ${cursor[1]}::uuid)`
 		)
 		.orderBy(asc(listDate), asc(events.id))
 		.limit(limit + 1);
