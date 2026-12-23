@@ -190,6 +190,13 @@
       "when": 1798020345298,
       "tag": "0026_red_mariko_yashida",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798034015163,
+      "tag": "0027_login_ip_limit",
+      "breakpoints": true
     }
   ]
 }

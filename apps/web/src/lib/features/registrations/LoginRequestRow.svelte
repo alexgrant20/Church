@@ -19,7 +19,7 @@
 
 	function failure(cause: unknown) {
 		return cause instanceof ApiError && cause.code !== 'error_invalid'
-			? fieldError(cause.code)
+			? fieldError(cause.fields?.email ?? cause.code)
 			: m.decide_error();
 	}
 

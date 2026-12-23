@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
-import type { Tx } from '../../../db/client';
+import { db, type Tx } from '../../../db/client';
 import { branches, households, people, roleAssignments } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
 import { assertBranchInScope } from '../../scope/scope';
@@ -47,13 +47,12 @@ export async function removalTargets(tx: Tx, actor: Actor, householdId: string, 
 		.for('update');
 }
 
-export async function hasLiveRole(tx: Tx, actor: Actor, personIds: string[]) {
-	// A role in another branch still protects an in-scope person from removal.
-	const [row] = await tx
+// Unscoped on purpose: a role in any branch protects the person, and the reply is only yes or no.
+export async function hasLiveRole(personIds: string[], tx?: Tx) {
+	const [row] = await (tx ?? db)
 		.select({ id: roleAssignments.id })
 		.from(roleAssignments)
-		.innerJoin(people, eq(people.id, roleAssignments.personId))
-		.where(and(inArray(people.id, personIds), livePeople(actor), isNull(roleAssignments.deletedAt)))
+		.where(and(inArray(roleAssignments.personId, personIds), isNull(roleAssignments.deletedAt)))
 		.limit(1);
 	return !!row;
 }

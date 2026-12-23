@@ -11,7 +11,7 @@ import { ensureAccount, inviteToSetPassword, isEmailFree } from '../account/serv
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { enqueueMail } from '../outbox/service';
-import { givePersonEmail } from '../person/service';
+import { assertMayChangeLogin, givePersonEmail } from '../person/service';
 import { consumeVerifiedEmail, hitIpLimit, requestEmailCode } from '../registration/code/service';
 import type { Actor } from '../scope/actor';
 import {
@@ -81,6 +81,7 @@ export async function approveLoginRequest(actor: Actor, id: string) {
 			const request = await lockPending(tx, actor, id);
 			if (request.personDeletedAt) throw new ConflictError();
 			if (request.personEmail || !(await isEmailFree(request.email))) throw unavailable();
+			await assertMayChangeLogin(actor, request.personId, 'email', tx);
 			const person = { id: request.personId, homeBranchId: request.homeBranchId, email: null };
 			await givePersonEmail(tx, actor.personId, person, request.email);
 			await ensureAccount(tx, actor.personId, { ...person, email: request.email });

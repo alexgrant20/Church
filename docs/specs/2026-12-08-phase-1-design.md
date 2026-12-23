@@ -117,7 +117,10 @@ finished (user, 2026-12-08), so there is no live data to migrate.
     submitted values beside stored ones and staff correct by hand. Unmatched
     people are added to that household. Matched people's accounts and
     emails stay as they are too. A new person submitted as head when
-    the household already has one blocks approval with a flag.
+    the household already has one blocks approval with a flag. A match
+    whose name or birth date differs from the register also blocks it (user,
+    2026-12-23), because knowing a number must not open a household: staff
+    correct the register first, or decline.
   - **Decline** with a reason, for every other case (matches in two
     households, or in another branch).
 - **A match in another branch** shows the admin the name of that branch
@@ -133,7 +136,7 @@ finished (user, 2026-12-08), so there is no live data to migrate.
 - **Submissions are limited per IP address:** at most 30 per hour, and code
   requests at most 60 per hour (env `IP_SUBMITS_PER_HOUR`,
   `IP_CODES_PER_HOUR`), set high because church Wi-Fi and mobile carriers put
-  many people behind one address. Code sends also follow the phase 0 rule, 3
+  many people behind one address. An IPv6 visitor is counted by its /64. Code sends also follow the phase 0 rule, 3
   per 15 minutes per email.
 - **The Registration Link token is stored as plain text** (32 random bytes,
   base64url). It is printed on posters, so it is not a secret, and the admin

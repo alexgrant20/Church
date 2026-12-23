@@ -6,8 +6,13 @@
 	}
 
 	handle /api/* {
-		request_body /api/people/*/photo {
+		@images path /api/people/*/photo /api/events/*/cover
+		@other not path /api/people/*/photo /api/events/*/cover
+		request_body @images {
 			max_size 6MB
+		}
+		request_body @other {
+			max_size 1MB
 		}
 		reverse_proxy 127.0.0.1:3000
 	}

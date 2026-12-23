@@ -20,6 +20,7 @@
 	const reasons = {
 		matches_split: m.reason_matches_split,
 		other_branch: m.reason_other_branch,
+		identity_mismatch: m.reason_identity_mismatch,
 		head_conflict: m.reason_head_conflict
 	};
 	const head = $derived(
@@ -71,8 +72,11 @@
 >
 	{#if !registration.approvable && registration.reason}
 		<p class="text-muted mr-auto min-w-0 wrap-anywhere">{reasons[registration.reason]()}</p>
-	{:else if registration.householdId && head}
-		<p class="text-muted mr-auto min-w-0 wrap-anywhere">{m.adds_to_household_of({ name: head })}</p>
+	{:else if registration.householdId}
+		<p class="text-muted mr-auto min-w-0 wrap-anywhere">
+			{#if head}{m.adds_to_household_of({ name: head })}{/if}
+			{#if registration.kind === 'household'}{m.adds_to_household_warning()}{/if}
+		</p>
 	{/if}
 	<Button variant="secondary" disabled={busy} onclick={() => (declining = true)}
 		>{m.decline()}</Button

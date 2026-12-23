@@ -2,6 +2,7 @@ import { passwordRequestInput, passwordSetInput } from '@grii/shared';
 import { TooManyRequestsError } from '../../../errors';
 import { recordAudit } from '../../audit/record';
 import { sendMail } from '../../mail/send';
+import { hitIpLimit } from '../../registration/code/service';
 import { issueCode, withVerifiedCode } from '../otp/otp';
 import { hashPassword } from '../password-hash';
 import { inTransaction } from '../../../db/client';
@@ -9,10 +10,12 @@ import { findAccount, updatePassword } from '../repository';
 import { endAllSessions } from '../session/session';
 
 export async function requestPassword(
-	rawEmail: string
+	rawEmail: string,
+	ip: string
 ): Promise<{ challengeToken: string | null }> {
 	const { email } = passwordRequestInput.parse({ email: rawEmail });
 	const challenge = await inTransaction(async (tx) => {
+		await hitIpLimit(tx, ip, 'code');
 		const account = await findAccount(tx, { email });
 		if (!account) return null;
 		try {

@@ -28,7 +28,7 @@ async function remove(actor: Actor, id: string, entityType: 'person' | 'househol
 		const members = await removalTargets(tx, actor, household.id, personId);
 		if (!members.length) throw new NotFoundError();
 		const ids = members.map((member) => member.id);
-		if (await hasLiveRole(tx, actor, ids))
+		if (await hasLiveRole(ids, tx))
 			throw new ValidationError({ person: 'error_remove_staff_first' });
 
 		const deletedAt = new Date();

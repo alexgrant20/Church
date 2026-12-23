@@ -150,7 +150,7 @@ test('the same family is compared and only the baby is added', async ({ page, co
 	expect(created.ok()).toBe(true);
 	const baby = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
 	await register(jktId, [
-		familyMember('Known Parent Renamed', {
+		familyMember('known  parent', {
 			householdRelation: 'head',
 			isRegistrant: true,
 			identityNumber: number,
@@ -164,7 +164,7 @@ test('the same family is compared and only the baby is added', async ({ page, co
 		})
 	]);
 	await page.goto('/registrations');
-	await page.getByRole('link', { name: 'Known Parent Renamed' }).click();
+	await page.getByRole('link', { name: 'known  parent' }).click();
 	await expect(page.getByText(/Matches Known Parent GRII-/)).toBeVisible();
 	const compare = page.getByRole('table', { name: /Known Parent/ });
 	await expect(compare.getByRole('row').filter({ hasText: 'Identity number' })).toContainText(
@@ -172,7 +172,7 @@ test('the same family is compared and only the baby is added', async ({ page, co
 	);
 	expect(await page.content()).not.toContain(number);
 	await expect(compare.getByRole('row').filter({ hasText: 'Full name' })).toContainText(
-		'Known Parent Renamed'
+		'known  parent'
 	);
 	await page.getByRole('button', { name: 'Add to this family' }).click();
 	await expect(page.getByText('Registration approved')).toBeVisible();
@@ -180,7 +180,34 @@ test('the same family is compared and only the baby is added', async ({ page, co
 		(await (await staff.get(`/api/people?q=${encodeURIComponent(q)}&branchId=${jktId}`)).json())
 			.items as { fullName: string }[];
 	expect(await search('New Baby')).toHaveLength(1);
-	expect(await search('Known Parent Renamed')).toHaveLength(0);
+	expect(await search('known  parent')).toHaveLength(0);
+});
+
+test('a number that belongs to someone else can only be declined', async ({ page, context }) => {
+	await context.addCookies(superCookies);
+	const number = nik();
+	const person = familyMember('Number Owner', {
+		householdRelation: 'head',
+		isRegistrant: undefined,
+		identityNumber: number
+	});
+	const created = await staff.post('/api/households', {
+		data: { branchId: jktId, people: [person] }
+	});
+	expect(created.ok()).toBe(true);
+	await register(jktId, [
+		familyMember('Number Borrower', {
+			householdRelation: 'head',
+			isRegistrant: true,
+			identityNumber: number
+		})
+	]);
+	await page.goto('/registrations');
+	await page.getByRole('link', { name: 'Number Borrower' }).click();
+	await expect(page.getByText('Name or birth date does not match the register')).toBeVisible();
+	await expect(page.getByText(/belongs to someone with another name/)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Decline' })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Approve|Add to this family/ })).toHaveCount(0);
 });
 
 test('people from different households cannot be approved together', async ({ page, context }) => {
@@ -198,7 +225,7 @@ test('people from different households cannot be approved together', async ({ pa
 					{
 						fullName: name,
 						sex: 'male',
-						birthDate: '1975-05-05',
+						birthDate: '1985-01-01',
 						addressLine: '1 Street',
 						...jakarta,
 						identityType: 'nik',

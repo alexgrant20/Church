@@ -1,0 +1,1 @@
+ALTER TYPE "public"."ip_action" ADD VALUE 'login';

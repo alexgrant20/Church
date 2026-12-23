@@ -112,7 +112,9 @@ Staff see and change only their own branch's data. `getAccessibleBranchIds(actor
 
 - Phase 0: only staff (`superadmin`, `branch_admin`) log in. Staff are people in the register; a superadmin gives a person an email and a role. The first superadmin comes from the seed script.
 - Login is an email plus password, then a one-time code (OTP) sent by email. Both steps are required on every login.
-- Password setup and reset are verified by an email OTP. One reset request per account per 2 minutes, and at most 10 per 24 hours.
+- Password setup and reset are verified by an email OTP. One reset request per account per 2 minutes. Sign-in and reset codes are each capped at 10 per account per 24 hours.
+- Sign-in attempts are capped per visitor network (`IP_LOGINS_PER_MINUTE`); an IPv6 visitor counts as its /64. The password hash is checked outside any transaction.
+- Only a superadmin changes the email or birth date of a person with a live role, whatever the branch.
 - Failed attempts are counted per identifier typed, in `login_throttles`, whether or not an account has it. After `LOGIN_MAX_FAILED_ATTEMPTS` failures (env, default 5), reply "try again in 2 minutes" and block further attempts for 2 minutes. Record `last_login_at` on success.
 - Changing or resetting a password, or suspending an account, ends all of that person's sessions.
 - Sessions use an opaque token in an HTTP-only, `SameSite=Lax`, `Secure` cookie, stored hashed in `sessions`, and can be revoked instantly.
