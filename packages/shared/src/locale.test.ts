@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { locales, pickLocale } from './locale';
+import { locales, pickLocale, type Locale } from './locale';
 
-test.each([
+test.each<[string[], Locale]>([
 	[['id-ID', 'en'], 'id'],
 	[['in'], 'id'],
 	[['fr', 'en-US'], 'en'],

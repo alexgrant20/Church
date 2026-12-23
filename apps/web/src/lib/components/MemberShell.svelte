@@ -37,9 +37,11 @@
 
 <div class="member-shell density-member bg-surface flex min-h-dvh flex-col">
 	<header data-no-print class="bg-ground border-border border-b">
-		<div class="mx-auto flex min-h-12 w-full max-w-160 flex-wrap items-center gap-2 px-4 py-1">
+		<div
+			class="mx-auto flex min-h-12 w-full max-w-160 flex-wrap items-center gap-x-1 gap-y-2 px-4 py-1"
+		>
 			<BrandTile height={40} />
-			<span class="min-w-20 flex-1 text-[0.9375rem] font-semibold wrap-anywhere">{title}</span>
+			<span class="ml-1 min-w-20 flex-1 text-[0.9375rem] font-semibold wrap-anywhere">{title}</span>
 			<LanguageSwitch />
 			<ThemeSwitch />
 			{#if changeChurch}

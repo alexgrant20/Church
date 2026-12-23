@@ -16,7 +16,9 @@ test.afterAll(async () => mail?.close());
 
 async function choose(page: Page, name: string) {
 	await page.getByRole('button', { name: /Language|Bahasa/ }).click();
-	await page.getByRole('menuitem', { name }).click();
+	const item = page.getByRole('menuitem', { name });
+	expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+	await item.click();
 }
 const language = (page: Page) => page.locator('html');
 

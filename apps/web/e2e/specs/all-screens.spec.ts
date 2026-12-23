@@ -78,14 +78,17 @@ for (const { theme, width } of AUDIT_MATRIX) {
 	});
 }
 
-test('every staff screen reflows at 200% text size', async ({ page }) => {
-	await page.setViewportSize({ width: 1280, height: 812 });
-	for (const path of routes) {
-		await open(page, path);
-		await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-		expect(await page.evaluate(overflowing), path).toEqual([]);
-	}
-});
+for (const locale of ['en', 'id'])
+	test(`every staff screen reflows at 200% text size in ${locale}`, async ({ page }) => {
+		await page.request.put('/api/me/locale', { data: { locale } });
+		await page.setViewportSize({ width: 1280, height: 812 });
+		for (const path of routes) {
+			await open(page, path);
+			await expect(page.locator('html')).toHaveAttribute('lang', locale);
+			await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+			expect(await page.evaluate(overflowing), path).toEqual([]);
+		}
+	});
 
 for (const { theme, width } of [...AUDIT_MATRIX, { theme: 'light', width: 390 }] as const) {
 	test(`every member screen passes the style audit at ${width}px in ${theme} mode`, async ({
@@ -100,11 +103,16 @@ for (const { theme, width } of [...AUDIT_MATRIX, { theme: 'light', width: 390 }]
 	});
 }
 
-test('every member screen reflows at 360px with 200% text size', async ({ page }) => {
-	await page.setViewportSize({ width: 360, height: 812 });
-	for (const path of memberRoutes) {
-		await open(page, path);
-		await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-		expect(await page.evaluate(overflowing), path).toEqual([]);
-	}
-});
+for (const locale of ['en', 'id'])
+	test(`every member screen reflows at 360px with 200% text size in ${locale}`, async ({
+		page
+	}) => {
+		await page.request.put('/api/me/locale', { data: { locale } });
+		await page.setViewportSize({ width: 360, height: 812 });
+		for (const path of memberRoutes) {
+			await open(page, path);
+			await expect(page.locator('html')).toHaveAttribute('lang', locale);
+			await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+			expect(await page.evaluate(overflowing), path).toEqual([]);
+		}
+	});

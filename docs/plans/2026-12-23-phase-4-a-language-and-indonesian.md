@@ -40,8 +40,8 @@
 - `pickLocale<T extends Locale>(preferred: readonly string[], offered: readonly T[]): T | 'id'`.
 - `GET /auth/me` returns `locale: Locale | null`; `PUT /me/locale` takes `localeInput` and returns `{ locale }`.
 
-- [ ] **Step 1: Failing tests.** `pickLocale`: `['id-ID']` → `id`; `['in']` → `id`; `['fr', 'en-US']` → `en`; `['zh-TW']`, `['zh-HK']`, `['zh-Hant-MO']` → `zh-Hant`; `['zh']`, `['zh-CN']`, `['zh-Hans-HK']` → `zh-Hans`; `['fr']`, `[]` → `id`; `['zh-TW', 'en']` with only `id`, `en` offered → `en`. API: a new account answers `locale: null`; after `PUT` it answers the new one; the audit row holds only `locale` before and after; saving the same value again adds no row; an unknown value → 400; signed out → 401; another person's language is unchanged.
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** run → PASS. **Step 5:** commit.
+- [x] **Step 1: Failing tests.** `pickLocale`: `['id-ID']` → `id`; `['in']` → `id`; `['fr', 'en-US']` → `en`; `['zh-TW']`, `['zh-HK']`, `['zh-Hant-MO']` → `zh-Hant`; `['zh']`, `['zh-CN']`, `['zh-Hans-HK']` → `zh-Hans`; `['fr']`, `[]` → `id`; `['zh-TW', 'en']` with only `id`, `en` offered → `en`. API: a new account answers `locale: null`; after `PUT` it answers the new one; the audit row holds only `locale` before and after; saving the same value again adds no row; an unknown value → 400; signed out → 401; another person's language is unchanged.
+- [x] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** run → PASS. **Step 5:** commit.
 
 ### Task 2: The language on screen
 
@@ -53,20 +53,20 @@
 - `locale.chosen`, `locale.account` (get/set, mirrored in `localStorage` so a reload does not flash), `locale.choose(next)`.
 - Storage keys `grii-locale` (device) and `grii-account-locale` (mirror, removed at sign-out).
 
-- [ ] **Step 1: Failing unit tests** for `screenLocale`: member route keeps the choice; `/(admin)/people` and `/(door)/door` with a non-staff language → `id`; an unknown stored value → `id`.
-- [ ] **Step 2:** FAIL → implement → PASS → commit.
+- [x] **Step 1: Failing unit tests** for `screenLocale`: member route keeps the choice; `/(admin)/people` and `/(door)/door` with a non-staff language → `id`; an unknown stored value → `id`.
+- [x] **Step 2:** FAIL → implement → PASS → commit.
 
 ### Task 3: Text that follows a change
 
 **Files:** modify `lib/utils/format.ts`, `lib/components/service-format.ts`, `locations.ts`, and every component with a script-level formatter or called message; create `e2e/specs/language.spec.ts`.
 
-- [ ] **Step 1: Failing tests.** Unit: `09:30` in Indonesian; `Jum, 25 Des`. Browser: the first three Review Focus lines, plus: first visit with a phone in Indonesian and in French opens in Indonesian; `html[lang]` follows.
-- [ ] **Step 2:** FAIL → convert to `$derived` or functions → PASS → commit.
+- [x] **Step 1: Failing tests.** Unit: `09:30` in Indonesian; `Jum, 25 Des`. Browser: the first three Review Focus lines, plus: first visit with a phone in Indonesian and in French opens in Indonesian; `html[lang]` follows.
+- [x] **Step 2:** FAIL → convert to `$derived` or functions → PASS → commit.
 
 ### Task 4: Indonesian texts and the completeness check
 
 **Files:** create `apps/web/messages/id.json`, `apps/web/src/lib/messages.test.ts`; modify `GLOSSARY.md`, `PRODUCT.md`, `CLAUDE.md`, `DESIGN.md` where they say the UI is English only.
 
-- [ ] **Step 1: Failing test.** Every text used outside the style guide, and every `error_` text, exists in `id.json`; no key exists there that English lacks; the `{placeholders}` match.
-- [ ] **Step 2:** FAIL → write the translations → PASS.
-- [ ] **Step 3:** look at the main member and staff screens in Indonesian at 360px and desktop width; fix what is cut off. **Step 4:** commit.
+- [x] **Step 1: Failing test.** Every text used outside the style guide, and every `error_` text, exists in `id.json`; no key exists there that English lacks; the `{placeholders}` match.
+- [x] **Step 2:** FAIL → write the translations → PASS.
+- [x] **Step 3:** look at the main member and staff screens in Indonesian at 360px and desktop width; fix what is cut off. **Step 4:** commit.
