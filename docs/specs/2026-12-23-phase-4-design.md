@@ -1,6 +1,6 @@
 # Phase 4 Design: Indonesian and Chinese Screens and Emails
 
-Status: **draft, waiting for the user's approval.** Builds on
+Status: approved by the user, 2026-12-23. Builds on
 `2026-12-10-phase-3-design.md`; everything there still holds unless this
 document changes it. Terms follow `GLOSSARY.md`.
 
