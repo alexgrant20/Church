@@ -20,7 +20,7 @@
 	} = $props();
 	let confirm = $state(false);
 	let action = $state<HTMLButtonElement | null>(null);
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 </script>
 
 <li class="grid min-w-0 gap-2 py-3">

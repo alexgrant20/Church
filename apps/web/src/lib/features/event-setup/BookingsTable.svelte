@@ -15,7 +15,7 @@
 
 	let { event }: { event: StaffEvent } = $props();
 	const editable = $derived(canManageBranch(session.actor?.roles ?? [], event.branchId));
-	const numbers = new Intl.NumberFormat(getLocale());
+	const numbers = $derived(new Intl.NumberFormat(getLocale()));
 	const filters = Object.keys(bookingLabels) as Filter[];
 	let filter = $state<Filter>('all');
 	let counts = $state<BookingCounts>();

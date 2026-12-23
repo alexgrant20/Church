@@ -28,7 +28,7 @@
 	let failure = $state('');
 	let errors = $state<FieldErrors>({});
 	let form = $state<HTMLFormElement>();
-	const methods = counterMethodsFor(true);
+	const methods = $derived(counterMethodsFor(true));
 	$effect(() => {
 		if (!open) return;
 		method = 'cash';

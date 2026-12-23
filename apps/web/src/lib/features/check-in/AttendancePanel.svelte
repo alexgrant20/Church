@@ -19,7 +19,7 @@
 	let failure = $state<unknown>();
 	let revision = $state(0);
 	let sequence = 0;
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 
 	// After the first load the page keeps showing the last report while it refreshes.
 	async function load(id: string) {

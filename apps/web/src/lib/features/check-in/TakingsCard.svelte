@@ -15,7 +15,7 @@
 		return call(api.me.takings.get());
 	});
 	const methods = Object.keys(counterMethods) as (keyof typeof counterMethods)[];
-	const numbers = new Intl.NumberFormat(getLocale());
+	const numbers = $derived(new Intl.NumberFormat(getLocale()));
 </script>
 
 <section class="grid gap-4">

@@ -6,6 +6,7 @@
 	import { buttonVariants } from './ui/button';
 	import BrandTile from './BrandTile.svelte';
 	import BottomBar from './BottomBar.svelte';
+	import LanguageSwitch from './LanguageSwitch.svelte';
 	import ThemeSwitch from './ThemeSwitch.svelte';
 	import { Button } from './ui/button';
 
@@ -39,6 +40,7 @@
 		<div class="mx-auto flex min-h-12 w-full max-w-160 flex-wrap items-center gap-2 px-4 py-1">
 			<BrandTile height={40} />
 			<span class="min-w-20 flex-1 text-[0.9375rem] font-semibold wrap-anywhere">{title}</span>
+			<LanguageSwitch />
 			<ThemeSwitch />
 			{#if changeChurch}
 				<TextLink

@@ -1,3 +1,4 @@
+import { locale } from '$lib/utils/locale.svelte';
 import { api, ApiError, call } from './api';
 
 export type Me = NonNullable<Awaited<ReturnType<typeof api.auth.me.get>>['data']>;
@@ -41,7 +42,12 @@ class Session {
 			throw error;
 		});
 		// A late response must not restore an actor after sign-out.
-		if (revision !== this.revision || !actor) return;
+		if (revision !== this.revision) return;
+		if (!actor) {
+			locale.account = null;
+			return;
+		}
+		this.useLocale(actor);
 		const id = localStorage.getItem('grii-branch');
 		if (actor.roles.some(({ role }) => role === 'superadmin')) {
 			const name = localStorage.getItem('grii-branch-name');
@@ -55,8 +61,16 @@ class Session {
 		this.actor = actor;
 	}
 
+	private useLocale(actor: Me) {
+		const chosen = locale.chosen;
+		locale.account = actor.locale ?? chosen;
+		// A failure only means the next sign-in asks again.
+		if (!actor.locale) call(api.me.locale.put({ locale: chosen }), true).catch(() => {});
+	}
+
 	clear() {
 		this.revision++;
+		locale.account = null;
 		this.actor = null;
 		this.chooseBranch(null);
 	}

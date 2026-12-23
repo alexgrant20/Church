@@ -4,6 +4,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import BrandTile from './BrandTile.svelte';
 	import PhoneMenu from './PhoneMenu.svelte';
+	import LanguageSwitch from './LanguageSwitch.svelte';
 	import ThemeSwitch from './ThemeSwitch.svelte';
 	import * as Menu from './ui/dropdown-menu';
 
@@ -28,6 +29,7 @@
 			>{title}</span
 		>
 	{/if}
+	<LanguageSwitch />
 	<ThemeSwitch />
 	{#if desktop}
 		<Menu.Root>

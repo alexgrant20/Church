@@ -24,7 +24,7 @@
 	const actor = $derived(session.actor);
 	const superadmin = $derived(actor?.roles.some(({ role }) => role === 'superadmin') ?? false);
 	const showBranch = $derived(!householdId && (superadmin || (actor?.roles.length ?? 0) > 1));
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 	let branch = $state<BranchChoice | null>(
 		session.currentBranchId
 			? { id: session.currentBranchId, name: session.currentBranchName ?? '' }

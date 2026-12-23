@@ -18,10 +18,10 @@
 	}: { event: EventDetail; draft: Draft; errors: FieldErrors } = $props();
 	const common = $derived(event.questions.filter(({ perPerson }) => !perPerson));
 	const perPerson = $derived(event.questions.filter(({ perPerson }) => perPerson));
-	const yesNo = [
+	const yesNo = $derived([
 		{ value: 'yes', label: m.booking_yes() },
 		{ value: 'no', label: m.booking_no() }
-	];
+	]);
 
 	function write(answers: Draft['answers'], questionId: string, value: string) {
 		const index = answers.findIndex((answer) => answer.questionId === questionId);

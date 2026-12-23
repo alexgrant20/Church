@@ -939,6 +939,7 @@
 	"counter_count_one": "1 booking",
 	"counter_count_many": "{count} bookings",
 	"counter_open": "Counter",
+	"language": "Language",
 	"error_counter_amount": "Must equal the total",
 	"error_full": "This event is full",
 	"event_door_scan": "Scan ticket",

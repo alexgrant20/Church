@@ -1,0 +1,7 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"language": "Bahasa",
+	"continue_action": "Lanjutkan",
+	"sign_in": "Masuk",
+	"sign_out": "Keluar"
+}

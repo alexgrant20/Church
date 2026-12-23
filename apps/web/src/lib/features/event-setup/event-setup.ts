@@ -1,6 +1,6 @@
 import { formatMoney, type Currency } from '@grii/shared';
 import { m } from '$lib/paraglide/messages.js';
-import { getLocale } from '$lib/paraglide/runtime.js';
+import { dateLocale } from '$lib/utils/locale';
 
 export function priceLabel(
 	ticket: { price: number; earlyPrice: number | null; earlyUntil: string | Date | null },
@@ -9,7 +9,7 @@ export function priceLabel(
 	now = new Date()
 ) {
 	if (ticket.earlyPrice != null && ticket.earlyUntil && new Date(ticket.earlyUntil) > now) {
-		const date = new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), {
+		const date = new Intl.DateTimeFormat(dateLocale(), {
 			day: 'numeric',
 			month: 'short',
 			timeZone: timezone

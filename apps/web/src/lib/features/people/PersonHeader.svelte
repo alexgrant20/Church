@@ -23,7 +23,7 @@
 	const editable = $derived(canManageBranch(session.actor?.roles ?? [], person.homeBranchId));
 	const editHref = $derived('/people/' + person.id + '/edit');
 	const count = $derived(person.householdMembers.length);
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 	const phone = new MediaQuery('max-width: 640px');
 	let trigger = $state<HTMLButtonElement | null>(null);
 	let open = $state(false);

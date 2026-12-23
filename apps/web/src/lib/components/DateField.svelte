@@ -2,6 +2,7 @@
 	import { DateField } from 'bits-ui';
 	import { parseDate } from '@internationalized/date';
 	import { fieldError } from '$lib/utils/field-error';
+	import { dateLocale } from '$lib/utils/locale';
 	import { m } from '$lib/paraglide/messages.js';
 
 	const id = $props.id();
@@ -27,7 +28,7 @@
 			? fieldError(error)
 			: date && limit && date.compare(limit) > 0
 				? m.date_limit({
-						max: limit.toDate('UTC').toLocaleDateString('en-GB', { timeZone: 'UTC' })
+						max: limit.toDate('UTC').toLocaleDateString(dateLocale(), { timeZone: 'UTC' })
 					})
 				: ''
 	);
@@ -35,7 +36,7 @@
 
 <div class="grid gap-1.5">
 	<DateField.Root
-		locale="en-GB"
+		locale={dateLocale()}
 		{disabled}
 		value={date}
 		maxValue={limit}

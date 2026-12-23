@@ -7,7 +7,7 @@
 	import { bookingLabels, bookingTones } from './staff-bookings';
 
 	let { item, open }: { item: StaffBookingRow; open: () => void } = $props();
-	const numbers = new Intl.NumberFormat(getLocale());
+	const numbers = $derived(new Intl.NumberFormat(getLocale()));
 </script>
 
 <tr

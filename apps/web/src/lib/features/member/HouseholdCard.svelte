@@ -21,7 +21,7 @@
 		src: string | null;
 		onPhotoChange: (id: string, photo: Blob | null) => void;
 	} = $props();
-	const number = new Intl.NumberFormat(getLocale());
+	const number = $derived(new Intl.NumberFormat(getLocale()));
 	const age = $derived(
 		m.age_years({
 			age: number.format(ageOn(person.birthDate, new Date().toLocaleDateString('en-CA')))

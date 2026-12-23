@@ -4,6 +4,7 @@
 	import Field from './Field.svelte';
 	import SearchSelect from './SearchSelect.svelte';
 	import { Input } from './ui/input';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { countryItems, loadCities, loadProvinces, type Address } from './locations';
 	import type { SelectItem } from './search-select';
 
@@ -19,7 +20,7 @@
 		errors?: Errors;
 		onchange: (next: Address, cleared: (keyof Address)[]) => void;
 	} = $props();
-	const countries = countryItems();
+	const countries = $derived(countryItems(getLocale()));
 	const indonesia = $derived(value.countryCode === 'ID');
 	let provinces = $state<SelectItem[]>([]);
 	let cities = $state<SelectItem[]>([]);

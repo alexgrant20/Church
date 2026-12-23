@@ -7,6 +7,7 @@
 	import ServiceSheet from './ServiceSheet.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
+	import { dateLocale } from '$lib/utils/locale';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
@@ -59,7 +60,7 @@
 		return loadGrid(branch.id, range);
 	});
 	const period = $derived(
-		new Intl.DateTimeFormat(getLocale() === 'en' ? 'en-GB' : getLocale(), {
+		new Intl.DateTimeFormat(dateLocale(), {
 			dateStyle: 'medium',
 			timeZone: 'UTC'
 		}).formatRange(new Date(range.from), new Date(range.to))
