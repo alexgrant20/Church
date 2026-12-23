@@ -33,7 +33,7 @@
 		{/snippet}
 	</PageTitle>
 	{#if actor && (superadmin || branches.size > 1)}
-		<div class="w-full max-w-64">
+		<div class={['w-full max-w-64', branchId === session.currentBranchId && 'min-[1100px]:hidden']}>
 			<BranchSwitcher actor={{ ...actor, roles }} {superadmin} allowAll={false} />
 		</div>
 	{/if}

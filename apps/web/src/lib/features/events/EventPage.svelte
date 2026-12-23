@@ -5,7 +5,7 @@
 	import { buttonVariants } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
-	import { serviceDay, serviceHours } from '$lib/components/service-format';
+	import { serviceDay, sessionTime } from '$lib/components/service-format';
 
 	let { event, signedIn }: { event: EventDetail; signedIn: boolean } = $props();
 
@@ -38,10 +38,7 @@
 				<li class="grid w-full min-w-0 gap-1 py-3">
 					<span class="font-medium">{session.name}</span>
 					<span class="tabular-nums"
-						>{m.event_date_time({
-							day: serviceDay(session.startsAt, event.timezone),
-							time: serviceHours(session.startsAt, session.endsAt, event.timezone)
-						})}</span
+						>{sessionTime(session.startsAt, session.endsAt, event.timezone)}</span
 					>
 					{#if session.location}<span>{session.location}</span>{/if}
 					{#if session.placesLeft !== null}
@@ -64,6 +61,14 @@
 					<span class="tabular-nums"
 						>{ticket.price === 0 ? m.event_free() : formatMoney(ticket.price, event.currency)}</span
 					>
+					{#if ticket.earlyUntil && ticket.regularPrice && ticket.price !== ticket.regularPrice}
+						<span class="text-muted"
+							>{m.event_early_until({
+								date: serviceDay(ticket.earlyUntil, event.timezone),
+								price: formatMoney(ticket.regularPrice, event.currency)
+							})}</span
+						>
+					{/if}
 					{#if ageRange(ticket)}<span class="text-muted">{ageRange(ticket)}</span>{/if}
 				</li>
 			{/each}
@@ -78,6 +83,8 @@
 		{:else}<p>{m.event_book_at_counter()}</p>{/if}
 	{:else}
 		{#if event.full}<p>{m.event_full_waitlist()}</p>{/if}
-		<TextLink href={'/events/' + event.id + '/book'} class={action}>{m.event_book()}</TextLink>
+		<TextLink href={'/events/' + event.id + '/book'} class={action}
+			>{event.full ? m.booking_join_waitlist() : m.event_book()}</TextLink
+		>
 	{/if}
 </article>

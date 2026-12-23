@@ -3,7 +3,7 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
-	import { serviceDay, serviceHours } from '$lib/components/service-format';
+	import { sessionTime } from '$lib/components/service-format';
 	import { buttonVariants } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages.js';
 	import { listDoorSessions } from './event-door-api';
@@ -26,10 +26,7 @@
 					<p class="font-semibold">{item.eventTitle}</p>
 					<p>{item.sessionName} · {item.branchName}</p>
 					<p class="text-muted tabular-nums">
-						{m.event_date_time({
-							day: serviceDay(item.startsAt, item.timezone),
-							time: serviceHours(item.startsAt, item.endsAt, item.timezone)
-						})}
+						{sessionTime(item.startsAt, item.endsAt, item.timezone)}
 					</p>
 				</div>
 				<div class="flex flex-wrap gap-2">

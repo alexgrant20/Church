@@ -10,6 +10,8 @@
 	import { fieldError } from '$lib/utils/field-error';
 	import { ApiError } from '$lib/api/api';
 	import TextLink from '$lib/components/TextLink.svelte';
+	import AttendeeList from './AttendeeList.svelte';
+	import BookingSession from './BookingSession.svelte';
 	import GuestConfirm from './GuestConfirm.svelte';
 	import BookingAgain from './BookingAgain.svelte';
 	import CancelBooking from './CancelBooking.svelte';
@@ -130,6 +132,12 @@
 {:else}
 	<div class="grid min-w-0 gap-4">
 		<h1 class="text-2xl font-semibold">{booking.eventTitle}</h1>
+		{#if booking.status !== 'confirmed'}
+			<div class="grid gap-1">
+				<BookingSession {booking} />
+				<AttendeeList attendees={booking.attendees} />
+			</div>
+		{/if}
 		{#if pending && token && booking.due === 0}
 			<GuestConfirm {booking} {token} {refresh} onConfirmed={showConfirmed} />
 		{:else if pending}
@@ -170,7 +178,9 @@
 			{/if}
 			{#if booking.replay}<BookingAgain {booking} />{/if}
 		{/if}
-		{#if booking.refundDue}<p role="status">{m.booking_refund_due()}</p>{/if}
+		{#if booking.refundDue}<p role="status">
+				{m.booking_refund_due({ amount: formatMoney(booking.refundable, booking.currency) })}
+			</p>{/if}
 		{#if readFailed}<BlockError text={m.booking_changes_pending()} onretry={refresh} />{/if}
 		{#if booking.canCancel}<CancelBooking {booking} run={cancel} />{/if}
 	</div>

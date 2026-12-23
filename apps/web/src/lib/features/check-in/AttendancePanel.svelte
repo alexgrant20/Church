@@ -71,7 +71,7 @@
 			</div>
 			{#if byHomeBranch.length}
 				<h2 class="font-semibold">{m.attendance_by_branch()}</h2>
-				<ul class="flex flex-wrap gap-x-4 gap-y-2 tabular-nums">
+				<ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 tabular-nums">
 					{#each byHomeBranch as branch (branch.branchId)}
 						<li>
 							{m.attendance_branch_count({

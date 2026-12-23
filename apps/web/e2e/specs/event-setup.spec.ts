@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { fillDate } from '../support/date-field';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { eventDate, seedEvent, setFakePaymentAccount } from '../support/events';
 import { branchId } from '../support/worship';
@@ -33,7 +34,8 @@ async function addPart(
 	await page.getByRole('button', { name: button, exact: true }).click();
 	const sheet = page.getByRole('dialog');
 	for (const [label, value] of Object.entries(fields))
-		await sheet.getByLabel(label, { exact: true }).fill(value);
+		if (/^\d{4}-\d\d-\d\dT/.test(value)) await fillDate(sheet, label, value);
+		else await sheet.getByLabel(label, { exact: true }).fill(value);
 	if (checked) await sheet.getByRole('checkbox', { name: checked, exact: true }).check();
 	await sheet.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(sheet).toBeHidden();
@@ -45,8 +47,8 @@ test('an admin creates and publishes a retreat with a three-day session and a co
 	await page.goto('/event-setup/new');
 	await page.getByLabel('Event title').fill('Retret 2027');
 	await page.getByLabel('Location', { exact: true }).fill('Retreat centre');
-	await page.getByLabel('Booking opens').fill(localDate(-1));
-	await page.getByLabel('Booking closes').fill(localDate(1));
+	await fillDate(page, 'Booking opens', localDate(-1));
+	await fillDate(page, 'Booking closes', localDate(1));
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Retret 2027' })).toBeVisible();
 	await addPart(page, 'Add session', {
@@ -94,8 +96,13 @@ test('publish puts the session-end validation error under the booking close fiel
 	).toBe(true);
 	await page.goto('/event-setup/' + event.id);
 	await page.getByRole('button', { name: 'Publish', exact: true }).click();
-	await expect(page.getByLabel('Booking closes')).toHaveAttribute('aria-invalid', 'true');
-	await expect(page.getByLabel('Booking closes')).toHaveAccessibleDescription(/last session/i);
+	await expect(page.getByRole('group', { name: 'Booking closes' })).toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
+	await expect(page.getByRole('group', { name: 'Booking closes' })).toHaveAccessibleDescription(
+		/last session/i
+	);
 });
 
 test('changing a ticket price warns the admin and leaves the booked price intact', async ({

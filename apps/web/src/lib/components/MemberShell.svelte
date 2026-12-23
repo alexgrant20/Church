@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { base } from '$app/paths';
+	import { page } from '$app/state';
 	import { signOut } from '$lib/api/sign-out';
 	import { m } from '$lib/paraglide/messages.js';
 	import TextLink from './TextLink.svelte';
@@ -46,7 +48,7 @@
 			<ThemeSwitch />
 			{#if changeChurch}
 				<TextLink
-					href="/choose-church"
+					href={'/choose-church?next=' + page.url.pathname.slice(base.length)}
 					class={[buttonVariants({ variant: 'tertiary' }), 'no-underline']}
 					>{m.change_church()}</TextLink
 				>

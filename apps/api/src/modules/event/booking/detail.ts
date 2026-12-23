@@ -1,5 +1,6 @@
 import type { BookingDetail, BookingView } from '@grii/shared';
 import { bookingAnswerValues, bookingAttendeeAddOns, bookingAttendees } from './detail-repository';
+import { refundable } from './payment-service';
 
 export async function bookingDetail(
 	view: BookingView,
@@ -17,6 +18,7 @@ export async function bookingDetail(
 		...view,
 		attendees: attendees.map(({ id, name }) => ({ id, name })),
 		due: Math.max(0, view.total + adjustment - view.paid),
+		refundable: refundable({ ...view, adjustment }, view.paid),
 		canCancel,
 		replay
 	};

@@ -54,7 +54,7 @@
 	}
 </script>
 
-<div class="grid min-w-0 gap-4">
+<div class="grid min-w-0 items-start gap-x-6 gap-y-4 sm:col-span-2 sm:grid-cols-2">
 	<Field id={id + '-line'} label={m.address()} error={errors.addressLine}>
 		{#snippet children(props)}
 			<Input

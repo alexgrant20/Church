@@ -159,7 +159,7 @@ test('My bookings separates sessions that have ended from sessions still in prog
 	await db.$client`update event_sessions set starts_at = now() - interval '2 hours' where id in (${f.session.id}, ${past.session.id})`;
 	await db.$client`update event_sessions set ends_at = now() - interval '1 hour' where id = ${past.session.id}`;
 	for (const [when, expected] of [
-		['upcoming', [future.bookingId, current.bookingId]],
+		['upcoming', [current.bookingId, future.bookingId]],
 		['past', [ended.bookingId]]
 	] as const) {
 		const response = await request('GET', 'me/bookings?when=' + when, cookie);
@@ -168,4 +168,30 @@ test('My bookings separates sessions that have ended from sessions still in prog
 		expect(items.map(({ id }: { id: string }) => id)).toEqual(expected);
 		expect(nextCursor).toBeNull();
 	}
+});
+
+test('My bookings list the nearest coming session first and say where it is', async () => {
+	const f = await bookingFixture({ unique: false });
+	const { actor, input } = await f.member();
+	const [later] = await db.$client`insert into event_sessions
+		(event_id, name, starts_at, ends_at, location)
+		select event_id, 'Later', starts_at + interval '1 day', ends_at + interval '1 day', 'Hall B'
+		from event_sessions where id = ${input.sessionId} returning id`;
+	const near = await createBooking(actor, f.event.id, input, 'one');
+	const far = await createBooking(actor, f.event.id, { ...input, sessionId: later.id }, 'one');
+	const cookie = await memberCookie(actor.personId);
+	const ids: string[] = [];
+	let cursor = '';
+	do {
+		const page = await (
+			await request('GET', 'me/bookings?when=upcoming&limit=1' + cursor, cookie)
+		).json();
+		ids.push(...page.items.map(({ id }: { id: string }) => id));
+		cursor = page.nextCursor ? '&cursor=' + encodeURIComponent(page.nextCursor) : '';
+	} while (cursor);
+	expect(ids).toEqual([near.bookingId, far.bookingId]);
+	expect(await (await request('GET', 'bookings/' + far.bookingId, cookie)).json()).toMatchObject({
+		location: 'Hall B',
+		refundable: 0
+	});
 });

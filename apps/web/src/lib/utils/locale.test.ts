@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { overwriteGetLocale } from '$lib/paraglide/runtime.js';
 import { formatHistoryDate } from './format';
-import { serviceDay } from '$lib/components/service-format';
+import { serviceDay, sessionTime } from '$lib/components/service-format';
 import { formatClock, isStaffRoute, offeredOn, screenLocale } from './locale';
 
 afterEach(() => overwriteGetLocale(() => 'en'));
@@ -32,5 +32,16 @@ test('Indonesian dates follow the language and times keep the colon', () => {
 	expect(serviceDay(christmas, 'Asia/Jakarta')).toBe('Jum, 25 Des');
 	expect<string>(formatHistoryDate(new Date(2024, 10, 3, 9, 30), new Date(2024, 11, 1))).toContain(
 		'09:30'
+	);
+});
+
+test('a session that ends on a later day shows both days', () => {
+	const zone = 'Asia/Jakarta';
+	const friday = '2026-12-25T02:30:00Z';
+	expect<string>(sessionTime(friday, '2026-12-25T04:00:00Z', zone)).toBe(
+		'Fri 25 Dec · 09:30–11:00'
+	);
+	expect<string>(sessionTime(friday, '2026-12-27T04:00:00Z', zone)).toBe(
+		'Fri 25 Dec · 09:30 – Sun 27 Dec · 11:00'
 	);
 });

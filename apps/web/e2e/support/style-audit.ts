@@ -59,7 +59,8 @@ function inspectElements(elements: Element[], backgrounds: Record<string, string
 			const kind = element.matches('input:is([type=submit], [type=reset], [type=button])')
 				? 'button'
 				: tag;
-			if (style.backgroundColor === backgrounds[kind]) {
+			// A house control on --surface is as white as a browser default in the light theme.
+			if (style.backgroundColor === backgrounds[kind] && !element.matches('.ui-control')) {
 				report(`background-color ${style.backgroundColor} matches the browser default`);
 			}
 		}

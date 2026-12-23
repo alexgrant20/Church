@@ -8,8 +8,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import GrantUsherForm from './GrantUsherForm.svelte';
 
-	let { branchId }: { branchId: string } = $props();
-	let open = $state(false);
+	let { branchId, open = $bindable(false) }: { branchId: string; open?: boolean } = $props();
 	let revision = $state(0);
 	let removing = $state(false);
 	let target = $state<{ roleId: string; fullName: string }>();
@@ -23,16 +22,17 @@
 	}
 </script>
 
-<div class="grid justify-items-start gap-3">
-	<Button onclick={() => (open = true)}>{m.add_usher()}</Button>
-	<div class="w-full">
+<div class="border-rule border-t">
+	<div>
 		<InfiniteList
 			{load}
 			resetKey={revision}
 			key={(row) => row.roleId}
 			errorText={m.ushers_load_error()}
 		>
-			{#snippet list(rows)}<ul class="divide-rule divide-y">{@render rows()}</ul>{/snippet}
+			{#snippet list(rows)}<ul class="divide-rule m-0 list-none divide-y p-0">
+					{@render rows()}
+				</ul>{/snippet}
 			{#snippet row(person)}
 				<li class="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2">
 					<div class="min-w-0 wrap-anywhere">
@@ -42,6 +42,7 @@
 					</div>
 					<Button
 						variant="tertiary"
+						class="-mx-3"
 						onclick={() => {
 							target = person;
 							removing = true;

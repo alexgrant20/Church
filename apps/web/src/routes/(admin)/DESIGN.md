@@ -11,7 +11,7 @@ Rules for the `(admin)` screens. Shared tokens, type, and formatting are in the 
 - Inside the sheet: 24px padding, then the title row.
 - **Sidebar, top to bottom:**
   - A `#8c0001` logo tile, 56px tall, with the logo 32px tall and left-aligned at 16px. 8px radius, 8px inset from the frame.
-  - The branch switcher showing the current branch's name. Staff with several branches choose here.
+  - The branch switcher showing the current branch's name. Staff with several branches choose here. A page that also needs a branch shows its own switcher only below 1100px, or while it is on another branch.
   - The modules. Each item is a 16px outline icon plus a 14px label on a 34px row. The active item is an `--active` pill with the label unchanged. Group labels are 12px grey sentence case.
   - Settings and the user row at the bottom.
 - **Top bar:** a search box (about 548×32, centred), the theme switch, and the account button. Nothing else.
@@ -19,7 +19,7 @@ Rules for the `(admin)` screens. Shared tokens, type, and formatting are in the 
 
 ### Tablet (641-1099px)
 
-The sidebar folds into the phone top bar. Tables keep 4-5 columns, with secondary fields as sublines.
+The sidebar folds into the phone top bar. Tables keep 4-5 columns, with secondary fields as sublines. A wider table, such as an event's bookings, turns each row into a small block with its labels.
 
 ### Phone (640px and narrower)
 

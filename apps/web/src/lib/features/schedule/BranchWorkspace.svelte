@@ -13,8 +13,14 @@
 	let {
 		title,
 		children,
-		actions
-	}: { title: string; children: Snippet<[Branch]>; actions?: Snippet } = $props();
+		actions: links,
+		primary
+	}: {
+		title: string;
+		children: Snippet<[Branch]>;
+		actions?: Snippet;
+		primary?: Snippet;
+	} = $props();
 	const actor = $derived(session.actor);
 	const admin = $derived(actor && hasAdminRole(actor.roles));
 	const superadmin = $derived(actor?.roles.some(({ role }) => role === 'superadmin') ?? false);
@@ -34,9 +40,17 @@
 
 {#if actor && admin}
 	<div class="grid min-w-0 gap-4">
-		<PageTitle {title} {actions} />
+		<PageTitle {title}>
+			{#snippet actions()}
+				{@render links?.()}
+				{#if branchId}{@render primary?.()}{/if}
+			{/snippet}
+		</PageTitle>
+		<!-- On desktop the sidebar already shows and changes this branch. -->
 		{#if superadmin || adminRoles.length > 1}
-			<div class="w-full max-w-64">
+			<div
+				class={['w-full max-w-64', branchId === session.currentBranchId && 'min-[1100px]:hidden']}
+			>
 				<BranchSwitcher {actor} {superadmin} allowAll={false} />
 			</div>
 		{/if}
@@ -46,7 +60,7 @@
 			{:then branch}
 				{#key branch.id}{@render children(branch)}{/key}
 			{:catch}
-				<BlockError text={m.load_branches_error()} onretry={() => revision++} />
+				<BlockError text={m.load_branch_error()} onretry={() => revision++} />
 			{/await}
 		{:else}
 			<EmptyState text={m.choose_work_branch()} />

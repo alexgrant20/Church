@@ -13,7 +13,7 @@
 		value?: string;
 		error?: string;
 		inputmode?: 'numeric' | 'decimal';
-		type?: 'text' | 'time' | 'url' | 'datetime-local' | 'email' | 'tel' | 'search';
+		type?: 'text' | 'url' | 'email' | 'tel' | 'search';
 		disabled?: boolean;
 	} = $props();
 	const id = $props.id();

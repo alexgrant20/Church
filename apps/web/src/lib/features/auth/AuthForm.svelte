@@ -70,8 +70,8 @@
 		/>
 	{/each}
 	{#if message}<p role="alert" class="text-negative">{fieldError(message)}</p>{/if}
-	<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-		<Button type="submit" loading={busy} {disabled}>{action}</Button>
+	<div class="grid justify-items-start gap-4">
+		<Button type="submit" class="min-h-14 w-full" loading={busy} {disabled}>{action}</Button>
 		{@render links?.(busy)}
 	</div>
 </form>

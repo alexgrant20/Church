@@ -16,10 +16,10 @@
 <Button
 	variant="tertiary"
 	{onclick}
-	class="border-rule min-h-12 w-full justify-start rounded-none border-b px-1 text-start [&>span]:w-full"
+	class="border-rule min-h-12 w-full justify-start rounded-none border-x-0 border-t-0 border-b px-0 py-2 text-start [&>span]:w-full"
 >
 	<span
-		class="grid w-full min-w-0 gap-1 wrap-anywhere sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-center"
+		class="grid w-full min-w-0 gap-1 wrap-anywhere sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_9rem] sm:items-center sm:gap-x-4"
 	>
 		<span class="block">
 			<span class="block font-semibold">{item.title}</span>

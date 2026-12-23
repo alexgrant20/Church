@@ -18,7 +18,7 @@
 
 <TextLink
 	href={'/my-services/' + item.id}
-	class="border-rule hover:bg-raised grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b px-1 py-2 no-underline sm:grid-cols-[minmax(0,4fr)_minmax(0,3fr)_minmax(0,2fr)_auto_auto]"
+	class="border-rule hover:bg-raised grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b px-1 py-2 no-underline sm:grid-cols-[minmax(0,4fr)_minmax(0,3fr)_minmax(0,2fr)_10rem_1rem]"
 >
 	<span
 		class="col-start-1 row-start-1 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 sm:contents"

@@ -10,6 +10,7 @@ shadcn-svelte components live in `apps/web/src/lib/components/ui/` and are resty
 - **Sheet:** the phone menu, filters, and pickers. Opens from the bottom, with a handle and a close button.
 - **Toast (svelte-sonner):** confirms an action that already happened ("Saved", "Checked in: Budi Santoso"). Bottom centre on phones, above the member bottom bar; bottom right on desktop. Errors stay visible until dismissed.
 - **Searchable select (combobox):** server search, debounced 250ms, infinite scroll, arrow keys and Enter. On phones it opens as a full-screen sheet with the search box focused.
+- **Dates and times:** `DateField` (with `time` for a date and time) and `TimeField`, never the browser's own picker, which follows the browser's language and clock. The day comes first and hours run to 24.
 - **Inputs:** 40px / 48px tall, with the label above the field. No placeholder standing in for a label. A field's limit (for example, password rules) stays visible under it and is tied to it with `aria-describedby`.
 - **Status pill:** 20px / 24px tall, using the pill pairs in the root `DESIGN.md`. It never shrinks or wraps.
 - **Icons:** one outline set (lucide, which shadcn-svelte uses), 16px / 24px, in `--muted`. Never inside a coloured circle or square. An icon-only button always has an `aria-label`.

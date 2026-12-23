@@ -3,7 +3,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import type { StaffEvent } from './setup-api';
 	import PartsEditor from './PartsEditor.svelte';
-	import { serviceClock, serviceDay } from '$lib/components/service-format';
+	import { sessionTime } from '$lib/components/service-format';
 	let {
 		event,
 		currency,
@@ -27,9 +27,5 @@
 	items={event.sessions}
 	{saved}
 	{error}
-	subtitle={(item) =>
-		m.history_dated({
-			date: serviceDay(item.startsAt, event.timezone),
-			time: serviceClock(item.startsAt, event.timezone)
-		})}
+	subtitle={(item) => sessionTime(item.startsAt, item.endsAt, event.timezone)}
 />

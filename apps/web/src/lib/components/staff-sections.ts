@@ -4,6 +4,7 @@ import Contact from '@lucide/svelte/icons/contact';
 import Inbox from '@lucide/svelte/icons/inbox';
 import CalendarDays from '@lucide/svelte/icons/calendar-days';
 import CalendarCheck from '@lucide/svelte/icons/calendar-check';
+import Ticket from '@lucide/svelte/icons/ticket';
 import Megaphone from '@lucide/svelte/icons/megaphone';
 import DoorOpen from '@lucide/svelte/icons/door-open';
 import Settings from '@lucide/svelte/icons/settings';
@@ -25,9 +26,7 @@ export function staffSections(roles: RoleName[]) {
 					{ href: '/services', label: m.bulletin_services(), icon: CalendarDays }
 				]
 			: []),
-		...(pastor || admin
-			? [{ href: '/event-setup', label: m.nav_events(), icon: CalendarCheck }]
-			: []),
+		...(pastor || admin ? [{ href: '/event-setup', label: m.nav_events(), icon: Ticket }] : []),
 		...(admin
 			? [{ href: '/announcements', label: m.bulletin_announcements(), icon: Megaphone }]
 			: []),

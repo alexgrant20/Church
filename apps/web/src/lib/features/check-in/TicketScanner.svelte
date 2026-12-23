@@ -7,6 +7,7 @@
 	type DetectorConstructor = new (options: { formats: string[] }) => Detector;
 	let { oncode, fallback }: { oncode: (code: string) => void; fallback: () => void } = $props();
 	let showing = $state(false);
+	let problem = $state('');
 	let video = $state<HTMLVideoElement>();
 	let stream: MediaStream | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -52,7 +53,11 @@
 	async function scan() {
 		if (showing) return;
 		const detector = (window as Window & { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
-		if (!('BarcodeDetector' in window) || !detector || !navigator.mediaDevices) return fallback();
+		if (!('BarcodeDetector' in window) || !detector || !navigator.mediaDevices) {
+			problem = m.scan_not_supported();
+			return fallback();
+		}
+		problem = '';
 		const started = ++generation;
 		showing = true;
 		try {
@@ -70,7 +75,9 @@
 			if (started === generation)
 				void detect(new detector({ formats: ['qr_code'] }), video, started);
 		} catch {
-			if (started === generation) close();
+			if (started !== generation) return;
+			problem = m.scan_no_camera();
+			close();
 		}
 	}
 </script>
@@ -87,5 +94,6 @@
 		<Button variant="secondary" onclick={close}>{m.event_door_stop_scan()}</Button>
 	{:else}
 		<Button variant="secondary" onclick={scan}>{m.event_door_scan()}</Button>
+		{#if problem}<p role="status" class="text-muted">{problem}</p>{/if}
 	{/if}
 </div>

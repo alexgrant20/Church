@@ -19,7 +19,7 @@
 	const phone = new MediaQuery('max-width: 640px');
 	const desktop = new MediaQuery('min-width: 1100px');
 	const columns = $derived([
-		{ label: m.name(), width: phone.current ? undefined : '38%' },
+		{ label: m.name(), width: phone.current ? undefined : desktop.current ? '30%' : '38%' },
 		...(phone.current
 			? []
 			: [
@@ -27,7 +27,7 @@
 					{ label: m.sex() },
 					{ label: m.birth_date() },
 					{ label: m.relation() },
-					...(desktop.current ? [{ label: m.city() }] : [])
+					...(desktop.current ? [{ label: m.city(), width: '20%' }] : [])
 				]),
 		{ label: m.actions(), width: '2.75rem', hiddenLabel: true }
 	]);

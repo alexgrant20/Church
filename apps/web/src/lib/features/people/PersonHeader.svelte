@@ -62,10 +62,8 @@
 </script>
 
 <svelte:head><title>{person.fullName}</title></svelte:head>
-<header
-	class="border-border flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4"
->
-	<div class="flex min-w-0 flex-wrap items-start gap-4">
+<header class="border-border flex items-start justify-between gap-3 rounded-xl border p-4">
+	<div class="flex min-w-0 flex-1 flex-wrap items-start gap-4">
 		{#key person.id}<PersonPhoto {person} {editable} />{/key}
 		<div class="min-w-0 wrap-anywhere">
 			<h1 class="text-lg font-semibold">{person.fullName}</h1>

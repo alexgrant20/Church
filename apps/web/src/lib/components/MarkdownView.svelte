@@ -8,7 +8,10 @@
 		template.innerHTML = html;
 		for (const lineBreak of template.content.querySelectorAll('br')) lineBreak.replaceWith(' ');
 		for (const item of template.content.querySelectorAll('li')) item.append(' ');
-		return [...template.content.childNodes]
+		const nodes = [...template.content.childNodes];
+		const text = nodes.filter((node) => !/^H\d$/.test(node.nodeName) && node.textContent?.trim());
+		// A heading would run into the sentence after it.
+		return (text.length ? text : nodes)
 			.map((node) => node.textContent?.trim())
 			.filter(Boolean)
 			.join(' ');

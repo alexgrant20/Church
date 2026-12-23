@@ -24,18 +24,22 @@
 	}
 </script>
 
-<div class="flex flex-wrap justify-between gap-2">
-	<Button type="submit" loading={busy}>{m.save()}</Button>
-	{#if service}
+{#if service}
+	<div class="flex flex-wrap gap-x-5 gap-y-2">
 		<TextLink href={'/services/' + service.id + '/attendance'} onclick={onclose}
 			>{m.attendance()}</TextLink
-		>
-		<Button variant="danger-outline" disabled={busy} onclick={() => (removing = true)}
-			>{m.remove_service_date()}</Button
 		>
 		{#if new Date(service.startsAt).getTime() < Date.now()}
 			<TextLink href={'/my-services/' + service.id} onclick={onclose}>{m.write_summary()}</TextLink>
 		{/if}
+	</div>
+{/if}
+<div class="flex flex-wrap justify-between gap-2">
+	<Button type="submit" loading={busy}>{m.save()}</Button>
+	{#if service}
+		<Button variant="danger-outline" disabled={busy} onclick={() => (removing = true)}
+			>{m.remove_service_date()}</Button
+		>
 	{/if}
 </div>
 {#if service}

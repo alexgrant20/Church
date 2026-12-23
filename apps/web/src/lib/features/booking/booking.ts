@@ -1,4 +1,10 @@
-import { ageOn, type BookingDetail, type BookingInput, type EventDetail } from '@grii/shared';
+import {
+	ageOn,
+	priceBooking,
+	type BookingDetail,
+	type BookingInput,
+	type EventDetail
+} from '@grii/shared';
 import { branchDate } from '../schedule/schedule';
 
 export type Mode = 'member' | 'guest' | 'counter';
@@ -45,6 +51,21 @@ export function sellableTickets(
 ) {
 	return fittingTickets(event, draft, person).filter(
 		({ price }) => counter || event.onlinePayment || price === 0
+	);
+}
+
+/** Whether the places left are too few for this booking. The server decides again when it is sent. */
+export function joinsWaitlist(event: EventDetail, draft: Draft) {
+	const { needs } = priceBooking(event, draft, new Date());
+	const short = (
+		parts: { id: string; placesLeft: number | null }[],
+		wanted: Record<string, number>
+	) => parts.some(({ id, placesLeft }) => placesLeft !== null && (wanted[id] ?? 0) > placesLeft);
+	return (
+		event.full ||
+		short(event.sessions, { [needs.sessionId]: needs.people }) ||
+		short(event.ticketTypes, needs.ticketTypes) ||
+		short(event.addOns, needs.addOns)
 	);
 }
 

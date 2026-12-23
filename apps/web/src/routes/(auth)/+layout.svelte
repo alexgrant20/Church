@@ -7,7 +7,7 @@
 </script>
 
 <main
-	class="bg-surface grid min-h-dvh content-start min-[641px]:grid-cols-[2fr_3fr] min-[641px]:content-stretch"
+	class="density-member bg-surface grid min-h-dvh content-start min-[641px]:grid-cols-[2fr_3fr] min-[641px]:content-stretch"
 >
 	<div class="hidden items-center justify-center bg-[#8c0001] p-8 min-[641px]:flex">
 		<img src={asset('/brand/grii-logo-source.png')} alt={m.brand_name()} class="w-36 max-w-full" />

@@ -25,7 +25,7 @@
 	</Table.Cell>
 	{#if !phone}
 		<Table.Cell><StatusPill tone="neutral" label={kind} /></Table.Cell>
-		<Table.Cell class="text-right tabular-nums">{count}</Table.Cell>
+		<Table.Cell class="tabular-nums">{count}</Table.Cell>
 		<Table.Cell class="tabular-nums">{date}</Table.Cell>
 	{/if}
 </Table.Row>

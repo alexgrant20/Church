@@ -88,12 +88,12 @@
 	{#if !items.length}<p class="text-muted">{m.setup_no_parts()}</p>{/if}
 	<ul class="divide-rule m-0 list-none divide-y p-0">
 		{#each items as row, index (row.id)}
-			<li class="flex min-h-12 flex-wrap items-center justify-between gap-2 py-1">
+			<li class="grid gap-1 py-2 sm:flex sm:min-h-12 sm:items-center sm:justify-between sm:py-1">
 				<div class="min-w-0 wrap-anywhere">
 					<div class="font-medium">{name(row)}</div>
 					{#if subtitle}<small class="text-muted tabular-nums">{subtitle(row)}</small>{/if}
 				</div>
-				<div class="flex flex-wrap items-center">
+				<div class="-ml-2 flex shrink-0 items-center sm:ml-0">
 					{#if kind !== 'sessions'}
 						<Button
 							variant="tertiary"

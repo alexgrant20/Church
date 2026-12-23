@@ -32,7 +32,7 @@
 	"booking_past": "Past bookings",
 	"booking_empty": "No bookings to show.",
 	"booking_changes_pending": "Could not refresh this booking.",
-	"booking_refund_due": "A refund is due. Contact the church about your payment.",
+	"booking_refund_due": "Refund due: {amount}. Contact the church about your payment.",
 	"error_booking_expired": "This booking expired.",
 	"error_hold_ending": "There is too little time left to start payment.",
 	"load_booking_error": "Could not load this booking.",
@@ -99,7 +99,6 @@
 	"event_book_at_counter": "Book at the church counter.",
 	"my_bookings": "My bookings",
 	"app_name": "GRII Church Management",
-	"staff_sign_in": "Staff sign-in",
 	"email": "Email",
 	"password": "Password",
 	"new_password": "New password",
@@ -390,7 +389,10 @@
 				"local formatted = count: number"
 			],
 			"selectors": ["category"],
-			"match": { "category=one": "{formatted} result", "category=*": "{formatted} results" }
+			"match": {
+				"category=one": "{formatted} result",
+				"category=*": "{formatted} results"
+			}
 		}
 	],
 	"door_results_more": "{count}+ results",
@@ -931,7 +933,6 @@
 	"counter_choose_session": "Choose a session to search the register.",
 	"counter_contact": "Guest contact details",
 	"counter_book": "Book at counter",
-	"counter_success": "Booking confirmed · ticket {code}",
 	"counter_new": "New booking",
 	"counter_takings": "My takings today",
 	"counter_takings_empty": "No counter payments today.",
@@ -957,5 +958,20 @@
 	"event_door_ticket_not_found": "Ticket not found.",
 	"event_door_camera": "Ticket scanner",
 	"error_not_confirmed": "This booking is awaiting confirmation.",
-	"counter_closed": "Counter booking is closed for this event."
+	"counter_closed": "Counter booking is closed for this event.",
+	"choose_option": "Choose…",
+	"booking_join_waitlist": "Join the waitlist",
+	"event_early_until": "Until {date}. After that {price}.",
+	"staff_booking_cancel_paid": "{amount} has been paid. After cancelling, this booking is marked as refund due.",
+	"time_span": "{start} – {end}",
+	"back_home": "Go to Home",
+	"history_photo_set": "{actor} changed the photo.",
+	"history_photo_removed": "{actor} removed the photo.",
+	"history_other": "{actor} changed this person’s details.",
+	"keep_check_in": "Keep check-in",
+	"event_not_found": "This event was not found.",
+	"scan_not_supported": "This browser cannot scan tickets. Type the ticket code.",
+	"scan_no_camera": "The camera could not be opened. Type the ticket code.",
+	"no_summary_yet": "There is no summary for this service yet.",
+	"booking_add_person_first": "Add at least one person."
 }

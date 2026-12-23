@@ -132,7 +132,9 @@
 		key={(person) => person.personId}
 		errorText={m.check_in_load_error()}
 	>
-		{#snippet list(rows)}<ul class="divide-rule divide-y">{@render rows()}</ul>{/snippet}
+		{#snippet list(rows)}<ul class="divide-rule m-0 list-none divide-y p-0">
+				{@render rows()}
+			</ul>{/snippet}
 		{#snippet row(person)}
 			<DoorRow
 				{person}

@@ -5,7 +5,6 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import StaffSheet from '$lib/components/StaffSheet.svelte';
-	import { Button } from '$lib/components/ui/button';
 	import { toast } from '$lib/components/ui/sonner';
 	import type { Branch } from '../branches/branch';
 	import { branchDate } from '../schedule/schedule';
@@ -13,19 +12,19 @@
 	import AnnouncementRow from './AnnouncementRow.svelte';
 	import AnnouncementForm from './AnnouncementForm.svelte';
 
-	let { branch }: { branch: Branch } = $props();
+	let { branch, open = $bindable(false) }: { branch: Branch; open?: boolean } = $props();
 	const today = $derived(branchDate(new Date(), branch.timezone));
 	let selected = $state<Announcement | null>(null);
-	let open = $state(false),
-		removing = $state(false),
+	let removing = $state(false),
 		revision = $state(0);
 
-	function edit(item: Announcement | null) {
-		selected = item;
-		open = true;
+	// A sheet opened from the page title is always for a new announcement.
+	function show(next: boolean) {
+		open = next;
+		if (!next) selected = null;
 	}
 	function saved() {
-		open = false;
+		show(false);
 		revision++;
 	}
 	async function remove() {
@@ -36,22 +35,26 @@
 	}
 </script>
 
-<div class="grid gap-4">
-	<div><Button onclick={() => edit(null)}>{m.announcement_new()}</Button></div>
-	<section class="border-border rounded-lg border px-3" aria-label={m.bulletin_announcements()}>
-		<InfiniteList
-			load={(cursor) => loadAnnouncements(branch.id, cursor)}
-			key={(item) => item.id}
-			resetKey={revision}
-			errorText={m.announcements_load_error()}
-		>
-			{#snippet row(item)}<AnnouncementRow {item} {today} onclick={() => edit(item)} />{/snippet}
-			{#snippet empty()}<EmptyState text={m.no_announcements()} />{/snippet}
-		</InfiniteList>
-	</section>
-</div>
+<section class="border-rule border-t" aria-label={m.bulletin_announcements()}>
+	<InfiniteList
+		load={(cursor) => loadAnnouncements(branch.id, cursor)}
+		key={(item) => item.id}
+		resetKey={revision}
+		errorText={m.announcements_load_error()}
+	>
+		{#snippet row(item)}<AnnouncementRow
+				{item}
+				{today}
+				onclick={() => {
+					selected = item;
+					open = true;
+				}}
+			/>{/snippet}
+		{#snippet empty()}<EmptyState text={m.no_announcements()} />{/snippet}
+	</InfiniteList>
+</section>
 
-<StaffSheet bind:open title={selected?.title ?? m.announcement_new()}>
+<StaffSheet bind:open={() => open, show} title={selected?.title ?? m.announcement_new()}>
 	{#if open}<AnnouncementForm
 			item={selected}
 			branchId={branch.id}

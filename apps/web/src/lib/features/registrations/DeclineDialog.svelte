@@ -45,6 +45,7 @@
 			{#snippet children(props)}
 				<textarea
 					{...props}
+					class="ui-control w-full resize-y"
 					rows="4"
 					maxlength="1000"
 					required

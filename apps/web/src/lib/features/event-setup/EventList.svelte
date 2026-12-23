@@ -17,7 +17,7 @@
 		load={(cursor) => listEvents(branchId, cursor)}
 		key={(item) => item.id}
 		resetKey={branchId}
-		errorText={m.load_event_error()}
+		errorText={m.load_events_error()}
 	>
 		{#snippet list(rows)}
 			<div

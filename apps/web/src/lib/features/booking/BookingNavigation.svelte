@@ -15,4 +15,6 @@
 </script>
 
 <Button type="submit" class="min-h-14! w-full!" loading={busy}>{label}</Button>
-{#if back}<Button variant="tertiary" disabled={busy} onclick={back}>{m.booking_back()}</Button>{/if}
+{#if back}<Button variant="secondary" class="w-full" disabled={busy} onclick={back}
+		>{m.booking_back()}</Button
+	>{/if}

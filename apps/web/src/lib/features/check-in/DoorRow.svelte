@@ -55,6 +55,7 @@
 		bind:open={confirm}
 		title={m.door_undo_title({ name: person.fullName })}
 		label={m.undo()}
+		dismiss={m.keep_check_in()}
 		density="member"
 		run={async () => {
 			await onaction('undo');

@@ -82,7 +82,8 @@ test('an usher books a visiting family in cash and sees their takings', async ({
 	await page.getByRole('option', { name: 'Cash' }).click();
 	expect(await auditPage(page)).toEqual([]);
 	await page.getByRole('button', { name: 'Book at counter', exact: true }).click();
-	await expect(page.getByText(/Booking confirmed · ticket [A-Z0-9]{8}/)).toBeVisible();
+	await expect(page.getByRole('status')).toHaveText('Confirmed');
+	await expect(page.getByText(/^[A-Z0-9]{8}$/)).toBeVisible();
 	await page.getByRole('link', { name: 'My takings today' }).click();
 	await expect(page.getByText(/Rp\s*1\.900\.000/)).toBeVisible();
 	await expect(page.getByText('1 booking')).toBeVisible();
@@ -158,7 +159,8 @@ test('an usher reviews a revised price before submitting again', async ({
 		const beforeRetry = await apiJson(await staff.get('/api/events/' + eventId + '/bookings'));
 		expect(beforeRetry.counts.all).toBe(before.counts.all);
 		await page.getByRole('button', { name: 'Book at counter', exact: true }).click();
-		await expect(page.getByText(/Booking confirmed · ticket [A-Z0-9]{8}/)).toBeVisible();
+		await expect(page.getByRole('status')).toHaveText('Confirmed');
+		await expect(page.getByText(/^[A-Z0-9]{8}$/)).toBeVisible();
 		const afterRetry = await apiJson(await staff.get('/api/events/' + eventId + '/bookings'));
 		expect(afterRetry.counts.all).toBe(beforeRetry.counts.all + 1);
 	} finally {

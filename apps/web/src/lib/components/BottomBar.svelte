@@ -18,7 +18,7 @@
 	class="border-border bg-ground @container border-t"
 >
 	<div
-		class="mx-auto grid min-h-[calc(4rem+env(safe-area-inset-bottom))] max-w-160 grid-cols-4 gap-2 px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] @max-[21rem]:gap-1 @max-[21rem]:px-0.5"
+		class="mx-auto grid min-h-[calc(4rem+env(safe-area-inset-bottom))] max-w-160 grid-cols-[repeat(4,minmax(min-content,1fr))] gap-2 px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] @max-[21rem]:gap-1 @max-[21rem]:px-0.5"
 	>
 		{#each bottomBarItems(signedIn) as { href, label, icon: Icon } (href)}
 			{@const current = isBottomBarActive(
@@ -29,7 +29,7 @@
 				href={linkFor?.(href) ?? href}
 				aria-current={current ? 'page' : undefined}
 				class={[
-					'hover:bg-active flex min-h-12 flex-col items-center justify-center rounded-md px-1 text-center text-[0.9375rem] wrap-anywhere no-underline @max-[21rem]:justify-start @max-[21rem]:px-0 @max-[21rem]:py-1',
+					'hover:bg-active flex min-h-12 flex-col items-center justify-center rounded-md px-1 text-center text-[0.9375rem] wrap-normal no-underline @max-[21rem]:justify-start @max-[21rem]:px-0 @max-[21rem]:py-1 @max-[21rem]:text-[min(0.9375rem,7cqi)]',
 					current ? 'bg-active text-text font-semibold' : 'text-muted'
 				]}
 			>

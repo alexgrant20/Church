@@ -12,18 +12,18 @@
 	import TemplateForm from './TemplateForm.svelte';
 	import { weekdayLabel } from './service-options';
 
-	let { branchId }: { branchId: string } = $props();
+	let { branchId, open = $bindable(false) }: { branchId: string; open?: boolean } = $props();
 	let selected = $state<ServiceTemplate | null>(null);
-	let open = $state(false),
-		removing = $state(false),
+	let removing = $state(false),
 		revision = $state(0);
 
-	function edit(template: ServiceTemplate | null) {
-		selected = template;
-		open = true;
+	// A sheet opened from the page title is always for a new template.
+	function show(next: boolean) {
+		open = next;
+		if (!next) selected = null;
 	}
 	function saved() {
-		open = false;
+		show(false);
 		revision++;
 	}
 	async function remove() {
@@ -34,44 +34,44 @@
 	}
 </script>
 
-<div class="grid gap-4">
-	<div><Button onclick={() => edit(null)}>{m.new_template()}</Button></div>
-	<section class="border-border rounded-lg border px-3">
-		<InfiniteList
-			load={(cursor) => loadTemplates(branchId, cursor)}
-			resetKey={revision}
-			key={(item) => item.id}
-			errorText={m.templates_load_error()}
-		>
-			{#snippet row(item)}
-				<Button
-					variant="tertiary"
-					class="border-rule min-h-12 w-full justify-start rounded-none border-b px-1 text-start [&>span]:flex-wrap [&>span]:justify-start"
-					onclick={() => edit(item)}
+<section class="border-rule border-t" aria-label={m.service_templates()}>
+	<InfiniteList
+		load={(cursor) => loadTemplates(branchId, cursor)}
+		resetKey={revision}
+		key={(item) => item.id}
+		errorText={m.templates_load_error()}
+	>
+		{#snippet row(item)}
+			<Button
+				variant="tertiary"
+				class="border-rule min-h-12 w-full justify-start rounded-none border-x-0 border-t-0 border-b px-0 py-2 text-start [&>span]:grid [&>span]:w-full [&>span]:justify-stretch sm:[&>span]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)] sm:[&>span]:gap-x-4"
+				onclick={() => {
+					selected = item;
+					open = true;
+				}}
+			>
+				<span class="font-semibold">{item.name}</span>
+				<span class="text-muted text-xs tabular-nums"
+					>{m.service_date_time({
+						date: weekdayLabel(item.weekday),
+						time: item.startTime.slice(0, 5)
+					})}</span
 				>
-					<span class="font-semibold">{item.name}</span>
-					<span class="text-muted text-xs tabular-nums"
-						>{m.service_date_time({
-							date: weekdayLabel(item.weekday),
-							time: item.startTime.slice(0, 5)
-						})}</span
-					>
-					<span class="text-muted text-xs"
-						>{item.location
-							? m.service_place_language({
-									place: item.location,
-									language: serviceLanguage(item.language)
-								})
-							: serviceLanguage(item.language)}</span
-					>
-				</Button>
-			{/snippet}
-			{#snippet empty()}<EmptyState text={m.no_templates()} />{/snippet}
-		</InfiniteList>
-	</section>
-</div>
+				<span class="text-muted text-xs"
+					>{item.location
+						? m.service_place_language({
+								place: item.location,
+								language: serviceLanguage(item.language)
+							})
+						: serviceLanguage(item.language)}</span
+				>
+			</Button>
+		{/snippet}
+		{#snippet empty()}<EmptyState text={m.no_templates()} />{/snippet}
+	</InfiniteList>
+</section>
 
-<StaffSheet bind:open title={selected?.name ?? m.new_template()}>
+<StaffSheet bind:open={() => open, show} title={selected?.name ?? m.new_template()}>
 	{#if open}<TemplateForm
 			{branchId}
 			template={selected}

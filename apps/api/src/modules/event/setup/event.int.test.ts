@@ -95,6 +95,26 @@ test('branch events include the earliest live session start, or null without ses
 	);
 });
 
+test('branch events are ordered by their first session, across pages', async () => {
+	const { branchId, cookie } = await signIn();
+	const august = await makeEvent(cookie, branchId);
+	const september = await makeEvent(cookie, branchId);
+	const july = await makeEvent(cookie, branchId);
+	await db.$client`insert into event_sessions (event_id, name, starts_at, ends_at) values
+		(${august}, 'August', '2027-08-12T00:00Z', '2027-08-12T01:00Z'),
+		(${september}, 'September', '2027-09-12T00:00Z', '2027-09-12T01:00Z'),
+		(${july}, 'July', '2027-07-12T00:00Z', '2027-07-12T01:00Z')`;
+	const ids: string[] = [];
+	let cursor = '';
+	do {
+		const path = 'events?limit=1&branchId=' + branchId + cursor;
+		const page = await (await request('GET', path, cookie)).json();
+		ids.push(...page.items.map(({ id }: { id: string }) => id));
+		cursor = page.nextCursor ? '&cursor=' + encodeURIComponent(page.nextCursor) : '';
+	} while (cursor);
+	expect(ids).toEqual([july, august, september]);
+});
+
 test('updates the shown-on set and omits the owning branch', async () => {
 	const { branchId, cookie } = await signIn();
 	const other = await otherBranch();

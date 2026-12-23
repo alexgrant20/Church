@@ -29,9 +29,9 @@
 
 <div class="density-member bg-surface min-h-dvh">
 	<header class="border-border bg-ground border-b">
-		<div class="mx-auto flex min-h-12 max-w-160 flex-wrap items-center gap-2 px-4 py-1">
+		<div class="mx-auto flex min-h-12 max-w-160 flex-wrap items-center gap-x-1 gap-y-2 px-4 py-1">
 			<BrandTile height={40} />
-			<span class="flex-1 font-semibold">{m.door()}</span>
+			<span class="flex-1 text-[0.9375rem] font-semibold">{m.door()}</span>
 			<LanguageSwitch />
 			<ThemeSwitch />
 			{#if session.actor}<Button variant="tertiary" onclick={signOut}>{m.sign_out()}</Button>{/if}

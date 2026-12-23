@@ -1,3 +1,4 @@
+import { fillDate } from '../support/date-field';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { branchEmail } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
@@ -51,7 +52,7 @@ test('a template creates thirteen speaker slots', async ({ page }) => {
 	await page.getByRole('button', { name: 'New template' }).click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel('Service name').fill(template.name);
-	await sheet.getByLabel('Start time').fill(template.startTime);
+	await fillDate(sheet, 'Start time', template.startTime);
 	await sheet.getByRole('button', { name: 'Save' }).click();
 	await expect(sheet).toBeHidden();
 	const grid = await openGrid(page);

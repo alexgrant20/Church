@@ -13,7 +13,7 @@
 
 <section class="grid gap-2" aria-label={m.counter_title()}>
 	<h2 class="text-xl font-semibold">{m.counter_title()}</h2>
-	<InfiniteList {load} key={(item) => item.id} resetKey={null} errorText={m.load_event_error()}>
+	<InfiniteList {load} key={(item) => item.id} resetKey={null} errorText={m.load_events_error()}>
 		{#snippet list(rows)}<ul class="divide-rule m-0 list-none divide-y p-0">
 				{@render rows()}
 			</ul>{/snippet}
@@ -24,7 +24,7 @@
 					<p class="text-muted">{item.branchName}</p>
 				</div>
 				<a
-					class={['no-underline', buttonVariants({ variant: 'secondary' })]}
+					class={[buttonVariants({ variant: 'secondary' }), 'shrink-0']}
 					href={resolve('/(door)/door/counter/[eventId]', { eventId: item.id })}
 					>{m.counter_open()}</a
 				>

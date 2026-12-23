@@ -18,3 +18,10 @@ export function homeBranchCode(session: HomeSession | null) {
 export function currentBranchCode(session: HomeSession | null, storage?: BranchStorage) {
 	return session ? homeBranchCode(session) : chosenBranch(storage);
 }
+
+const churchScreens = ['/', '/worship', '/events'] as const;
+
+/** Where a guest goes after choosing a church: back to the screen that asked for it. */
+export function churchReturn(next: string | null) {
+	return churchScreens.find((path) => path === next) ?? '/';
+}

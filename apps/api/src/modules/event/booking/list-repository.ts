@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ilike, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import {
 	bookingPeople,
@@ -31,6 +31,7 @@ const fields = {
 	sessionId: eventSessions.id,
 	sessionName: eventSessions.name,
 	sessionStartsAt: eventSessions.startsAt,
+	location: sql<string>`coalesce(${eventSessions.location}, ${events.location})`,
 	timezone: branches.timezone,
 	holdUntil: bookings.holdUntil
 };
@@ -77,9 +78,14 @@ export function memberBookingRows(
 			: when === 'past'
 				? lte(eventSessions.endsAt, now)
 				: undefined;
+	// The next session comes first; past sessions run from the latest back.
+	const order = when === 'upcoming' ? asc : desc;
+	const after =
+		cursor &&
+		sql`(${eventSessions.startsAt}, ${bookings.id}) ${sql.raw(when === 'upcoming' ? '>' : '<')} (${cursor[0]}::timestamptz, ${cursor[1]}::uuid)`;
 	return rows()
-		.where(and(live, eq(bookings.bookerPersonId, personId), window, before(cursor)))
-		.orderBy(desc(bookings.createdAt), desc(bookings.id))
+		.where(and(live, eq(bookings.bookerPersonId, personId), window, after))
+		.orderBy(order(eventSessions.startsAt), order(bookings.id))
 		.limit(limit);
 }
 

@@ -3,6 +3,7 @@ import { priceBooking, type BookingInput, type EventDetail } from '@grii/shared'
 import {
 	blankDraft,
 	counterBody,
+	joinsWaitlist,
 	prepareTickets,
 	sellableTickets,
 	stepCount,
@@ -87,4 +88,21 @@ test('the review uses the shared early-bird and add-on totals', () => {
 	};
 	expect(priceBooking(event, input, new Date(Date.parse(cutoff) - 1)).total).toBe(110);
 	expect(priceBooking(event, input, new Date(cutoff)).total).toBe(130);
+});
+
+test('a booking joins the waitlist when any part has fewer places than it needs', () => {
+	const roomy = {
+		...event,
+		full: false,
+		sessions: event.sessions.map((session) => ({ ...session, placesLeft: 1 })),
+		ticketTypes: event.ticketTypes.map((ticket) => ({ ...ticket, placesLeft: null })),
+		addOns: event.addOns.map((addOn) => ({ ...addOn, price: 0, placesLeft: 2 }))
+	};
+	const person = { ...guest, addOns: [{ addOnId: 'lunch' }] };
+	const draft = { ...blankDraft(roomy), people: [person] };
+	expect(joinsWaitlist(roomy, draft)).toBe(false);
+	expect(joinsWaitlist({ ...roomy, full: true }, draft)).toBe(true);
+	expect(joinsWaitlist(roomy, { ...draft, people: [person, person] })).toBe(true);
+	const noLunch = { ...roomy, addOns: roomy.addOns.map((addOn) => ({ ...addOn, placesLeft: 0 })) };
+	expect(joinsWaitlist(noLunch, draft)).toBe(true);
 });

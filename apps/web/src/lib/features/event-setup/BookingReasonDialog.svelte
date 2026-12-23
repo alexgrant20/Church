@@ -16,6 +16,7 @@
 		dismiss = m.cancel(),
 		run,
 		fields,
+		destructive = false,
 		invalid = false
 	}: {
 		open?: boolean;
@@ -25,6 +26,7 @@
 		dismiss?: string;
 		run: (reason: string) => Promise<void>;
 		fields?: Snippet<[FieldErrors]>;
+		destructive?: boolean;
 		invalid?: boolean;
 	} = $props();
 	let busy = $state(false);
@@ -71,7 +73,7 @@
 				<Alert.Cancel disabled={busy}>{dismiss}</Alert.Cancel>
 				<Button
 					type="submit"
-					variant="secondary"
+					variant={destructive ? 'danger-outline' : 'secondary'}
 					loading={busy}
 					disabled={!reason.trim() || invalid}>{label}</Button
 				>

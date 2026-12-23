@@ -51,7 +51,7 @@
 			})}
 		</p>
 	{:else}<p class="text-muted">{m.pre_check_in_closed()}</p>{/if}
-	<ul class="divide-rule divide-y">
+	<ul class="divide-rule m-0 list-none divide-y p-0">
 		{#each card.household as person (person.personId)}
 			<li>
 				{#if card.preCheckIn.open}

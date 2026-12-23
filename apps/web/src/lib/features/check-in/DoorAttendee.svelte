@@ -31,7 +31,6 @@
 		/>
 	{:else}<p class="font-medium">{person.name}</p>{/if}
 	<small class="text-muted"
-		>{person.ticketTypeName}{#if checked}
-			· {m.event_door_already_checked()}{/if}</small
+		>{person.ticketTypeName}{#if checked}{' · ' + m.event_door_already_checked()}{/if}</small
 	>
 </li>

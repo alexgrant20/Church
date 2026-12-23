@@ -1,5 +1,5 @@
 import { bookings } from '../../../db/schema';
-import { and, asc, eq, inArray, isNull, min, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import { branches, eventBranches, events, eventSessions, ticketTypes } from '../../../db/schema';
 
@@ -24,6 +24,13 @@ export function listEventRows(
 	limit: number,
 	cursor?: [string, string]
 ) {
+	const firstStartsAt =
+		sql<Date | null>`(select min(${eventSessions.startsAt}) from ${eventSessions}
+		where ${eventSessions.eventId} = ${events.id} and ${eventSessions.deletedAt} is null)`.mapWith(
+			eventSessions.startsAt
+		);
+	// An event without a session yet has no date: it stands where its booking closes.
+	const listDate = sql`coalesce(${firstStartsAt}, ${events.bookingClosesAt})`;
 	return db
 		.select({
 			id: events.id,
@@ -35,7 +42,8 @@ export function listEventRows(
 			audience: events.audience,
 			quota: events.quota,
 			heldCount: events.heldCount,
-			bookingClosesAt: events.bookingClosesAt
+			bookingClosesAt: events.bookingClosesAt,
+			firstStartsAt
 		})
 		.from(events)
 		.innerJoin(branches, and(eq(branches.id, events.branchId), isNull(branches.deletedAt)))
@@ -44,24 +52,11 @@ export function listEventRows(
 				eq(events.branchId, branchId),
 				branchScope(scope),
 				isNull(events.deletedAt),
-				cursor &&
-					sql`(${events.bookingClosesAt}, ${events.id}) > (${cursor[0]}::timestamptz, ${cursor[1]}::uuid)`
+				cursor && sql`(${listDate}, ${events.id}) > (${cursor[0]}::timestamptz, ${cursor[1]}::uuid)`
 			)
 		)
-		.orderBy(asc(events.bookingClosesAt), asc(events.id))
+		.orderBy(asc(listDate), asc(events.id))
 		.limit(limit + 1);
-}
-
-export function firstEventSessionDates(ids: string[], scope: EventScope) {
-	return db
-		.select({ id: events.id, firstStartsAt: min(eventSessions.startsAt) })
-		.from(events)
-		.innerJoin(
-			eventSessions,
-			and(eq(events.id, eventSessions.eventId), isNull(eventSessions.deletedAt))
-		)
-		.where(and(inArray(events.id, ids), branchScope(scope), isNull(events.deletedAt)))
-		.groupBy(events.id);
 }
 
 function eventQuery(conn: Conn, id: string, scope: EventScope, bookingId = false) {

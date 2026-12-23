@@ -69,7 +69,11 @@
 		</header>
 		<div data-print-content class="member-print">
 			{#if service.summary}<MarkdownView value={service.summary} />
-			{:else}<EmptyState text={m.summary_after_service()} />{/if}
+			{:else}<EmptyState
+					text={new Date(service.endsAt).getTime() > Date.now()
+						? m.summary_after_service()
+						: m.no_summary_yet()}
+				/>{/if}
 		</div>
 	</MemberShell>
 {:catch error}

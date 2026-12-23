@@ -29,6 +29,11 @@ export function dateLocale() {
 	return locale === 'en' ? 'en-GB' : locale;
 }
 
+/** The same rule inside a date or time field, where the locale gives the separators. */
+export function segmentText(part: string, value: string) {
+	return part === 'literal' ? value.replace('.', ':') : value;
+}
+
 /** Indonesian formatting would print 09.30, but times read 09:30 in every language. */
 export function formatClock(value: string | Date, timeZone?: string) {
 	return new Intl.DateTimeFormat('en-GB', {
