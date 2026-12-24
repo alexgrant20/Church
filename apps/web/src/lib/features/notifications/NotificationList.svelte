@@ -14,8 +14,8 @@
 	import { listNotifications, notifications, type NotificationItem } from './notifications.svelte';
 
 	let { onopen }: { onopen?: () => void } = $props();
-	// The first line on screen; UUID v7 ids sort by time, and an empty list comes before any id.
-	let newest = $state<string>();
+	// The first page on screen, newest first; undefined until it is loaded.
+	let seen = $state.raw<string[]>();
 	let revision = $state(0);
 	let marking = $state(false);
 	const tapped = new SvelteSet<string>();
@@ -23,26 +23,27 @@
 	const resetKey = $derived([getLocale(), revision].join());
 
 	$effect(() => {
-		if (newest !== undefined && notifications.newest > newest) untrack(() => revision++);
+		// UUID v7 ids sort by time, and an empty list comes before any id.
+		if (seen && notifications.newest > (seen[0] ?? '')) untrack(() => revision++);
 	});
 
 	async function load(cursor: string | null) {
 		const page = await listNotifications(cursor);
-		if (!cursor) newest = page.items[0]?.id ?? '';
+		if (!cursor) seen = page.items.map(({ id }) => id);
 		return page;
 	}
 
-	function read(item: NotificationItem) {
+	async function read(item: NotificationItem) {
 		if (item.read || tapped.has(item.id)) return;
 		tapped.add(item.id);
-		void notifications.read(item.id);
+		if (!(await notifications.read(item.id))) tapped.delete(item.id);
 	}
 
 	async function readAll() {
-		if (!newest) return;
+		if (!seen?.length) return;
 		marking = true;
 		try {
-			await notifications.readUpTo(newest);
+			await notifications.readSeen(seen);
 			revision++;
 		} catch (error) {
 			toast.error(fieldError(error instanceof ApiError ? error.code : 'error_unexpected'));
@@ -69,7 +70,7 @@
 {/snippet}
 
 <div class="grid gap-3">
-	{#if newest && notifications.unread}
+	{#if seen?.length && notifications.unread}
 		<Button variant="secondary" class="justify-self-end" loading={marking} onclick={readAll}
 			>{m.notifications_read_all()}</Button
 		>
@@ -85,7 +86,7 @@
 						href={item.path}
 						class={[look, 'hover:bg-raised no-underline']}
 						onclick={() => {
-							read(item);
+							void read(item);
 							onopen?.();
 						}}>{@render line(item, unread)}</TextLink
 					>

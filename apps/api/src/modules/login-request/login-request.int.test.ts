@@ -162,3 +162,14 @@ test('the answer and the new account use the language of the request', async () 
 		.where(eq(accounts.personId, approved.id));
 	expect(account.locale).toBe('en');
 });
+
+test('the emails follow the language of an account from before', async () => {
+	const { actor, branchId } = await signIn();
+	const person = await seedNoEmail(branchId);
+	await db.insert(accounts).values({ personId: person.id, locale: 'id' });
+	await ask(person.memberId, '1970-05-06', 'a@mail.id', 'en');
+	await approveLoginRequest(actor, (await listLoginRequests(actor, {})).items[0].id);
+	expect(await db.select().from(emailOutbox)).toMatchObject([
+		{ toEmail: 'a@mail.id', subject: 'Buat kata sandi Anda' }
+	]);
+});

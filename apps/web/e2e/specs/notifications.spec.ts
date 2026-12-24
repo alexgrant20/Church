@@ -43,7 +43,7 @@ const approve = (request: APIRequestContext, personId: string, name: string) =>
 async function clear(page: Page) {
 	const { items } = await (await page.request.get('/api/me/notifications')).json();
 	if (items[0])
-		await page.request.post('/api/me/notifications/read', { data: { upTo: items[0].id } });
+		await page.request.post('/api/me/notifications/read', { data: { seen: [items[0].id] } });
 }
 
 async function choose(page: Page, name: string) {
@@ -120,6 +120,32 @@ test('a line still opens when marking it as read fails', async ({ page, request,
 	await expect(page).toHaveURL('/me');
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(bell(page, 'Notifications, 1 unread')).toBeVisible();
+});
+
+test('a line without a page is unread again when marking it as read fails', async ({
+	page,
+	context
+}) => {
+	await context.addCookies(staff);
+	await clear(page);
+	await tell(page.request, staffId, 'preaching_removed', {
+		startsAt: '2027-01-10T01:00:00Z',
+		service: 'Sunday Service',
+		branch: 'Test branch',
+		timezone: 'Asia/Jakarta'
+	});
+	await page.route('**/api/me/notifications/*/read', (route) => route.abort());
+	await page.goto('/people');
+	await bell(page, 'Notifications, 1 unread').click();
+	const line = page.getByRole('dialog').getByRole('button', { name: /no longer scheduled/ });
+	const failed = page.waitForEvent('requestfailed');
+	await line.click();
+	await failed;
+	await expect(line).toContainText('unread');
+	await page.unroute('**/api/me/notifications/*/read');
+	await line.click();
+	await expect(line).toHaveCount(0);
+	await expect(page.getByRole('dialog').getByText('unread', { exact: true })).toHaveCount(0);
 });
 
 test('mark all reads what was on screen and leaves what arrived after it', async ({
