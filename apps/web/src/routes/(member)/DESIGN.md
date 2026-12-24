@@ -15,7 +15,7 @@ Members use phones, and many are older or less used to apps. Design every screen
 ## 2. Shell
 
 - 16px side margins. No sidebar at any width.
-- **Top bar,** 48px on `--ground`: a `#8c0001` logo tile 40px tall (logo 24px), the screen title, the theme switch, and at most one action.
+- **Top bar,** 48px on `--ground`: a `#8c0001` logo tile 40px tall (logo 24px), the screen title, the notification bell once signed in, the language and theme switches, and at most one action. The bell shows the number of unread notifications in `--text`, never in brand red, and opens `/notifications`.
 - **Bottom bar** with Home, Worship, Events, and Me (Sign in for guests). Each destination has a 24px icon over a 15px label. It is at least 64px tall plus the safe-area inset. The active destination uses `--text`; the others use `--muted`.
 - **Wider than 640px:** the same layout in a centred column of at most 640px. The bottom bar stays.
 

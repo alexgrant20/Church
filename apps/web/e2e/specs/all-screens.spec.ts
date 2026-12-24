@@ -36,6 +36,7 @@ test.beforeAll(async ({ request }) => {
 		'/me/people/' + self + '/edit',
 		'/me/people/' + self + '/email',
 		'/me/add',
+		'/notifications',
 		'/register/' + (await link.json()).token,
 		'/login-request'
 	];
