@@ -17,6 +17,7 @@ import { publicEventRoutes } from './modules/event/setup/public-routes';
 import { locationRoutes } from './modules/location/routes';
 import { loginRequestRoutes } from './modules/login-request/routes';
 import { memberRoutes } from './modules/member/routes';
+import { notificationRoutes } from './modules/notification/routes';
 import { counterRoutes, paymentRoutes } from './modules/payment/routes';
 import { personRoutes } from './modules/person/routes';
 import { registerRoutes } from './modules/registration/public-routes';
@@ -34,6 +35,7 @@ export function createApp() {
 		.use(locationRoutes)
 		.use(loginRequestRoutes)
 		.use(memberRoutes)
+		.use(notificationRoutes)
 		.use(personRoutes)
 		.use(registerRoutes)
 		.use(registrationRoutes)
