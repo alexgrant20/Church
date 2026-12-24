@@ -1,106 +1,103 @@
 import type { Tx } from '../../../db/client';
-import { enqueueMail } from '../../outbox/service';
+import { notify, type Notice } from '../../notification/service';
+import type { Texts } from '../../notification/texts';
+import { formatMove, formatWhen } from '../../notification/when';
 import type { ServiceRow } from '../service/repository';
-import { speakerEmails } from './repository';
 
-type MailService = Pick<ServiceRow, 'startsAt' | 'name' | 'location' | 'speakerPersonId'> & {
-	branchName: string;
-	timezone: string;
-};
+type Branch = { branchName: string; timezone: string };
+type BranchService = Branch &
+	Pick<ServiceRow, 'id' | 'startsAt' | 'name' | 'location' | 'speakerPersonId'>;
+type Timed = BranchService & Pick<ServiceRow, 'endsAt'>;
 
-function serviceLine(service: MailService) {
-	const date = new Intl.DateTimeFormat('en-GB', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		hour: '2-digit',
-		minute: '2-digit',
-		hourCycle: 'h23',
-		timeZone: service.timezone
-	}).formatToParts(service.startsAt);
-	const parts = Object.fromEntries(date.map(({ type, value }) => [type, value]));
-	const when = `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute}`;
-	return [when, service.name, service.branchName, service.location].filter(Boolean).join(' · ');
-}
+const bodyLine = (when: string, service: BranchService) =>
+	[when, service.name, service.branchName, service.location].filter(Boolean).join(' · ');
 
-export const speakerMail = {
-	published: (services: MailService[]) => ({
-		subject: 'You are scheduled to preach',
-		body: services.map(serviceLine).join('\n')
-	}),
-	changed: (before: MailService, after: MailService) => ({
-		subject: 'Your preaching schedule changed',
-		body: 'Previously: ' + serviceLine(before) + '\nNow: ' + serviceLine(after)
-	}),
-	removed: (service: MailService) => ({
-		subject: 'You are no longer scheduled to preach',
-		body: serviceLine(service)
-	})
-};
-
-type Notice = { personId: string; subject: string; body: string };
-
-async function enqueueNotices(tx: Tx, notices: Notice[]) {
-	if (!notices.length) return;
-	const rows = await speakerEmails(tx, [...new Set(notices.map(({ personId }) => personId))]);
-	const emails = new Map(rows.map(({ id, email }) => [id, email]));
-	await enqueueMail(
-		tx,
-		notices.flatMap(({ personId, ...notice }) => {
-			const toEmail = emails.get(personId);
-			return toEmail ? [{ ...notice, toEmail }] : [];
-		})
-	);
-}
-
-export function notifyPublished(tx: Tx, services: MailService[]) {
-	const groups = new Map<string, MailService[]>();
-	for (const service of services) {
-		if (!service.speakerPersonId) continue;
-		const group = groups.get(service.speakerPersonId) ?? [];
-		group.push(service);
-		groups.set(service.speakerPersonId, group);
-	}
-	return enqueueNotices(
-		tx,
-		[...groups].map(([personId, group]) => ({
-			personId,
-			...speakerMail.published(
-				group.sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime())
+const serviceLines =
+	(services: BranchService[]) =>
+	({ locale }: Texts) =>
+		services
+			.map((service) =>
+				bodyLine(formatWhen(service.startsAt, service.timezone, locale, true), service)
 			)
-		}))
+			.join('\n');
+
+const spot = ({ startsAt, name, branchName, timezone }: BranchService) => ({
+	startsAt: startsAt.toISOString(),
+	service: name,
+	branch: branchName,
+	timezone
+});
+
+function scheduled(personId: string, services: BranchService[]): Notice {
+	return {
+		personId,
+		kind: 'preaching_scheduled',
+		data: { serviceId: services[0].id, count: services.length, ...spot(services[0]) },
+		body: serviceLines(services)
+	};
+}
+
+function removed(personId: string, service: BranchService): Notice {
+	return {
+		personId,
+		kind: 'preaching_removed',
+		data: spot(service),
+		body: serviceLines([service])
+	};
+}
+
+function changed(personId: string, before: Timed, after: Timed): Notice {
+	const times = ({ startsAt, endsAt }: Timed) => ({
+		startsAt: startsAt.toISOString(),
+		endsAt: endsAt.toISOString()
+	});
+	const { branchName: branch, timezone } = after;
+	const move = { before: times(before), after: times(after), timezone };
+	return {
+		personId,
+		kind: 'preaching_changed',
+		data: { serviceId: after.id, branch, ...move },
+		body: (texts) => {
+			const { from, to } = formatMove(move, texts.locale, true);
+			return texts.preachingMoved(bodyLine(from, before), bodyLine(to, after));
+		}
+	};
+}
+
+export function notifyPublished(tx: Tx, services: BranchService[]) {
+	const groups = Map.groupBy(services, ({ speakerPersonId }) => speakerPersonId);
+	return notify(
+		tx,
+		[...groups].flatMap(([personId, group]) =>
+			personId
+				? [
+						scheduled(
+							personId,
+							group.sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime())
+						)
+					]
+				: []
+		)
 	);
 }
 
-export function notifyServiceChange(
-	tx: Tx,
-	before: ServiceRow,
-	after: ServiceRow,
-	branch: { branchName: string; timezone: string }
-) {
+export function notifyServiceChange(tx: Tx, before: ServiceRow, after: ServiceRow, row: Branch) {
 	if (before.status !== 'published') return;
+	const branch = { branchName: row.branchName, timezone: row.timezone };
+	const was = { ...before, ...branch };
+	const is = { ...after, ...branch };
+	const from = before.speakerPersonId;
+	const to = after.deletedAt ? null : after.speakerPersonId;
 	const notices: Notice[] = [];
-	if (before.speakerPersonId !== after.speakerPersonId || after.deletedAt) {
-		if (before.speakerPersonId)
-			notices.push({
-				personId: before.speakerPersonId,
-				...speakerMail.removed({ ...before, ...branch })
-			});
-		if (after.speakerPersonId && !after.deletedAt)
-			notices.push({
-				personId: after.speakerPersonId,
-				...speakerMail.published([{ ...after, ...branch }])
-			});
+	if (from !== to) {
+		if (from) notices.push(removed(from, was));
+		if (to) notices.push(scheduled(to, [is]));
 	} else if (
-		after.speakerPersonId &&
+		to &&
 		(before.startsAt.getTime() !== after.startsAt.getTime() ||
 			before.endsAt.getTime() !== after.endsAt.getTime())
 	) {
-		notices.push({
-			personId: after.speakerPersonId,
-			...speakerMail.changed({ ...before, ...branch }, { ...after, ...branch })
-		});
+		notices.push(changed(to, was, is));
 	}
-	return enqueueNotices(tx, notices);
+	return notify(tx, notices);
 }

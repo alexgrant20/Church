@@ -2,7 +2,6 @@ import {
 	approveInput,
 	declineInput,
 	personParams,
-	type Locale,
 	type StoredRegistrationPerson
 } from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
@@ -10,6 +9,7 @@ import { ConflictError, NotFoundError } from '../../../errors';
 import { ensureAccount, inviteToSetPassword } from '../../account/service';
 import { diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
+import { notify } from '../../notification/service';
 import { textsFor } from '../../notification/texts';
 import { enqueueMail } from '../../outbox/service';
 import {
@@ -20,6 +20,8 @@ import {
 import type { Actor } from '../../scope/actor';
 import { findRegistration, markDecided } from './repository';
 import { evaluateRegistration } from './service';
+
+type Registration = Awaited<ReturnType<typeof findRegistration>>;
 
 async function lockPending(tx: Tx, actor: Actor, id: string) {
 	personParams.parse({ id });
@@ -93,10 +95,15 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 
 async function notifyApproved(
 	tx: Tx,
-	{ contactEmail, locale }: { contactEmail: string; locale: Locale },
+	{ submittedByPersonId: personId, contactEmail, locale, payload }: Registration,
 	added: { email: string | null }[]
 ) {
-	await enqueueMail(tx, [{ toEmail: contactEmail, ...textsFor(locale).registrationApproved() }]);
+	if (personId) {
+		const data = { name: payload.people[0].fullName };
+		await notify(tx, [{ personId, kind: 'addition_approved', data }]);
+	} else {
+		await enqueueMail(tx, [{ toEmail: contactEmail, ...textsFor(locale).registrationApproved() }]);
+	}
 	await inviteToSetPassword(
 		tx,
 		added.flatMap(({ email }) => (email ? [email] : [])),
@@ -117,11 +124,20 @@ export async function declineRegistration(actor: Actor, id: string, input: unkno
 			status: 'declined',
 			declineReason: reason
 		});
-		await enqueueMail(tx, [
-			{
-				toEmail: registration.contactEmail,
-				...textsFor(registration.locale).registrationDeclined(reason)
-			}
-		]);
+		await notifyDeclined(tx, registration, reason);
 	});
+}
+
+// Only someone adding to their own household can sign in already; a new household gets an email.
+function notifyDeclined(
+	tx: Tx,
+	{ submittedByPersonId: personId, contactEmail, locale, payload }: Registration,
+	reason: string
+) {
+	if (!personId)
+		return enqueueMail(tx, [
+			{ toEmail: contactEmail, ...textsFor(locale).registrationDeclined(reason) }
+		]);
+	const data = { name: payload.people[0].fullName, reason };
+	return notify(tx, [{ personId, kind: 'addition_declined', data }]);
 }

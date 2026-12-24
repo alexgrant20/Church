@@ -84,10 +84,3 @@ export async function findClash(
 	if (!row) return undefined;
 	return { ...row, startsAt: row.startsAt.toISOString(), endsAt: row.endsAt.toISOString() };
 }
-
-export function speakerEmails(tx: Tx, personIds: string[]) {
-	return tx
-		.select({ id: people.id, email: people.email })
-		.from(people)
-		.where(and(inArray(people.id, personIds), isNull(people.deletedAt)));
-}

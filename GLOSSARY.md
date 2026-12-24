@@ -174,6 +174,12 @@ _Avoid_: Daftar Tunggu (in code and English copy), queue
 The short time a pending **Booking** keeps its places before it is paid, confirmed, or released.
 _Avoid_: Reservation
 
+## Messages
+
+**Notification**:
+A short message in the app for one **Person** about something that concerns them, usually also sent by email.
+_Avoid_: Notice, alert
+
 ## Indonesian terms
 
 Code and English copy use the English word.
@@ -212,6 +218,7 @@ Code and English copy use the English word.
 | Penerima Tamu           | usher                 |
 | Absensi, Presensi       | attendance            |
 | Tamu                    | walk-in               |
+| Notifikasi              | notification          |
 
 ## Words on screen
 
@@ -245,3 +252,4 @@ church reviewer has checked them.
 | Waitlist          | Daftar Tunggu     | 候补名单 | 候補名單 |
 | Amount due        | Sisa tagihan      | 待付金额 | 待付金額 |
 | Refund            | Pengembalian dana | 退款     | 退款     |
+| Notification      | Notifikasi        | 通知     | 通知     |

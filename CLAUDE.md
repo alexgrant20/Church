@@ -101,11 +101,11 @@ One exception (user, 2026-12-10): the check-in register search and attendance na
 - Uniqueness rules are DB constraints (unique indexes), not check-then-insert code.
 - Postgres uses snake_case and TypeScript uses camelCase. Drizzle maps them; never map by hand.
 - Primary keys are UUID v7 (`uuidv7()`, Postgres 18).
-- **Soft delete only.** Church data is never deleted: set `deleted_at`, filter `deleted_at is null` by default, and make unique indexes partial `where deleted_at is null`. Only `sessions`, `otp_codes`, `login_throttles`, `email_codes`, `ip_throttles`, and sent `email_outbox` rows older than 30 days are hard-deleted.
+- **Soft delete only.** Church data is never deleted: set `deleted_at`, filter `deleted_at is null` by default, and make unique indexes partial `where deleted_at is null`. Only `sessions`, `otp_codes`, `login_throttles`, `email_codes`, `ip_throttles`, sent `email_outbox` rows older than 30 days, and `notifications` older than 90 days are hard-deleted.
 
 ## Audit log
 
-- Every mutation writes an audit row through `recordAudit(tx, ...)` **inside the same transaction**.
+- Every mutation writes an audit row through `recordAudit(tx, ...)` **inside the same transaction**. The one exception is marking a Notification read.
 - `diff` holds **only the changed fields**: `{ field: { before, after } }`. Build it with the shared diff helper. Never store the full record. A create stores `after` values only.
 - Never put secrets in audit rows (password hashes, OTP codes, tokens).
 - **(later)** When an adult acts for a household member, the row records both `actor_person_id` and `on_behalf_of_person_id`.
@@ -131,7 +131,7 @@ One exception (user, 2026-12-10): the check-in register search and attendance na
 ## UI rules
 
 - Every list and table loads pages over keyset pagination with infinite scroll. Never load a full table into the browser. **(later)** Virtualized rows and Select2-like searchable selects.
-- All user-facing text comes from Paraglide messages. No hard-coded strings. A new text goes in `en.json` and `id.json`; `messages.test.ts` fails without it.
+- All user-facing text comes from Paraglide messages. No hard-coded strings. The API returns message keys, never translated text; the one exception is Notification lines, which share their wording with the emails in `modules/notification/texts/`. A new text goes in `en.json` and `id.json`; `messages.test.ts` fails without it.
 - The language changes without a reload. A label or formatter made once in a component's script goes in `$derived`.
 - Dialogs, confirmations, and toasts use the shared components. Never call browser `alert()` / `confirm()` / `prompt()`.
 - A reusable custom component goes in `apps/web/src/lib/components/` (shared) or `apps/web/src/lib/features/<feature>/` (one feature), not inside a route.
