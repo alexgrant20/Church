@@ -17,6 +17,7 @@ import { assertMayChangeLogin, givePersonEmail } from '../person/service';
 import { consumeVerifiedEmail, hitIpLimit, requestEmailCode } from '../registration/code/service';
 import type { Actor } from '../scope/actor';
 import {
+	countPendingLoginRequests,
 	findLoginTarget,
 	insertLoginRequest,
 	lockLoginRequest,
@@ -61,6 +62,10 @@ export async function submitLoginRequest(
 
 export function listLoginRequests(actor: Actor, query: unknown) {
 	return loginRequestPage(actor, registrationListQuery.parse(query));
+}
+
+export function countLoginRequests(actor: Actor, branchId?: string) {
+	return countPendingLoginRequests(actor, branchId);
 }
 
 async function lockPending(tx: Tx, actor: Actor, id: string) {

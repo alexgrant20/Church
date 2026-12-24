@@ -1,9 +1,16 @@
-import { personParams, registrationListQuery, type StoredRegistrationPerson } from '@grii/shared';
+import {
+	pendingCountQuery,
+	personParams,
+	registrationListQuery,
+	type StoredRegistrationPerson
+} from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
+import { countLoginRequests } from '../../login-request/service';
 import type { Actor } from '../../scope/actor';
 import { decideApproval, isSamePerson, type PersonFlag } from './flags';
 import {
+	countPendingRegistrations,
 	findByIdentity,
 	findHouseholdsWithHead,
 	findRegistration,
@@ -22,6 +29,15 @@ type ReviewedPerson = {
 
 export function listRegistrations(actor: Actor, query: unknown) {
 	return pendingPage(actor, registrationListQuery.parse(query));
+}
+
+export async function countPending(actor: Actor, query: unknown) {
+	const { branchId } = pendingCountQuery.parse(query);
+	const [registrations, loginRequests] = await Promise.all([
+		countPendingRegistrations(actor, branchId),
+		countLoginRequests(actor, branchId)
+	]);
+	return { registrations, loginRequests };
 }
 
 function duplicatesIn(keys: (string | null)[]) {

@@ -196,6 +196,8 @@
 	"sheet": "Sheet",
 	"toasts": "Toasts",
 	"menu": "Menu",
+	"menu_waiting": "Menu, {count} waiting",
+	"label_count": "{label} ({count})",
 	"tabs": "Tabs",
 	"table": "Table",
 	"states": "States",

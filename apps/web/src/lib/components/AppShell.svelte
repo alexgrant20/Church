@@ -3,8 +3,10 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages.js';
-	import type { Me } from '$lib/api/session.svelte';
+	import { session, type Me } from '$lib/api/session.svelte';
 	import { signOut } from '$lib/api/sign-out';
+	import { pending } from '../features/registrations/pending.svelte';
+	import { keepFresh } from '$lib/utils/keep-fresh.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import TopBar from './TopBar.svelte';
 	import { staffSections } from './staff-sections';
@@ -19,6 +21,11 @@
 			sections[0]
 	);
 	let signingOut = $state(false);
+
+	keepFresh(
+		() => void pending.refresh(),
+		() => session.currentBranchId
+	);
 
 	async function logout() {
 		if (signingOut) return;

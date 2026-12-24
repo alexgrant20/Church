@@ -186,6 +186,8 @@
 	"error_unexpected": "Terjadi kesalahan. Silakan coba lagi.",
 	"brand_name": "GRII",
 	"menu": "Menu",
+	"menu_waiting": "Menu, {count} menunggu",
+	"label_count": "{label} ({count})",
 	"tabs": "Tab",
 	"table": "Tabel",
 	"error_state": "Kesalahan",

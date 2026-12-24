@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff } from '../../http/actor-plugin';
 import { getLink, rotateLink } from './link/service';
 import { approveRegistration, declineRegistration } from './review/decide-service';
-import { getRegistration, listRegistrations } from './review/service';
+import { countPending, getRegistration, listRegistrations } from './review/service';
 
 export const registrationRoutes = new Elysia()
 	.use(actorPlugin)
@@ -16,6 +16,7 @@ export const registrationRoutes = new Elysia()
 		params: branchParams
 	})
 	.get('/registrations', ({ actor, query }) => listRegistrations(actor, query))
+	.get('/registrations/pending-count', ({ actor, query }) => countPending(actor, query))
 	.get('/registrations/:id', ({ actor, params }) => getRegistration(actor, params.id))
 	.post(
 		'/registrations/:id/approve',

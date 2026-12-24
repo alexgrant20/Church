@@ -3,6 +3,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { session, type Me } from '$lib/api/session.svelte';
 	import BranchSwitcher from '../features/branches/BranchSwitcher.svelte';
+	import { pending } from '../features/registrations/pending.svelte';
 	import BrandTile from './BrandTile.svelte';
 	import TextLink from './TextLink.svelte';
 	import { Button } from './ui/button';
@@ -43,7 +44,9 @@
 				class="hover:bg-raised active:bg-active aria-[current=page]:bg-active flex min-h-[2.125rem] items-center gap-3 rounded-lg px-3 no-underline"
 			>
 				<section.icon class="text-muted size-4 shrink-0" aria-hidden="true" />
-				{section.label}
+				{section.href === '/registrations' && pending.total
+					? m.label_count({ label: section.label, count: pending.total })
+					: section.label}
 			</TextLink>
 		{/each}
 	</nav>

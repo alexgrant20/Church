@@ -7,6 +7,7 @@
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import DecisionBar from '$lib/features/registrations/DecisionBar.svelte';
+	import { pending } from '$lib/features/registrations/pending.svelte';
 	import PersonCard from '$lib/features/registrations/PersonCard.svelte';
 	import { getRegistration } from '$lib/features/registrations/registrations';
 	import { m } from '$lib/paraglide/messages.js';
@@ -14,6 +15,12 @@
 	let { params }: PageProps = $props();
 	let request = $derived(getRegistration(params.id));
 	const reload = () => (request = getRegistration(params.id));
+
+	// Someone else may have decided it already, which also lowers the number in the menu.
+	function changed() {
+		void pending.refresh();
+		reload();
+	}
 </script>
 
 <TextLink href="/registrations" class="mb-3 inline-block">{m.back_to_registrations()}</TextLink>
@@ -37,7 +44,7 @@
 		{/each}
 	</div>
 	{#if registration.status === 'pending'}
-		<DecisionBar {registration} {name} onchanged={reload} />
+		<DecisionBar {registration} {name} onchanged={changed} />
 	{:else}
 		<div class="mt-4"><StatusPill tone="neutral" label={m.already_decided()} /></div>
 	{/if}
