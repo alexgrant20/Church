@@ -2,11 +2,12 @@ import { beforeEach, expect, test } from 'bun:test';
 import { db } from '../../../db/client';
 import { payments, ticketTypes } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
+import { formatWhen } from '../../notification/when';
 import { adjustBooking } from '../../payment/adjust-service';
 import { setSetting } from '../../settings/service';
 import { createBooking } from '../booking/service';
 import { cancelBooking } from '../booking/cancel';
-import { bookingFixture, held } from '../booking/test-fixtures';
+import { bookingFixture, held, storedNotifications } from '../booking/test-fixtures';
 import { updatePart } from '../setup/parts-service';
 import { checkCounters, runHoldsAndOffers } from './job';
 import { getWaitlist } from './estimate';
@@ -48,9 +49,24 @@ test('expiry offers the oldest fitting whole booking and a missed offer advances
 	const offer = first.find(({ id }) => id === fitting.bookingId);
 	expect(offer?.status).toBe('pending');
 	expect(new Date(offer?.hold_until)).toEqual(later(tick, 10));
-	expect(await db.$client`select id from email_outbox where subject like '%offer%'`).toHaveLength(
-		1
-	);
+	const [notice, ...others] = await storedNotifications();
+	expect(others).toEqual([]);
+	expect(notice).toMatchObject({
+		kind: 'booking_offer',
+		data: {
+			bookingId: fitting.bookingId,
+			event: 'Retreat',
+			holdUntil: later(tick, 10).toISOString(),
+			timezone: 'Asia/Jakarta'
+		}
+	});
+	const [mail] = await db.$client`select to_email, subject, body from email_outbox`;
+	expect(mail).toMatchObject({
+		to_email: 'four@example.test',
+		subject: 'Tempat tersedia: Retreat'
+	});
+	const deadline = formatWhen(later(tick, 10), 'Asia/Jakarta', 'id');
+	expect(mail.body).toContain('\nSelesaikan sebelum ' + deadline + '.\n');
 	expect(await runHoldsAndOffers(tick)).toEqual({ expired: 0, offered: 0, closed: 0 });
 	expect(await runHoldsAndOffers(later(tick, 11))).toMatchObject({ expired: 2, offered: 1 });
 	expect((await bookings(f.event.id)).find(({ id }) => id === older.bookingId)?.status).toBe(
@@ -170,8 +186,14 @@ test('a free member moved off the waitlist is told the booking is confirmed', as
 	const f = await fullTicket();
 	await db.$client`update people set email = 'next@example.test' where id = ${f.next.actor.personId}`;
 	await cancelBooking(f.admin.actor, f.held.bookingId, { reason: 'Test' });
-	const mails = await db.$client`select subject from email_outbox`;
-	expect(mails[0].subject).toBe('Booking confirmed');
+	expect(await db.$client`select subject from email_outbox`).toMatchObject([
+		{ subject: 'Pendaftaran acara terkonfirmasi: Retreat' }
+	]);
+	expect((await storedNotifications()).at(-1)).toMatchObject({
+		personId: f.next.actor.personId,
+		kind: 'booking_confirmed',
+		data: { bookingId: f.waiting.bookingId }
+	});
 });
 
 test('the estimate follows the holds on a full ticket type', async () => {

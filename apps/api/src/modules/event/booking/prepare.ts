@@ -1,6 +1,7 @@
-import { priceBooking, type BookingInput, type EventDetail } from '@grii/shared';
+import { priceBooking, type BookingInput, type EventDetail, type Locale } from '@grii/shared';
 import { ConflictError, NotFoundError, ValidationError } from '../../../errors';
 import type { Actor } from '../../scope/actor';
+import { textsFor, type Texts } from '../../notification/texts';
 import { getSetting } from '../../settings/service';
 import { readPublicEvent, publicEventDetail } from '../setup/public-service';
 import { bookingBranch, bookingHousehold } from './repository';
@@ -14,7 +15,12 @@ function checkGuest(event: EventDetail, guest: BookingInput['guest']) {
 		throw new ValidationError({ 'guest.address': 'error_required' });
 }
 
-function describeTickets(event: EventDetail, input: BookingInput, names: Map<string, string>) {
+function describeTickets(
+	event: EventDetail,
+	input: BookingInput,
+	names: Map<string, string>,
+	texts: Texts
+) {
 	return input.people.map((person, index) => {
 		const name = person.personId ? names.get(person.personId) : person.name;
 		const ticket = event.ticketTypes.find(({ id }) => id === person.ticketTypeId)!.name;
@@ -22,7 +28,7 @@ function describeTickets(event: EventDetail, input: BookingInput, names: Map<str
 			const extra = event.addOns.find(({ id }) => id === addOnId)!.name;
 			return choice ? extra + ' (' + choice + ')' : extra;
 		});
-		return (name ?? 'Guest ' + (index + 1)) + ': ' + [ticket, ...extras].join(', ');
+		return (name ?? texts.guest(index + 1)) + ': ' + [ticket, ...extras].join(', ');
 	});
 }
 
@@ -47,7 +53,8 @@ export async function prepareBooking(
 	actor: Actor | null,
 	eventId: string,
 	input: BookingInput,
-	now: Date
+	now: Date,
+	locale: Locale
 ) {
 	const ids = input.people.flatMap(({ personId }) => (personId ? [personId] : []));
 	const [{ event: snapshot, branch, minutes }, people] = await Promise.all([
@@ -76,14 +83,21 @@ export async function prepareBooking(
 		throw new ValidationError({ ['people.' + already + '.personId']: 'error_already_booked' });
 	if (price.total > 0 && !event.onlinePayment) throw new ConflictError('error_no_online_payment');
 	const email = actor ? people[0]?.email : input.guest?.email;
+	const texts = textsFor(actor ? people[0].locale : locale);
 	const details = {
 		event: event.title,
 		session: event.sessions.find(({ id }) => id === input.sessionId)!.name,
 		currency: event.currency,
+		timezone: branch.timeZone,
 		paid: 0,
 		lines: email
-			? describeTickets(event, input, new Map(people.map(({ id, fullName }) => [id, fullName])))
+			? describeTickets(
+					event,
+					input,
+					new Map(people.map(({ id, fullName }) => [id, fullName])),
+					texts
+				)
 			: []
 	};
-	return { price, minutes, email, details };
+	return { price, minutes, email, details, texts };
 }

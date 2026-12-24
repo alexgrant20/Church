@@ -9,6 +9,11 @@ const declined = (subject: string, reason: string) => ({
 	body: `${subject}.\nReason: ${reason}`
 });
 
+const completeBefore = (at: Date | string, timezone: string) =>
+	`Complete it before ${formatWhen(at, timezone, 'en')}.`;
+const bookingConfirmed = (event: string) => `Booking confirmed: ${event}`;
+const placeFree = (event: string) => `A place is free: ${event}`;
+
 export const en: Texts = {
 	locale: 'en',
 	signInCode: (code) => ({
@@ -31,14 +36,20 @@ export const en: Texts = {
 	}),
 	loginRequestDeclined: (reason) => declined('Your login request was not approved', reason),
 	preachingMoved: (before, after) => `Previously: ${before}\nNow: ${after}`,
+	completeBooking: 'Complete your booking',
+	waitlisted: 'You are on the waitlist',
+	guest: (number) => 'Guest ' + number,
+	bookingConfirmed,
+	placeFree,
+	completeBefore,
+	total: 'Total',
+	paid: 'Paid',
+	ticketCode: 'Ticket code',
 	lines: {
-		booking_confirmed: ({ event }) => ({ title: `Booking confirmed: ${event}`, detail: null }),
+		booking_confirmed: ({ event }) => ({ title: bookingConfirmed(event), detail: null }),
 		booking_offer: ({ event, holdUntil, timezone }, now) => ({
-			title: `A place is free: ${event}`,
-			detail:
-				now < new Date(holdUntil)
-					? `Complete it before ${formatWhen(holdUntil, timezone, 'en')}.`
-					: null
+			title: placeFree(event),
+			detail: now < new Date(holdUntil) ? completeBefore(holdUntil, timezone) : null
 		}),
 		preaching_scheduled: (data) => ({
 			title: 'You are scheduled to preach',

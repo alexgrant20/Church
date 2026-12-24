@@ -1,6 +1,7 @@
 import { branchParams, refundInput } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff, requireUsher } from '../../http/actor-plugin';
+import { requestLocale } from '../../http/request-locale';
 import { adjustBooking } from './adjust-service';
 import { startOnlinePayment } from './pay-service';
 import { handleNotification } from './midtrans/notify';
@@ -51,7 +52,8 @@ export const counterRoutes = new Elysia({ name: 'counter-payments' })
 	.resolve(requireUsher)
 	.post(
 		'/events/:id/counter-bookings',
-		({ actor, params, body }) => counterBooking(actor, params.id, body),
+		({ actor, params, body, request }) =>
+			counterBooking(actor, params.id, body, undefined, requestLocale(request)),
 		{
 			params: branchParams
 		}

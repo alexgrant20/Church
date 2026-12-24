@@ -9,6 +9,11 @@ const declined = (subject: string, reason: string) => ({
 	body: `${subject}.\nAlasan: ${reason}`
 });
 
+const completeBefore = (at: Date | string, timezone: string) =>
+	`Selesaikan sebelum ${formatWhen(at, timezone, 'id')}.`;
+const bookingConfirmed = (event: string) => `Pendaftaran acara terkonfirmasi: ${event}`;
+const placeFree = (event: string) => `Tempat tersedia: ${event}`;
+
 export const id: Texts = {
 	locale: 'id',
 	signInCode: (code) => ({
@@ -32,17 +37,23 @@ export const id: Texts = {
 	loginRequestDeclined: (reason) =>
 		declined('Permintaan akses masuk Anda belum dapat disetujui', reason),
 	preachingMoved: (before, after) => `Sebelumnya: ${before}\nSekarang: ${after}`,
+	completeBooking: 'Selesaikan pendaftaran acara Anda',
+	waitlisted: 'Anda masuk daftar tunggu',
+	guest: (number) => 'Tamu ' + number,
+	bookingConfirmed,
+	placeFree,
+	completeBefore,
+	total: 'Total',
+	paid: 'Sudah dibayar',
+	ticketCode: 'Kode tiket',
 	lines: {
 		booking_confirmed: ({ event }) => ({
-			title: `Pendaftaran acara terkonfirmasi: ${event}`,
+			title: bookingConfirmed(event),
 			detail: null
 		}),
 		booking_offer: ({ event, holdUntil, timezone }, now) => ({
-			title: `Tempat tersedia: ${event}`,
-			detail:
-				now < new Date(holdUntil)
-					? `Selesaikan sebelum ${formatWhen(holdUntil, timezone, 'id')}.`
-					: null
+			title: placeFree(event),
+			detail: now < new Date(holdUntil) ? completeBefore(holdUntil, timezone) : null
 		}),
 		preaching_scheduled: (data) => ({
 			title: 'Anda dijadwalkan berkhotbah',

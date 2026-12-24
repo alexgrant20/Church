@@ -3,10 +3,12 @@ import type {
 	BookingChannel,
 	BookingInput,
 	BookingStatus,
-	CounterBookingInput
+	CounterBookingInput,
+	Locale
 } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { recordAudit } from '../../audit/record';
+import type { Notification } from '../../notification/kinds';
 import type { OutboxMessage } from '../../outbox/repository';
 import type { Pricing } from './repository';
 
@@ -25,6 +27,8 @@ export type NewBooking = {
 	input: Pick<BookingInput, 'people' | 'answers'>;
 	price: Pricing;
 	mail?: OutboxMessage;
+	notification?: Notification & { personId: string };
+	locale: Locale;
 	audit: { created: object; moved: object };
 };
 
@@ -90,11 +94,11 @@ function insertBookingRow(eventId: string, booking: NewBooking) {
 			hold_until timestamptz, lines jsonb, answers jsonb)
 	), booked as (
 		insert into bookings (id, event_id, session_id, booker_person_id, guest_name, guest_email, guest_phone,
-			guest_address, consent_at, guest_ip_hash, access_token_hash, channel, created_by_person_id, status, total, ticket_code,
+			guest_address, consent_at, guest_ip_hash, access_token_hash, channel, locale, created_by_person_id, status, total, ticket_code,
 			hold_until, created_at, updated_at)
 		select id, ${eventId}, session_id, booker_person_id, guest_name, guest_email, guest_phone, guest_address,
 			case when guest_email is not null and ${booking.channel !== 'counter'} then statement_timestamp() else null end, decode(guest_ip_hash, 'hex'),
-			decode(access_token_hash, 'hex'), ${booking.channel ?? 'online'}, ${booking.createdByPersonId ?? null}, status, total, ticket_code, hold_until,
+			decode(access_token_hash, 'hex'), ${booking.channel ?? 'online'}, ${booking.locale}, ${booking.createdByPersonId ?? null}, status, total, ticket_code, hold_until,
 			statement_timestamp(), statement_timestamp()
 		from input returning id
 	)`;
@@ -151,10 +155,15 @@ export async function insertBooking(
 		...bookingDetails(booking.input),
 		...updates.map((query, index) => sql`${sql.identifier('counter_' + index)} as (${query})`)
 	];
-	const { id, personId, status, mail, audit } = booking;
+	const { id, personId, status, mail, notification, audit } = booking;
 	if (mail)
 		changes.push(sql`mail as (
 		insert into email_outbox (to_email, subject, body) values (${mail.toEmail}, ${mail.subject}, ${mail.body})
+	)`);
+	if (notification)
+		changes.push(sql`notification as (
+		insert into notifications (person_id, kind, data)
+		values (${notification.personId}, ${notification.kind}, ${JSON.stringify(notification.data)}::jsonb)
 	)`);
 	const ref = {
 		actorPersonId: booking.createdByPersonId ?? personId ?? null,

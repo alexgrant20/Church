@@ -87,7 +87,10 @@ test('a guest can read their waitlist position from the token link', async ({ pa
 	});
 	expect(response.ok(), await response.text()).toBe(true);
 	expect((await response.json()).status).toBe('waitlisted');
-	const mailItem = await mail.waitForMail({ to: email, match: /Booking waitlisted/ });
+	const mailItem = await mail.waitForMail({
+		to: email,
+		match: /You are on the waitlist|Anda masuk daftar tunggu/
+	});
 	await page.goto(mailItem.link!);
 	await expect(
 		page.getByText('You are number 1 in line · 0 places needed ahead of you')

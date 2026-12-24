@@ -2,6 +2,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import {
+	accounts,
 	bookingPeople,
 	bookings,
 	branches,
@@ -62,6 +63,7 @@ export function bookingHousehold(eventId: string, personId: string, selectedIds:
 			fullName: people.fullName,
 			birthDate: people.birthDate,
 			email: booker.email,
+			locale: accounts.locale,
 			alreadyBooked: sql<boolean>`${bookingPeople.id} is not null`
 		})
 		.from(booker)
@@ -74,6 +76,7 @@ export function bookingHousehold(eventId: string, personId: string, selectedIds:
 				inArray(people.id, [...new Set([personId, ...selectedIds])])
 			)
 		)
+		.leftJoin(accounts, eq(accounts.personId, booker.id))
 		.leftJoin(
 			bookingPeople,
 			and(

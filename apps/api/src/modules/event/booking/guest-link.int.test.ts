@@ -1,14 +1,17 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db, inTransaction } from '../../../db/client';
-import { bookings, emailOutbox } from '../../../db/schema';
+import { accounts, bookings, emailOutbox, people } from '../../../db/schema';
 import { resetDb, withTestApp } from '../../../db/test-setup';
 import { runHoldsAndOffers } from '../waitlist/job';
 import { cancelBooking } from './cancel';
 import { adjustBooking } from '../../payment/adjust-service';
+import { textsFor } from '../../notification/texts';
+import { request } from '../../person/test-fixtures';
+import { usherCookie } from '../../payment/test-fixtures';
 import { bookingMessage, confirmBooking } from './guest-link';
 import { createBooking } from './service';
-import { bookingFixture, held } from './test-fixtures';
+import { bookingFixture, held, storedNotifications } from './test-fixtures';
 
 beforeEach(resetDb);
 
@@ -86,7 +89,10 @@ test('a free member booking queues a confirmation immediately', async () => {
 	await db.$client`update people set email = 'member@example.test' where id = ${actor.personId}`;
 	const result = await createBooking(actor, f.event.id, input, 'one');
 	const [mail] = await mails();
-	expect(mail).toMatchObject({ toEmail: 'member@example.test', subject: 'Booking confirmed' });
+	expect(mail).toMatchObject({
+		toEmail: 'member@example.test',
+		subject: 'Pendaftaran acara terkonfirmasi: Retreat'
+	});
 	expect(mail.body).toContain(result.ticketCode);
 	expect(mail.body).toContain('General');
 	expect(mail.body).not.toContain('#t=');
@@ -108,9 +114,9 @@ test('an expiring hold and confirmation cannot both win', async () => {
 		expect(await held(f.event.id)).toMatchObject({ event: count, session: count, ticket: count });
 		if (count) await cancelBooking(f.admin.actor, row.id, { reason: 'Reset capacity' });
 	}
-	expect((await mails()).filter(({ subject }) => subject === 'Booking confirmed')).toHaveLength(
-		confirmed
-	);
+	expect(
+		(await mails()).filter(({ subject }) => subject.startsWith('Pendaftaran acara terkonfirmasi'))
+	).toHaveLength(confirmed);
 }, 20000);
 
 test('guest links expire after two rotations', async () => {
@@ -150,8 +156,16 @@ test('booking emails show the adjusted total in the event currency', () => {
 	const { mail } = bookingMessage(
 		{ id: 'one', bookerPersonId: 'member', total: 2000, adjustment: -950, ticketCode: 'ABCDEFGH' },
 		'confirmed',
-		{ event: 'Retreat', session: 'Morning', currency: 'SGD', paid: 0, lines: [] },
-		'member@example.test'
+		{
+			event: 'Retreat',
+			session: 'Morning',
+			currency: 'SGD',
+			timezone: 'Asia/Jakarta',
+			paid: 0,
+			lines: []
+		},
+		'member@example.test',
+		textsFor('en')
 	);
 	expect(mail.body).toContain('Total: SGD\u00a010.50');
 	expect(mail.body).toContain('Paid: SGD\u00a00.00');
@@ -168,4 +182,117 @@ test('a waitlisted guest adjusted to zero confirms by the offer link', async () 
 	expect(await (await send(waiting.bookingId, '/confirm', offer, 'POST')).json()).toMatchObject({
 		status: 'confirmed'
 	});
+});
+
+const guestSubjects = {
+	en: [
+		'Complete your booking',
+		'You are on the waitlist',
+		'A place is free: Retreat',
+		'Booking confirmed: Retreat'
+	],
+	id: [
+		'Selesaikan pendaftaran acara Anda',
+		'Anda masuk daftar tunggu',
+		'Tempat tersedia: Retreat',
+		'Pendaftaran acara terkonfirmasi: Retreat'
+	]
+};
+
+for (const locale of ['en', 'id'] as const)
+	test(`a guest who booked in ${locale} gets every email in it and no notification`, async () => {
+		const f = await bookingFixture({ capacity: 1 });
+		await db.$client`update events set names_required = false where id = ${f.event.id}`;
+		const { people, ...rest } = f.guest();
+		const input = { ...rest, people: [{ ...people[0], name: undefined }] };
+		const book = async () => {
+			const path = `events/${f.event.id}/bookings`;
+			const response = await request('POST', path, '', input, locale);
+			expect(response.status).toBe(200);
+			return (await response.json()).bookingId as string;
+		};
+		const first = await book();
+		const second = await book();
+		await send(first, '/cancel', token((await mails())[0].body), 'POST');
+		const offer = (await mails()).at(-1)!;
+		await send(second, '/confirm', token(offer.body), 'POST');
+		const all = await mails();
+		expect(all.map(({ subject }) => subject)).toEqual(guestSubjects[locale]);
+		const [guest, paid, code] =
+			locale === 'en'
+				? ['Guest 1', 'Paid', 'Ticket code']
+				: ['Tamu 1', 'Sudah dibayar', 'Kode tiket'];
+		for (const { body } of all) {
+			expect(body).toContain('\n' + guest + ': General');
+			expect(body).toContain('\n' + paid + ': ');
+			expect(body).toContain('\n' + code + ': ');
+		}
+		expect(all.map(({ body }) => /Complete it before|Selesaikan sebelum/.test(body))).toEqual([
+			false,
+			false,
+			true,
+			false
+		]);
+		expect(await storedNotifications()).toEqual([]);
+	});
+
+test('a guest booked at the counter gets the email in the language of the usher', async () => {
+	const f = await bookingFixture();
+	const cookie = await usherCookie(f.admin.branchId);
+	const response = await request(
+		'POST',
+		`events/${f.event.id}/counter-bookings`,
+		cookie,
+		f.guest(),
+		'en'
+	);
+	expect(response.status).toBe(200);
+	expect(await mails()).toMatchObject([{ subject: 'Booking confirmed: Retreat' }]);
+	expect(await storedNotifications()).toEqual([]);
+});
+
+test('a free member booking is told once, in the account language, also without an email', async () => {
+	const f = await bookingFixture();
+	const withEmail = await f.member();
+	const { personId } = withEmail.actor;
+	await db.update(people).set({ email: 'member@mail.id' }).where(eq(people.id, personId));
+	await db.insert(accounts).values({ personId, locale: 'en' });
+	const noEmail = await f.member();
+	const told = [];
+	for (const { actor, input } of [withEmail, noEmail]) {
+		const { bookingId } = await createBooking(actor, f.event.id, input, 'one');
+		told.push({
+			personId: actor.personId,
+			kind: 'booking_confirmed' as const,
+			data: { bookingId, event: 'Retreat' }
+		});
+	}
+	expect(await storedNotifications()).toEqual(told);
+	expect(await mails()).toMatchObject([
+		{ toEmail: 'member@mail.id', subject: 'Booking confirmed: Retreat' }
+	]);
+});
+
+test('a member booked at the counter is told in the account language', async () => {
+	const f = await bookingFixture();
+	const { actor, input } = await f.member();
+	await db.update(people).set({ email: 'm@mail.id' }).where(eq(people.id, actor.personId));
+	const path = `events/${f.event.id}/counter-bookings`;
+	const response = await request('POST', path, await usherCookie(f.admin.branchId), input, 'en');
+	expect(response.status).toBe(200);
+	expect(await storedNotifications()).toMatchObject([
+		{ personId: actor.personId, kind: 'booking_confirmed' }
+	]);
+	expect(await mails()).toMatchObject([{ subject: 'Pendaftaran acara terkonfirmasi: Retreat' }]);
+});
+
+test('a title of several lines still gives a subject of one line', async () => {
+	const f = await bookingFixture();
+	await db.$client`update events set title = ${'Retreat\n' + 'x'.repeat(190)} where id = ${f.event.id}`;
+	const { actor, input } = await f.member();
+	await db.update(people).set({ email: 'm@mail.id' }).where(eq(people.id, actor.personId));
+	await createBooking(actor, f.event.id, input, 'one');
+	await createBooking(null, f.event.id, f.guest(), 'two');
+	const [mail] = await mails();
+	expect(mail.subject).toBe('Pendaftaran acara terkonfirmasi: Retreat ' + 'x'.repeat(190));
 });

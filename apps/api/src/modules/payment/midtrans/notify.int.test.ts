@@ -4,7 +4,7 @@ import { db } from '../../../db/client';
 import { resetDb } from '../../../db/test-setup';
 import { createBooking } from '../../event/booking/service';
 import { getGuestBooking } from '../../event/booking/guest-service';
-import { bookingFixture } from '../../event/booking/test-fixtures';
+import { bookingFixture, storedNotifications } from '../../event/booking/test-fixtures';
 import { pendingBooking } from '../test-fixtures';
 import { actions, notice, notify, openOrder, paymentState } from './notify-fixtures';
 
@@ -22,7 +22,7 @@ test('verified settlement pays once, queues confirmation and keeps both guest li
 	expect(state.payment).toMatchObject({ status: 'paid', providerRef: body.transaction_id });
 	expect(state.booking).toMatchObject({ status: 'confirmed', refundDue: false });
 	const [mail] =
-		await db.$client`select body from email_outbox where subject = 'Booking confirmed'`;
+		await db.$client`select body from email_outbox where subject = 'Pendaftaran acara terkonfirmasi: Retreat'`;
 	const nextToken = String(mail.body).split('#t=')[1];
 	expect(nextToken).not.toBe(accessToken!);
 	for (const token of [accessToken, nextToken])
@@ -31,8 +31,22 @@ test('verified settlement pays once, queues confirmation and keeps both guest li
 	expect((await notify(body)).response.status).toBe(200);
 	expect(await actions('payment.paid')).toHaveLength(1);
 	expect(
-		await db.$client`select id from email_outbox where subject = 'Booking confirmed'`
+		await db.$client`select id from email_outbox where subject = 'Pendaftaran acara terkonfirmasi: Retreat'`
 	).toHaveLength(1);
+});
+
+test('a payment of a member reported twice tells the member once', async () => {
+	const f = await pendingBooking();
+	const order = await openOrder(f.id, { actor: f.actor });
+	expect(await storedNotifications()).toEqual([]);
+	for (let i = 0; i < 2; i++) expect((await notify(notice(order))).response.status).toBe(200);
+	expect(await storedNotifications()).toEqual([
+		{
+			personId: f.actor.personId,
+			kind: 'booking_confirmed',
+			data: { bookingId: f.id, event: 'Retreat' }
+		}
+	]);
 });
 
 test('forged signature returns 403 before asking for status and changes nothing', async () => {

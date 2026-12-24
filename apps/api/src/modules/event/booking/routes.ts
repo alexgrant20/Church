@@ -9,6 +9,7 @@ import { branchParams } from '@grii/shared';
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff } from '../../../http/actor-plugin';
 import { clientIp } from '../../../http/client-ip';
+import { requestLocale } from '../../../http/request-locale';
 import { cancelBooking } from './cancel';
 import { createBooking } from './service';
 import { getBooking, listEventBookings, listMyBookings } from './staff-list';
@@ -19,7 +20,14 @@ export const bookingRoutes = new Elysia({ name: 'bookings' })
 	.post(
 		'/events/:id/bookings',
 		({ actor, params, body, request, server }) =>
-			createBooking(actor, params.id, body, clientIp(request, server)),
+			createBooking(
+				actor,
+				params.id,
+				body,
+				clientIp(request, server),
+				undefined,
+				requestLocale(request)
+			),
 		{ params: branchParams }
 	)
 	.resolve(requireActor)

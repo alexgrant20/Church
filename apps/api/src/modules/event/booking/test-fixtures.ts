@@ -1,6 +1,13 @@
 import { createSession } from '../../auth/session/session';
 import { db } from '../../../db/client';
-import { accounts, eventSessions, events, paymentAccounts, ticketTypes } from '../../../db/schema';
+import {
+	accounts,
+	eventSessions,
+	events,
+	notifications,
+	paymentAccounts,
+	ticketTypes
+} from '../../../db/schema';
 import { encryptValue } from '../../../lib/crypto';
 import { seedHousehold, signIn } from '../../person/test-fixtures';
 import type { Actor } from '../../scope/actor';
@@ -89,6 +96,11 @@ export async function held(eventId: string) {
 		from events e join event_sessions s on s.event_id = e.id join ticket_types t on t.event_id = e.id
 		where e.id = ${eventId}`;
 	return row;
+}
+
+export function storedNotifications() {
+	const { personId, kind, data } = notifications;
+	return db.select({ personId, kind, data }).from(notifications).orderBy(notifications.id);
 }
 
 export async function memberCookie(personId: string) {

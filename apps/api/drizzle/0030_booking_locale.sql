@@ -1,0 +1,1 @@
+ALTER TABLE "bookings" ADD COLUMN "locale" "locale" DEFAULT 'id' NOT NULL;

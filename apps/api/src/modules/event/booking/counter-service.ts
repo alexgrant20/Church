@@ -1,4 +1,4 @@
-import { priceBooking, type CounterBookingInput } from '@grii/shared';
+import { priceBooking, type CounterBookingInput, type Locale } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../errors';
 import { registeredBookingPeople } from '../../attendance/door/register-service';
@@ -43,6 +43,7 @@ export function placeCounterBooking<T>(
 	input: CounterBookingInput,
 	price: NewBooking['price'],
 	now: Date,
+	locale: Locale,
 	complete: (tx: Tx, locked: Awaited<ReturnType<typeof createCounterBooking>>) => Promise<T>
 ) {
 	return withTicketCode((code) =>
@@ -61,7 +62,7 @@ export function placeCounterBooking<T>(
 			const parts = await readBookingCapacity(tx, eventId, price.needs, null);
 			if (!fits(bookingAvailability(event, price.needs, parts), price.needs))
 				throw new ConflictError('error_full');
-			const row = makeCounterRow(actor, eventId, input, price, id, code);
+			const row = makeCounterRow(actor, eventId, input, price, id, code, locale);
 			return complete(tx, await createCounterBooking(tx, event, row));
 		})
 	);
@@ -73,7 +74,8 @@ function makeCounterRow(
 	input: CounterBookingInput,
 	price: NewBooking['price'],
 	id: string,
-	ticketCode: string
+	ticketCode: string,
+	locale: Locale
 ): NewBooking {
 	const channel = 'counter';
 	const status = 'confirmed';
@@ -83,6 +85,7 @@ function makeCounterRow(
 	return {
 		id,
 		channel,
+		locale,
 		createdByPersonId: actor.personId,
 		sessionId: input.sessionId,
 		ticketCode,

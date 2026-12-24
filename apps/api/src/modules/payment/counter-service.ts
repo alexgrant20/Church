@@ -3,6 +3,7 @@ import {
 	eventUuid,
 	recordPaymentInput,
 	refundInput,
+	type Locale,
 	type RecordPaymentInput
 } from '@grii/shared';
 import { z } from 'zod';
@@ -56,7 +57,8 @@ export async function counterBooking(
 	actor: Actor,
 	eventId: string,
 	body: unknown,
-	now = new Date()
+	now = new Date(),
+	locale: Locale = 'id'
 ) {
 	const input = counterBookingInput.parse(body);
 	eventUuid.parse(eventId);
@@ -67,7 +69,7 @@ export async function counterBooking(
 		throw new ForbiddenError();
 	if ((payment?.amount ?? 0) !== price.total)
 		throw new CounterAmountError({ total: price.total, lines: price.lines });
-	return placeCounterBooking(actor, eventId, input, price, now, async (tx, locked) => {
+	return placeCounterBooking(actor, eventId, input, price, now, locale, async (tx, locked) => {
 		if (payment) await recordCounter(tx, locked, actor, payment, true);
 		await sendBookingEmail(tx, locked.booking, 'confirmed');
 		return { bookingId: locked.booking.id, ticketCode: locked.booking.ticketCode };

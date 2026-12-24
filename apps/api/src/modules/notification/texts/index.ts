@@ -16,6 +16,15 @@ export type Texts = {
 	setPassword: () => MailText;
 	loginRequestDeclined: (reason: string) => MailText;
 	preachingMoved: (before: string, after: string) => string;
+	completeBooking: string;
+	waitlisted: string;
+	bookingConfirmed: (event: string) => string;
+	placeFree: (event: string) => string;
+	guest: (number: number) => string;
+	completeBefore: (at: Date | string, timezone: string) => string;
+	total: string;
+	paid: string;
+	ticketCode: string;
 	lines: Lines;
 };
 
