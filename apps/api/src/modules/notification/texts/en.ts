@@ -1,6 +1,4 @@
-import { formatWhen } from '../when';
 import type { Texts } from './index';
-import { preachingMove, preachingSpot } from './lines';
 
 const lasts = 'It expires in 5 minutes.';
 
@@ -8,11 +6,6 @@ const declined = (subject: string, reason: string) => ({
 	subject,
 	body: `${subject}.\nReason: ${reason}`
 });
-
-const completeBefore = (at: Date | string, timezone: string) =>
-	`Complete it before ${formatWhen(at, timezone, 'en')}.`;
-const bookingConfirmed = (event: string) => `Booking confirmed: ${event}`;
-const placeFree = (event: string) => `A place is free: ${event}`;
 
 export const en: Texts = {
 	locale: 'en',
@@ -39,40 +32,17 @@ export const en: Texts = {
 	completeBooking: 'Complete your booking',
 	waitlisted: 'You are on the waitlist',
 	guest: (number) => 'Guest ' + number,
-	bookingConfirmed,
-	placeFree,
-	completeBefore,
+	bookingConfirmed: (event) => `Booking confirmed: ${event}`,
+	placeFree: (event) => `A place is free: ${event}`,
+	completeBefore: (when) => `Complete it before ${when}.`,
 	total: 'Total',
 	paid: 'Paid',
 	ticketCode: 'Ticket code',
-	lines: {
-		booking_confirmed: ({ event }) => ({ title: bookingConfirmed(event), detail: null }),
-		booking_offer: ({ event, holdUntil, timezone }, now) => ({
-			title: placeFree(event),
-			detail: now < new Date(holdUntil) ? completeBefore(holdUntil, timezone) : null
-		}),
-		preaching_scheduled: (data) => ({
-			title: 'You are scheduled to preach',
-			detail:
-				data.count > 1
-					? `${data.count} services, starting ${formatWhen(data.startsAt, data.timezone, 'en')}`
-					: preachingSpot(data, 'en')
-		}),
-		preaching_changed: (data) => ({
-			title: 'Your preaching schedule changed',
-			detail: preachingMove(data, 'en')
-		}),
-		preaching_removed: (data) => ({
-			title: 'You are no longer scheduled to preach',
-			detail: preachingSpot(data, 'en')
-		}),
-		addition_approved: ({ name }) => ({
-			title: `Adding a family member was approved: ${name}`,
-			detail: null
-		}),
-		addition_declined: ({ name, reason }) => ({
-			title: `Adding a family member was declined: ${name}`,
-			detail: `Reason: ${reason}`
-		})
-	}
+	preachingScheduled: 'You are scheduled to preach',
+	preachingChanged: 'Your preaching schedule changed',
+	preachingRemoved: 'You are no longer scheduled to preach',
+	servicesFrom: (count, when) => `${count} services, starting ${when}`,
+	additionApproved: (name) => `Adding a family member was approved: ${name}`,
+	additionDeclined: (name) => `Adding a family member was declined: ${name}`,
+	reason: (reason) => `Reason: ${reason}`
 };

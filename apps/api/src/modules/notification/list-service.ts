@@ -2,7 +2,8 @@ import type { Locale, notificationListQuery } from '@grii/shared';
 import type { z } from 'zod';
 import { openSermons } from '../schedule/sermon/service';
 import type { Actor } from '../scope/actor';
-import { lineFor, type Notification } from './kinds';
+import type { Notification } from './kinds';
+import { lineFor } from './line';
 import { notificationPage } from './repository';
 import { textsFor } from './texts';
 

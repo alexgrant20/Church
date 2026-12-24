@@ -1,8 +1,10 @@
+import type { Locale } from '@grii/shared';
 import type { Tx } from '../../db/client';
 import { NotFoundError } from '../../errors';
 import { enqueueMail } from '../outbox/service';
 import type { Actor } from '../scope/actor';
-import { lineFor, mailSubject, type Notification } from './kinds';
+import type { Notification } from './kinds';
+import { lineFor, mailSubject } from './line';
 import {
 	countUnread,
 	findReceivers,
@@ -15,12 +17,19 @@ import { textsFor, type Texts } from './texts';
 /** One event for one person. The email says what the line says unless `body` has more to tell. */
 export type Notice = Notification & { personId: string; body?: (texts: Texts) => string };
 
-function mailFor(notice: Notice, texts: Texts) {
+export type Receiver = { email: string | null; locale: Locale | null };
+
+/** All that one event writes for one person: the line in the bell and, with an address, the email. */
+export function messagesFor({ email, locale }: Receiver, notice: Notice) {
+	const { personId, kind, data, body } = notice;
+	const texts = textsFor(locale);
 	const { title, detail } = lineFor(notice, texts);
-	return {
+	const mail = email && {
+		toEmail: email,
 		subject: mailSubject(title),
-		body: notice.body?.(texts) ?? [title, detail].filter(Boolean).join('\n')
+		body: body?.(texts) ?? [title, detail].filter(Boolean).join('\n')
 	};
+	return { notification: { personId, kind, data }, mail: mail || undefined };
 }
 
 // Written in the caller's transaction, so an event that is rolled back tells nobody.
@@ -28,17 +37,17 @@ export async function notify(tx: Tx, notices: Notice[]) {
 	if (!notices.length) return;
 	const personIds = [...new Set(notices.map(({ personId }) => personId))];
 	const receivers = new Map((await findReceivers(tx, personIds)).map((row) => [row.id, row]));
-	const live = notices.filter(({ personId }) => receivers.has(personId));
+	const messages = notices.flatMap((notice) => {
+		const receiver = receivers.get(notice.personId);
+		return receiver ? [messagesFor(receiver, notice)] : [];
+	});
 	await insertNotifications(
 		tx,
-		live.map(({ personId, kind, data }) => ({ personId, kind, data }))
+		messages.map(({ notification }) => notification)
 	);
 	await enqueueMail(
 		tx,
-		live.flatMap((notice) => {
-			const { email, locale } = receivers.get(notice.personId)!;
-			return email ? [{ toEmail: email, ...mailFor(notice, textsFor(locale)) }] : [];
-		})
+		messages.flatMap(({ mail }) => mail ?? [])
 	);
 }
 

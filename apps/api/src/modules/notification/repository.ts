@@ -10,7 +10,7 @@ export function findReceivers(tx: Tx, personIds: string[]) {
 		.where(and(inArray(people.id, personIds), isNull(people.deletedAt)));
 }
 
-type NewNotification = Pick<typeof notifications.$inferInsert, 'personId' | 'kind' | 'data'>;
+export type NewNotification = Pick<typeof notifications.$inferInsert, 'personId' | 'kind' | 'data'>;
 
 export async function insertNotifications(tx: Tx, rows: NewNotification[]) {
 	if (rows.length) await tx.insert(notifications).values(rows);

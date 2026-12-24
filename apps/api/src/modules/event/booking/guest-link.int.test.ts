@@ -6,10 +6,10 @@ import { resetDb, withTestApp } from '../../../db/test-setup';
 import { runHoldsAndOffers } from '../waitlist/job';
 import { cancelBooking } from './cancel';
 import { adjustBooking } from '../../payment/adjust-service';
-import { textsFor } from '../../notification/texts';
 import { request } from '../../person/test-fixtures';
 import { usherCookie } from '../../payment/test-fixtures';
-import { bookingMessage, confirmBooking } from './guest-link';
+import { confirmBooking } from './confirm';
+import { guestMessage } from './messages';
 import { createBooking } from './service';
 import { bookingFixture, held, storedNotifications } from './test-fixtures';
 
@@ -153,8 +153,8 @@ test('paid guest receives a usable token in the booking response', async () => {
 });
 
 test('booking emails show the adjusted total in the event currency', () => {
-	const { mail } = bookingMessage(
-		{ id: 'one', bookerPersonId: 'member', total: 2000, adjustment: -950, ticketCode: 'ABCDEFGH' },
+	const { mail } = guestMessage(
+		{ id: 'one', total: 2000, adjustment: -950, ticketCode: 'ABCDEFGH', holdUntil: null },
 		'confirmed',
 		{
 			event: 'Retreat',
@@ -162,10 +162,9 @@ test('booking emails show the adjusted total in the event currency', () => {
 			currency: 'SGD',
 			timezone: 'Asia/Jakarta',
 			paid: 0,
-			lines: []
+			tickets: []
 		},
-		'member@example.test',
-		textsFor('en')
+		{ email: 'guest@example.test', locale: 'en' }
 	);
 	expect(mail.body).toContain('Total: SGD\u00a010.50');
 	expect(mail.body).toContain('Paid: SGD\u00a00.00');

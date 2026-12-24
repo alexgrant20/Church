@@ -1,7 +1,7 @@
 import { adjustInput } from '@grii/shared';
 import type { Tx } from '../../db/client';
 import { ForbiddenError, ValidationError } from '../../errors';
-import { confirmLockedBooking } from '../event/booking/guest-link';
+import { confirmLockedBooking } from '../event/booking/confirm';
 import {
 	bookingBalance,
 	changeBookingForPayment,

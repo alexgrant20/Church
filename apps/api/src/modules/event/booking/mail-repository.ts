@@ -1,7 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '../../../db/client';
 import { people } from '../../../db/schema';
-import type { Texts } from '../../notification/texts';
 import type { BookingRow } from './repository';
 
 export async function getBookingCustomer(tx: Tx, id: string) {
@@ -12,13 +11,21 @@ export async function getBookingCustomer(tx: Tx, id: string) {
 	return { name: row?.name ?? '', email: row?.email ?? '' };
 }
 
-export type BookingMailRow = {
-	id: string;
+export type BookingDetails = {
 	event: string;
 	session: string;
 	timezone: string;
 	currency: string;
 	paid: number;
+	/** One per person: their name if known, then their ticket and add-ons. */
+	tickets: { name: string | null | undefined; items: string[] }[];
+};
+
+export const addOnText = (name: string, choice: string | null | undefined) =>
+	choice ? name + ' (' + choice + ')' : name;
+
+type DetailRow = Omit<BookingDetails, 'tickets'> & {
+	id: string;
 	personId: string | null;
 	name: string | null;
 	ticket: string | null;
@@ -26,13 +33,27 @@ export type BookingMailRow = {
 	choice: string | null;
 };
 
-export async function bookingEmailDetails(tx: Tx, bookings: BookingRow[]) {
+function ticketsOf(rows: DetailRow[]): BookingDetails['tickets'] {
+	const attendees = Map.groupBy(
+		rows.filter(({ personId }) => personId),
+		({ personId }) => personId
+	);
+	return [...attendees.values()].map((lines) => ({
+		name: lines[0].name,
+		items: [
+			lines[0].ticket!,
+			...lines.flatMap(({ addOn, choice }) => (addOn ? [addOnText(addOn, choice)] : []))
+		]
+	}));
+}
+
+export async function bookingDetails(tx: Tx, bookings: BookingRow[]) {
 	const ids = sql.join(
 		bookings.map(({ id }) => sql`${id}::uuid`),
 		sql`, `
 	);
 	// Group payments before joining attendees so extra rows cannot inflate the paid amount.
-	const rows = await tx.execute<BookingMailRow>(sql`
+	const rows = await tx.execute<DetailRow>(sql`
 		with paid as (
 			select booking_id, sum(amount)::float8 as amount
 			from payments where booking_id in (${ids}) and status = 'paid' and deleted_at is null group by booking_id
@@ -50,22 +71,12 @@ export async function bookingEmailDetails(tx: Tx, bookings: BookingRow[]) {
 		left join event_add_ons a on a.id = x.add_on_id
 		left join paid on paid.booking_id = b.id
 		where b.id in (${ids}) and b.deleted_at is null order by p.id`);
-	return Map.groupBy(rows, ({ id }) => id);
-}
-
-export function bookingTicketLines(rows: BookingMailRow[], texts: Texts) {
-	return [
-		...Map.groupBy(
-			rows.filter(({ personId }) => personId),
-			({ personId }) => personId
-		).values()
-	].map(([first, ...rest], index) => {
-		const name = first.name ?? texts.guest(index + 1);
-		const extras = [first, ...rest].flatMap(({ addOn, choice }) =>
-			addOn ? [choice ? addOn + ' (' + choice + ')' : addOn] : []
-		);
-		return name + ': ' + [first.ticket, ...extras].join(', ');
-	});
+	return new Map(
+		[...Map.groupBy(rows, ({ id }) => id)].map(([id, group]) => [
+			id,
+			{ ...group[0], tickets: ticketsOf(group) }
+		])
+	);
 }
 
 export function rotateGuestTokens(tx: Tx, tokens: { id: string; hash: Buffer }[]) {

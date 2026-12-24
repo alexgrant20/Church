@@ -1,5 +1,4 @@
 import type { Locale } from '@grii/shared';
-import type { Lines } from '../kinds';
 import type { TextLocale } from '../when';
 import { en } from './en';
 import { id } from './id';
@@ -21,11 +20,17 @@ export type Texts = {
 	bookingConfirmed: (event: string) => string;
 	placeFree: (event: string) => string;
 	guest: (number: number) => string;
-	completeBefore: (at: Date | string, timezone: string) => string;
+	completeBefore: (when: string) => string;
 	total: string;
 	paid: string;
 	ticketCode: string;
-	lines: Lines;
+	preachingScheduled: string;
+	preachingChanged: string;
+	preachingRemoved: string;
+	servicesFrom: (count: number, when: string) => string;
+	additionApproved: (name: string) => string;
+	additionDeclined: (name: string) => string;
+	reason: (reason: string) => string;
 };
 
 /** A language without texts yet counts as Indonesian. */

@@ -8,7 +8,7 @@ import type {
 } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { recordAudit } from '../../audit/record';
-import type { Notification } from '../../notification/kinds';
+import type { NewNotification } from '../../notification/repository';
 import type { OutboxMessage } from '../../outbox/repository';
 import type { Pricing } from './repository';
 
@@ -27,7 +27,7 @@ export type NewBooking = {
 	input: Pick<BookingInput, 'people' | 'answers'>;
 	price: Pricing;
 	mail?: OutboxMessage;
-	notification?: Notification & { personId: string };
+	notification?: NewNotification;
 	locale: Locale;
 	audit: { created: object; moved: object };
 };

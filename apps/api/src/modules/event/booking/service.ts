@@ -4,13 +4,15 @@ import { ConflictError, NotFoundError, TooManyRequestsError } from '../../../err
 import { keyedHash } from '../../../lib/crypto';
 import { createdDiff } from '../../audit/diff';
 import { newToken } from '../../auth/identifier';
+import { messagesFor } from '../../notification/service';
 import { countBookingAttempt } from '../../registration/code/booking-limit';
 import type { Actor } from '../../scope/actor';
 import { lockEventForBooking } from '../setup/repository';
 import { offerFreed } from '../waitlist/offer';
 import { bookingAvailability, readBookingCapacity } from './booking-capacity-repository';
-import { bookingMessage, guestTokenHash, sendBookingEmail } from './guest-link';
+import { guestTokenHash } from './guest-link';
 import type { NewBooking } from './insert-repository';
+import { guestMessage, memberNotice, sendBookingMessages, type BookingMessage } from './messages';
 import { fits, placeMoves } from './place-moves';
 import { prepareBooking } from './prepare';
 import { readBooking } from './repository';
@@ -59,7 +61,7 @@ async function place(tx: Tx, create: Create, ticketCode: string, acquired: () =>
 	if (!offer) return row;
 	await offerFreed(tx, eventId, now, minutes);
 	const final = await readBooking(tx, { id, eventId });
-	if (final.status === 'waitlisted' && !actor) await sendBookingEmail(tx, final, 'waitlisted');
+	if (final.status === 'waitlisted') await sendBookingMessages(tx, [final], 'waitlisted');
 	return final;
 }
 
@@ -68,12 +70,12 @@ function buildBooking(
 	id: string,
 	ticketCode: string,
 	canFit: boolean,
-	deferMail = false
+	tellLater: boolean
 ): NewBooking {
 	const { actor, eventId, input, price, now, minutes, guestIpHash, accessToken, locale } = create;
 	const status = !canFit ? 'waitlisted' : actor && price.total === 0 ? 'confirmed' : 'pending';
 	const holdUntil = status === 'pending' ? new Date(+now + minutes * 60_000) : null;
-	const message = deferMail ? undefined : bookingMail(create, id, ticketCode, status);
+	const booking = { id, ticketCode, holdUntil, total: price.total, adjustment: 0 };
 	return {
 		id,
 		sessionId: input.sessionId,
@@ -83,16 +85,10 @@ function buildBooking(
 		status,
 		holdUntil,
 		ticketCode,
-		accessTokenHash: message?.hash ?? (accessToken ? guestTokenHash(accessToken) : undefined),
-		mail: message?.mail,
-		notification:
-			actor && status === 'confirmed' && !deferMail
-				? {
-						personId: actor.personId,
-						kind: 'booking_confirmed',
-						data: { bookingId: id, event: create.details.event }
-					}
-				: undefined,
+		accessTokenHash: accessToken ? guestTokenHash(accessToken) : undefined,
+		...(tellLater
+			? {}
+			: firstMessages(create, booking, status === 'pending' ? 'confirm_link' : status)),
 		locale,
 		input,
 		price,
@@ -108,22 +104,22 @@ function buildBooking(
 	};
 }
 
-function bookingMail(
-	create: Create,
-	id: string,
-	ticketCode: string,
-	status: 'pending' | 'confirmed' | 'waitlisted'
+// Written in the same statement as the booking, so telling someone costs no time under the lock.
+function firstMessages(
+	{ actor, booker, input, details, locale, accessToken }: Create,
+	booking: Parameters<typeof guestMessage>[0],
+	kind: BookingMessage
 ) {
-	const { actor, email, details, price, accessToken, texts } = create;
-	if (!email || (actor && status !== 'confirmed')) return;
-	return bookingMessage(
-		{ id, bookerPersonId: actor?.personId ?? null, total: price.total, ticketCode },
-		status === 'pending' ? 'confirm_link' : status,
-		details,
-		email,
-		texts,
-		accessToken
-	);
+	if (!actor || !booker)
+		return guestMessage(
+			booking,
+			kind,
+			details,
+			{ email: input.guest!.email!, locale },
+			accessToken
+		);
+	const notice = memberNotice(booking, kind, details, actor.personId);
+	return notice && messagesFor(booker, notice);
 }
 
 function book(create: Create) {
@@ -143,7 +139,7 @@ export async function createBooking(
 	await countBookingAttempt(ip, actor?.personId);
 	const input = bookingInput.parse(body);
 	eventUuid.parse(eventId);
-	const prepared = await prepareBooking(actor, eventId, input, now, locale);
+	const prepared = await prepareBooking(actor, eventId, input, now);
 	const guestIpHash = actor ? null : keyedHash('ip:' + ip);
 	const accessToken = !actor && prepared.price.total > 0 ? newToken() : undefined;
 	const booking = await book({

@@ -7,7 +7,7 @@ import {
 	retakePaidBooking,
 	type LockedBooking
 } from '../event/booking/payment-service';
-import { confirmLockedBooking } from '../event/booking/guest-link';
+import { confirmLockedBooking } from '../event/booking/confirm';
 import { changePayment } from './payment-audit';
 import { findPayment, lockPayment } from './repository';
 

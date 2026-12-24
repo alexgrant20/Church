@@ -12,7 +12,7 @@ import { ConflictError, CounterAmountError, ForbiddenError, ValidationError } fr
 import { createdDiff } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import { placeCounterBooking, prepareCounterBooking } from '../event/booking/counter-service';
-import { sendBookingEmail } from '../event/booking/guest-link';
+import { sendBookingMessages } from '../event/booking/messages';
 import {
 	bookingBalance,
 	changeBookingForPayment,
@@ -71,7 +71,7 @@ export async function counterBooking(
 		throw new CounterAmountError({ total: price.total, lines: price.lines });
 	return placeCounterBooking(actor, eventId, input, price, now, locale, async (tx, locked) => {
 		if (payment) await recordCounter(tx, locked, actor, payment, true);
-		await sendBookingEmail(tx, locked.booking, 'confirmed');
+		await sendBookingMessages(tx, [locked.booking], 'confirmed');
 		return { bookingId: locked.booking.id, ticketCode: locked.booking.ticketCode };
 	});
 }
