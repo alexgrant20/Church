@@ -12,6 +12,7 @@ import {
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
+import { locale } from './auth';
 import { bytea } from './columns';
 import { eventId, eventTimestamps, instant } from './event-columns';
 import { events } from './event';
@@ -50,6 +51,7 @@ export const bookings = pgTable(
 		guestIpHash: bytea(),
 		consentAt: instant(),
 		channel: bookingChannel().notNull(),
+		locale: locale().default('id').notNull(),
 		createdByPersonId: person(),
 		status: bookingStatus().notNull(),
 		holdUntil: instant(),

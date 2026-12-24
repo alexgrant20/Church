@@ -238,7 +238,8 @@ held in.
 1. Language choice, storage, header and the completeness check, with English
    and Indonesian.
 2. Indonesian for member, guest and sign-in screens, then staff screens.
-3. Emails in Indonesian and English.
+3. Emails in Indonesian and English, together with notifications in the app
+   (`2026-12-24-notifications-design.md`).
 4. Both Chinese scripts for member and guest screens and emails.
 5. Layout check in every language.
 

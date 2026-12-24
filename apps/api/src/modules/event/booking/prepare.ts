@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../../../errors';
 import type { Actor } from '../../scope/actor';
 import { getSetting } from '../../settings/service';
 import { readPublicEvent, publicEventDetail } from '../setup/public-service';
+import { addOnText, type BookingDetails } from './mail-repository';
 import { bookingBranch, bookingHousehold } from './repository';
 import { checkAnswers, checkPeople } from './validate';
 
@@ -14,16 +15,20 @@ function checkGuest(event: EventDetail, guest: BookingInput['guest']) {
 		throw new ValidationError({ 'guest.address': 'error_required' });
 }
 
-function describeTickets(event: EventDetail, input: BookingInput, names: Map<string, string>) {
-	return input.people.map((person, index) => {
-		const name = person.personId ? names.get(person.personId) : person.name;
-		const ticket = event.ticketTypes.find(({ id }) => id === person.ticketTypeId)!.name;
-		const extras = person.addOns.map(({ addOnId, choice }) => {
-			const extra = event.addOns.find(({ id }) => id === addOnId)!.name;
-			return choice ? extra + ' (' + choice + ')' : extra;
-		});
-		return (name ?? 'Guest ' + (index + 1)) + ': ' + [ticket, ...extras].join(', ');
-	});
+function describeTickets(
+	event: EventDetail,
+	input: BookingInput,
+	names: Map<string, string>
+): BookingDetails['tickets'] {
+	return input.people.map((person) => ({
+		name: person.personId ? names.get(person.personId) : person.name,
+		items: [
+			event.ticketTypes.find(({ id }) => id === person.ticketTypeId)!.name,
+			...person.addOns.map(({ addOnId, choice }) =>
+				addOnText(event.addOns.find(({ id }) => id === addOnId)!.name, choice)
+			)
+		]
+	}));
 }
 
 async function loadEvent(eventId: string) {
@@ -75,15 +80,24 @@ export async function prepareBooking(
 	if (event.oneBookingPerPerson && already >= 0)
 		throw new ValidationError({ ['people.' + already + '.personId']: 'error_already_booked' });
 	if (price.total > 0 && !event.onlinePayment) throw new ConflictError('error_no_online_payment');
-	const email = actor ? people[0]?.email : input.guest?.email;
-	const details = {
+	const details: BookingDetails = {
 		event: event.title,
 		session: event.sessions.find(({ id }) => id === input.sessionId)!.name,
 		currency: event.currency,
+		timezone: branch.timeZone,
 		paid: 0,
-		lines: email
-			? describeTickets(event, input, new Map(people.map(({ id, fullName }) => [id, fullName])))
-			: []
+		tickets: describeTickets(
+			event,
+			input,
+			new Map(people.map(({ id, fullName }) => [id, fullName]))
+		)
 	};
-	return { price, minutes, email, details };
+	// The booker's own row comes with each person of their household.
+	const booker = people.at(0);
+	return {
+		price,
+		minutes,
+		details,
+		booker: booker && { email: booker.email, locale: booker.locale }
+	};
 }

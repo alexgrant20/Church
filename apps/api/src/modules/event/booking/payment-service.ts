@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import { inTransaction, type Tx } from '../../../db/client';
 import { diffChanges } from '../../audit/diff';
 import { bookingNeeds, readCapacity } from './counter-repository';
-import { confirmLockedBooking } from './guest-link';
+import { confirmLockedBooking } from './confirm';
 import { getBookingCustomer } from './mail-repository';
 import { bookingAudit, fits, placeMoves } from './place-moves';
 import { lockEventAndBooking, paidAmount, saveBooking, type BookingRow } from './repository';

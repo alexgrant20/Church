@@ -1,13 +1,21 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '../../../db/client';
-import { registrations } from '../../../db/schema';
+import { people as peopleTable, registrations, roleAssignments } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import { NotFoundError } from '../../../errors';
-import { daysAgo, otherBranch, seedHousehold, signIn } from '../../person/test-fixtures';
+import { listLoginRequests, submitLoginRequest } from '../../login-request/service';
+import {
+	daysAgo,
+	otherBranch,
+	request,
+	seedHousehold,
+	signIn,
+	callerAt
+} from '../../person/test-fixtures';
 import type { Actor } from '../../scope/actor';
-import { member, registrant, submitFamily } from '../test-fixtures';
-import { getRegistration, listRegistrations } from './service';
+import { member, nextIp, registrant, submitFamily, verifiedChallenge } from '../test-fixtures';
+import { countPending, getRegistration, listRegistrations } from './service';
 
 beforeEach(resetDb);
 
@@ -106,4 +114,66 @@ test('the detail flags matches, other branches, taken emails and missing numbers
 	expect(theirs.flags).toEqual([{ type: 'other_branch', branchName: 'East' }]);
 	expect(theirs.stored).toBeUndefined();
 	expect(newborn.flags).toEqual([{ type: 'email_in_use' }, { type: 'no_identity' }]);
+});
+
+async function askLogin(branchId: string, email: string) {
+	const {
+		people: [person]
+	} = await seedHousehold(branchId, [{ birthDate: '1970-05-06' }]);
+	await submitLoginRequest(
+		await verifiedChallenge(email, 'login_request'),
+		{ memberId: person.memberId, birthDate: '1970-05-06' },
+		callerAt(nextIp())
+	);
+	return person.id;
+}
+
+test('the count of waiting work equals the two lists for every role and branch', async () => {
+	const { actor, branchId } = await signIn();
+	const all = superadmin(actor);
+	const pastor: Actor = { ...actor, roles: [{ role: 'pastor', branchId }] };
+	const east = await otherBranch();
+	const first = await submitFamily(all, branchId, [registrant()]);
+	await submitFamily(all, branchId, [registrant()]);
+	await submitFamily(all, east, [registrant()]);
+	const decided = await submitFamily(all, branchId, [registrant()]);
+	await db
+		.update(registrations)
+		.set({ status: 'declined' })
+		.where(eq(registrations.id, decided.id));
+	await db
+		.update(registrations)
+		.set({ deletedAt: new Date() })
+		.where(eq(registrations.id, first.id));
+	await askLogin(branchId, 'waiting@mail.id');
+	const removed = await askLogin(branchId, 'removed@mail.id');
+	const emailed = await askLogin(branchId, 'emailed@mail.id');
+	await db.update(peopleTable).set({ deletedAt: new Date() }).where(eq(peopleTable.id, removed));
+	await db.update(peopleTable).set({ email: 'own@mail.id' }).where(eq(peopleTable.id, emailed));
+
+	for (const [who, query, registrationCount, loginRequestCount] of [
+		[all, {}, 2, 1],
+		[all, { branchId }, 1, 1],
+		[all, { branchId: east }, 1, 0],
+		[actor, {}, 1, 1],
+		[actor, { branchId: east }, 0, 0],
+		[pastor, {}, 0, 0]
+	] as const) {
+		const count = await countPending(who, query);
+		expect(count).toEqual({ registrations: registrationCount, loginRequests: loginRequestCount });
+		expect((await listRegistrations(who, query)).items).toHaveLength(count.registrations);
+		expect((await listLoginRequests(who, query)).items).toHaveLength(count.loginRequests);
+	}
+});
+
+test('only staff may ask how much is waiting', async () => {
+	const { cookie, personId } = await signIn();
+	const path = 'registrations/pending-count';
+	const allowed = await request('GET', path, cookie);
+	expect(allowed.status).toBe(200);
+	expect(await allowed.json()).toEqual({ registrations: 0, loginRequests: 0 });
+	expect((await request('GET', path + '?branchId=nope', cookie)).status).toBe(400);
+	await db.delete(roleAssignments).where(eq(roleAssignments.personId, personId));
+	expect((await request('GET', path, cookie)).status).toBe(403);
+	expect((await request('GET', path)).status).toBe(401);
 });

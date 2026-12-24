@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { signOut } from '$lib/api/sign-out';
 	import { m } from '$lib/paraglide/messages.js';
+	import NotificationBell from '../features/notifications/NotificationBell.svelte';
 	import TextLink from './TextLink.svelte';
 	import { buttonVariants } from './ui/button';
 	import BrandTile from './BrandTile.svelte';
@@ -44,6 +45,7 @@
 		>
 			<BrandTile height={40} />
 			<span class="ml-1 min-w-20 flex-1 text-[0.9375rem] font-semibold wrap-anywhere">{title}</span>
+			{#if signedIn}<NotificationBell />{/if}
 			<LanguageSwitch />
 			<ThemeSwitch />
 			{#if changeChurch}

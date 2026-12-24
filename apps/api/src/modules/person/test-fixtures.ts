@@ -1,3 +1,4 @@
+import type { Locale } from '@grii/shared';
 import { db } from '../../db/client';
 import { branches, households, people } from '../../db/schema';
 import { withTestApp } from '../../db/test-setup';
@@ -5,6 +6,8 @@ import { createSession } from '../auth/session/session';
 import { seedStaff } from '../auth/test-fixtures';
 import type { Actor } from '../scope/actor';
 import { sealPersonFields } from './identity';
+
+export const callerAt = (ip: string, locale: Locale = 'id') => ({ ip, locale });
 
 export const fields = {
 	fullName: 'Alex Stone',
@@ -24,12 +27,18 @@ export async function signIn() {
 	return { actor, branchId, personId, cookie: 'grii_session=' + token };
 }
 
-export async function request(method: string, path: string, cookie = '', body?: unknown) {
+export async function request(
+	method: string,
+	path: string,
+	cookie = '',
+	body?: unknown,
+	language = ''
+) {
 	const app = await withTestApp();
 	return app.handle(
 		new Request('http://localhost/api/' + path, {
 			method,
-			headers: { 'content-type': 'application/json', cookie },
+			headers: { 'content-type': 'application/json', cookie, 'accept-language': language },
 			body: JSON.stringify(body)
 		})
 	);

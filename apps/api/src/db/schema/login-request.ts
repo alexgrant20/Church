@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { locale } from './auth';
 import { branches } from './branch';
 import { updatedAt } from './columns';
 import { people } from './person';
@@ -18,6 +19,7 @@ export const loginRequests = pgTable(
 			.notNull()
 			.references(() => branches.id),
 		email: varchar({ length: 255 }).notNull(),
+		locale: locale().default('id').notNull(),
 		status: decisionStatus().default('pending').notNull(),
 		declineReason: text(),
 		decidedByPersonId: uuid().references(() => people.id),

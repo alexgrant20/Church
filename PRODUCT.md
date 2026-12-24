@@ -82,6 +82,7 @@ Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs
 - Everyone chooses their language on any screen. It is kept on the device, and on the account once signed in.
 - Member, guest and sign-in screens and all emails are in Indonesian, English, and Simplified and Traditional Chinese. Staff screens are in Indonesian and English.
 - The Chinese texts need a church reviewer before launch.
+- Notifications in the app say the same as the emails to people who can sign in, and branch admins see how many Registrations and Login Requests wait. Spec: `docs/specs/2026-12-24-notifications-design.md`.
 
 **Not in phase 0:** self-registration and approval, Member IDs, member login and activation, the family tree and its view, export, life changes, the member directory, branch transfer, the `pastor` and `group_admin` roles, a global audit screen, WhatsApp, NIK, photos, the location tables, and UI languages other than English.
 

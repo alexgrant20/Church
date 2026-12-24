@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { createApp } from '../../../api/src/app';
 import { runHoldsAndOffers } from '../../../api/src/modules/event/waitlist/job';
+import { inTransaction } from '../../../api/src/db/client';
+import type { Notification } from '../../../api/src/modules/notification/kinds';
+import { notify } from '../../../api/src/modules/notification/service';
 import { deliverDue } from '../../../api/src/modules/outbox/service';
 import { providerFor, type PaymentProvider } from '../../../api/src/modules/payment/provider';
 import { findPayment } from '../../../api/src/modules/payment/repository';
@@ -61,6 +64,15 @@ export function testHooks(app: ReturnType<typeof createApp>) {
 			.post('/jobs/holds', ({ body }) => runHoldsAndOffers(new Date(body.now)), {
 				body: z.object({ now: z.iso.datetime({ offset: true }) })
 			})
+			.post(
+				'/notify',
+				async ({ body: { personId, kind, data } }) => {
+					const notice = { personId, kind, data } as Notification & { personId: string };
+					await inTransaction((tx) => notify(tx, [notice]));
+					return {};
+				},
+				{ body: z.object({ personId: z.uuid(), kind: z.string(), data: z.unknown() }) }
+			)
 			.post('/payments/:paymentId/settle', ({ params }) => settle(params.paymentId), { params })
 			.get(
 				'/fake-snap/:paymentId',

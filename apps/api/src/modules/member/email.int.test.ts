@@ -10,7 +10,7 @@ import {
 	ValidationError
 } from '../../errors';
 import * as mail from '../mail/send';
-import { seedHousehold, signIn } from '../person/test-fixtures';
+import { seedHousehold, signIn, callerAt } from '../person/test-fixtures';
 import { nextIp } from '../registration/test-fixtures';
 import { confirmEmailChange, requestEmailChange } from './email-service';
 import { seedFamily } from './test-fixtures';
@@ -23,7 +23,7 @@ async function ask(
 	email: string
 ) {
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
-	const { challengeToken } = await requestEmailChange(actor, personId, email, nextIp());
+	const { challengeToken } = await requestEmailChange(actor, personId, email, callerAt(nextIp()));
 	return {
 		challengeToken,
 		sent: sent.mock.calls,
@@ -48,7 +48,7 @@ test('a taken address is refused at once, with no code', async () => {
 	await seedHousehold(branchId, [{ email: 'taken@mail.id' }]);
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
 	await expect(
-		requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', nextIp())
+		requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', callerAt(nextIp()))
 	).rejects.toMatchObject({
 		fields: { email: 'error_email_unavailable' }
 	});
@@ -78,7 +78,7 @@ test('a child cannot change a parent email', async () => {
 	const { branchId } = await signIn();
 	const { as, byName } = await seedFamily(branchId);
 	await expect(
-		requestEmailChange(as('Child'), byName.Parent.id, 'p@mail.id', nextIp())
+		requestEmailChange(as('Child'), byName.Parent.id, 'p@mail.id', callerAt(nextIp()))
 	).rejects.toMatchObject({
 		constructor: { name: 'ForbiddenError' }
 	});
@@ -91,10 +91,10 @@ test('looking up taken addresses counts toward the per-IP code limit', async () 
 	const ip = nextIp();
 	for (let i = 0; i < 10; i++)
 		await expect(
-			requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', ip)
+			requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', callerAt(ip))
 		).rejects.toBeInstanceOf(ValidationError);
 	await expect(
-		requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', ip)
+		requestEmailChange(as('Parent'), byName.Child.id, 'taken@mail.id', callerAt(ip))
 	).rejects.toBeInstanceOf(TooManyRequestsError);
 });
 

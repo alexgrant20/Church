@@ -4,7 +4,7 @@ import { auditLogs, payments } from '../../../db/schema';
 import { eq } from 'drizzle-orm';
 import { resetDb } from '../../../db/test-setup';
 import { ForbiddenError } from '../../../errors';
-import { request } from '../../person/test-fixtures';
+import { request, callerAt } from '../../person/test-fixtures';
 import { bookingFixture, held, memberCookie } from './test-fixtures';
 import { createBooking } from './service';
 import { cancelBooking } from './cancel';
@@ -14,7 +14,7 @@ beforeEach(resetDb);
 test('a Booker cannot cancel a confirmed paid booking and staff record the refund and reason', async () => {
 	const f = await bookingFixture();
 	const { actor, input } = await f.member();
-	const booking = await createBooking(actor, f.event.id, input, 'one');
+	const booking = await createBooking(actor, f.event.id, input, callerAt('one'));
 	await db.insert(payments).values({
 		bookingId: booking.bookingId,
 		status: 'paid',
@@ -45,8 +45,8 @@ test('the partial unique index stops duplicate attendees within a concurrent boo
 	const f = await bookingFixture();
 	const { actor, input } = await f.member();
 	const results = await Promise.allSettled([
-		createBooking(actor, f.event.id, input, 'one'),
-		createBooking(actor, f.event.id, input, 'two')
+		createBooking(actor, f.event.id, input, callerAt('one')),
+		createBooking(actor, f.event.id, input, callerAt('two'))
 	]);
 	expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
 	expect(results.find(({ status }) => status === 'rejected')).toMatchObject({

@@ -3,10 +3,10 @@ import type { Locale } from '@grii/shared';
 import { db, type Tx } from '../../db/client';
 import { accounts, people } from '../../db/schema';
 
-export function insertAccount(tx: Tx, personIds: string[]) {
+export function insertAccount(tx: Tx, personIds: string[], locale?: Locale) {
 	return tx
 		.insert(accounts)
-		.values(personIds.map((personId) => ({ personId })))
+		.values(personIds.map((personId) => ({ personId, locale })))
 		.onConflictDoNothing({ target: accounts.personId })
 		.returning({ personId: accounts.personId });
 }

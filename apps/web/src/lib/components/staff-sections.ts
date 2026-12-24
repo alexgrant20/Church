@@ -12,7 +12,9 @@ import CreditCard from '@lucide/svelte/icons/credit-card';
 import { m } from '$lib/paraglide/messages.js';
 import { hasAdminRole, hasUsherRole, type RoleName } from '$lib/api/staff-access';
 
-export function staffSections(roles: RoleName[]) {
+type Section = { href: string; label: string; icon: typeof Users; waiting?: number };
+
+export function staffSections(roles: RoleName[], waitingRegistrations = 0): Section[] {
 	const pastor = roles.some(({ role }) => role === 'pastor');
 	const admin = hasAdminRole(roles);
 	const superadmin = roles.some(({ role }) => role === 'superadmin');
@@ -22,7 +24,12 @@ export function staffSections(roles: RoleName[]) {
 		...(pastor || admin ? [{ href: '/people', label: m.people(), icon: Users }] : []),
 		...(admin
 			? [
-					{ href: '/registrations', label: m.registrations(), icon: Inbox },
+					{
+						href: '/registrations',
+						label: m.registrations(),
+						icon: Inbox,
+						waiting: waitingRegistrations
+					},
 					{ href: '/services', label: m.bulletin_services(), icon: CalendarDays }
 				]
 			: []),

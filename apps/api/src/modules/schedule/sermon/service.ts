@@ -7,7 +7,7 @@ import type { Actor } from '../../scope/actor';
 import { checkVersion } from '../service/fields';
 import { lockService, saveService } from '../service/repository';
 import { auditService } from '../service/service';
-import { readSermon, speakerServices } from './repository';
+import { openSermonIds, readSermon, speakerServices } from './repository';
 
 const cursorKey = z.tuple([z.iso.datetime({ precision: 3 }), z.uuid()]);
 const pageCursor = z.base64url('error_invalid').transform((value, ctx) => {
@@ -46,6 +46,12 @@ export async function myServices(actor: Actor, input: unknown) {
 					.replace(/=+$/, '')
 			: null;
 	return { items, nextCursor };
+}
+
+/** Which of these Services open for this person, as `getSermon` decides. */
+export async function openSermons(actor: Actor, ids: string[]) {
+	const rows = ids.length ? await openSermonIds(actor, ids) : [];
+	return new Set(rows.map(({ id }) => id));
 }
 
 export async function getSermon(actor: Actor, id: string) {

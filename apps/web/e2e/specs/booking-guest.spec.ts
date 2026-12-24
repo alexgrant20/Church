@@ -35,7 +35,10 @@ async function makeFreeBooking(page: Page, email: string, guests = 1) {
 	await guestReview(page, free, email, guests);
 	await page.getByRole('button', { name: 'Book', exact: true }).click();
 	await expect(page.getByText('Check your email: confirm within 10 minutes')).toBeVisible();
-	const { link } = await mail.waitForMail({ to: email, match: /Complete your booking/ });
+	const { link } = await mail.waitForMail({
+		to: email,
+		match: /Complete your booking|Selesaikan pendaftaran acara Anda/
+	});
 	return new URL(link!);
 }
 

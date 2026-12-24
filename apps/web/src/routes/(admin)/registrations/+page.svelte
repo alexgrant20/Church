@@ -8,6 +8,7 @@
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
 	import * as Tabs from '$lib/components/ui/tabs';
+	import { pending } from '$lib/features/registrations/pending.svelte';
 	import LinkPanel from '$lib/features/registrations/LinkPanel.svelte';
 	import LoginRequestRow from '$lib/features/registrations/LoginRequestRow.svelte';
 	import QueueRow from '$lib/features/registrations/QueueRow.svelte';
@@ -26,6 +27,14 @@
 		...(phone.current ? [] : [{ label: m.requested_email() }]),
 		{ label: m.actions(), hiddenLabel: true }
 	]);
+
+	const withCount = (label: string, count: number) =>
+		count ? m.label_count({ label, count }) : label;
+
+	function decided(id: string) {
+		done.add(id);
+		void pending.refresh();
+	}
 
 	// The tab lives in ?tab= so a reload or a shared link opens the same list.
 	let tab = $state(
@@ -48,8 +57,12 @@
 
 <Tabs.Root value={tab} onValueChange={choose} class="mt-6">
 	<Tabs.List aria-label={m.registrations()}>
-		<Tabs.Trigger value="registrations">{m.registrations()}</Tabs.Trigger>
-		<Tabs.Trigger value="login-requests">{m.login_requests()}</Tabs.Trigger>
+		<Tabs.Trigger value="registrations"
+			>{withCount(m.registrations(), pending.registrations)}</Tabs.Trigger
+		>
+		<Tabs.Trigger value="login-requests"
+			>{withCount(m.login_requests(), pending.loginRequests)}</Tabs.Trigger
+		>
 	</Tabs.List>
 	<Tabs.Content value="registrations">
 		<InfiniteList
@@ -83,7 +96,7 @@
 				/>{/snippet}
 			{#snippet row(item)}
 				{#if !done.has(item.id)}
-					<LoginRequestRow {item} phone={phone.current} ondone={(id) => done.add(id)} />
+					<LoginRequestRow {item} phone={phone.current} ondone={decided} />
 				{/if}
 			{/snippet}
 			{#snippet empty()}<EmptyState text={m.no_login_requests()} />{/snippet}

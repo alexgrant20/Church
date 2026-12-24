@@ -1,7 +1,8 @@
 import { inTransaction } from '../../../db/client';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../errors';
 import { readWaitlist } from '../waitlist/estimate';
-import { assertGuestHash, assertGuestToken, confirmBooking, guestTokenHash } from './guest-link';
+import { confirmBooking } from './confirm';
+import { assertGuestHash, assertGuestToken, guestTokenHash } from './guest-link';
 import { bookingDetail } from './detail';
 import { bookingStats, findGuestBookingRow, findPublicBookingRow } from './list-repository';
 import { placeMoves } from './place-moves';

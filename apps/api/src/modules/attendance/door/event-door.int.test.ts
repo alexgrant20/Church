@@ -6,7 +6,7 @@ import { createBooking } from '../../event/booking/service';
 import { bookingFixture } from '../../event/booking/test-fixtures';
 import { actions } from '../../payment/midtrans/notify-fixtures';
 import { usherCookie } from '../../payment/test-fixtures';
-import { otherBranch, request } from '../../person/test-fixtures';
+import { otherBranch, request, callerAt } from '../../person/test-fixtures';
 import { setSetting } from '../../settings/service';
 
 beforeEach(resetDb);
@@ -20,7 +20,7 @@ async function ticketFixture(price = 0) {
 	const f = await bookingFixture({ price, account: price > 0 });
 	await openSession(f.session.id);
 	const { actor, input } = await f.member();
-	const booking = await createBooking(actor, f.event.id, input, 'door');
+	const booking = await createBooking(actor, f.event.id, input, callerAt('door'));
 	const [person] =
 		await db.$client`select id from booking_people where booking_id = ${booking.bookingId}`;
 	return {

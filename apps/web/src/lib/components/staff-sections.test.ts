@@ -33,6 +33,11 @@ test('a pastor who administers a branch gets both sets of sections', () => {
 	]);
 });
 
+test('only the registrations section shows waiting work', () => {
+	const waiting = staffSections([{ role: 'branch_admin' }], 3).filter(({ waiting }) => waiting);
+	expect(waiting).toMatchObject([{ href: '/registrations', waiting: 3 }]);
+});
+
 test('settings and usher management follow staff role scope', () => {
 	const links = (role: string) => staffSections([{ role }]).map(({ href }) => href);
 	expect(links('branch_admin')).toContain('/settings');

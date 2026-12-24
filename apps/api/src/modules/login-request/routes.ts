@@ -2,7 +2,7 @@ import { declineInput, passwordRequestInput, personParams, verifyCodeInput } fro
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
-import { clientIp } from '../../http/client-ip';
+import { callerOf } from '../../http/caller';
 import { verifyEmailCode } from '../registration/code/service';
 import {
 	approveLoginRequest,
@@ -17,7 +17,7 @@ export const loginRequestRoutes = new Elysia({ prefix: '/login-requests' })
 	.post(
 		'/code',
 		async ({ body, request, server, cookie: { grii_challenge }, status }) => {
-			const { challengeToken } = await requestLoginCode(body.email, clientIp(request, server));
+			const { challengeToken } = await requestLoginCode(body.email, callerOf(request, server));
 			setAuthCookie(grii_challenge, challengeToken, 1800);
 			return status(202, {});
 		},
@@ -32,7 +32,7 @@ export const loginRequestRoutes = new Elysia({ prefix: '/login-requests' })
 		{ body: verifyCodeInput }
 	)
 	.post('/', async ({ body, request, server, cookie: { grii_challenge }, status }) => {
-		await submitLoginRequest(cookieToken(grii_challenge), body, clientIp(request, server));
+		await submitLoginRequest(cookieToken(grii_challenge), body, callerOf(request, server));
 		setAuthCookie(grii_challenge, '', 0);
 		return status(202, {});
 	})

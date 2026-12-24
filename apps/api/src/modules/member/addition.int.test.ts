@@ -1,13 +1,13 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { people, registrations } from '../../db/schema';
+import { accounts, emailOutbox, notifications, people, registrations } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { ConflictError, ForbiddenError, TooManyRequestsError } from '../../errors';
 import { daysAgo, signIn } from '../person/test-fixtures';
-import { approveRegistration } from '../registration/review/decide-service';
+import { approveRegistration, declineRegistration } from '../registration/review/decide-service';
 import { getRegistration, listRegistrations } from '../registration/review/service';
-import { nextIp } from '../registration/test-fixtures';
+import { nextIp, registrant, submitFamily } from '../registration/test-fixtures';
 import { requestAddition } from './addition-service';
 import { getMyHousehold } from './household-service';
 import { seedFamily } from './test-fixtures';
@@ -118,4 +118,46 @@ test('additions count toward the per-IP submit limit', async () => {
 	await expect(requestAddition(as('Parent'), newborn, ip)).rejects.toBeInstanceOf(
 		TooManyRequestsError
 	);
+});
+
+test('the member who asked hears the decision in the app and by email', async () => {
+	const { actor, branchId } = await signIn();
+	const { as, byName, householdId } = await familyWithEmail(branchId);
+	const personId = byName.Parent.id;
+	await db.insert(accounts).values({ personId, locale: 'en' });
+	const longName = 'N'.repeat(255);
+	await requestAddition(as('Parent'), { ...newborn, fullName: longName }, nextIp());
+	await requestAddition(as('Parent'), { ...newborn, fullName: 'Second' }, nextIp());
+	const [first, second] = await db.select().from(registrations).orderBy(registrations.id);
+	await approveRegistration(actor, first.id, { householdId });
+	await declineRegistration(actor, second.id, { reason: 'Data kurang' });
+	const { kind, data } = notifications;
+	expect(
+		await db
+			.select({ personId: notifications.personId, kind, data })
+			.from(notifications)
+			.orderBy(notifications.id)
+	).toEqual([
+		{ personId, kind: 'addition_approved', data: { name: longName } },
+		{ personId, kind: 'addition_declined', data: { name: 'Second', reason: 'Data kurang' } }
+	]);
+	const approved = 'Adding a family member was approved: ' + longName;
+	expect(await db.select().from(emailOutbox).orderBy(emailOutbox.id)).toMatchObject([
+		{ toEmail: 'parent@mail.id', subject: approved.slice(0, 255), body: approved },
+		{
+			toEmail: 'parent@mail.id',
+			subject: 'Adding a family member was declined: Second',
+			body: 'Adding a family member was declined: Second\nReason: Data kurang'
+		}
+	]);
+});
+
+test('a decision on a new household stays out of the app', async () => {
+	const { actor, branchId } = await signIn();
+	const approved = await submitFamily(actor, branchId, [registrant()]);
+	const declined = await submitFamily(actor, branchId, [registrant()]);
+	await approveRegistration(actor, approved.id, { householdId: null });
+	await declineRegistration(actor, declined.id, { reason: 'Data kurang' });
+	expect(await db.$count(notifications)).toBe(0);
+	expect(await db.$count(emailOutbox)).toBe(3);
 });

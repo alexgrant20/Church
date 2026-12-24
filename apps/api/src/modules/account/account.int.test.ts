@@ -5,6 +5,7 @@ import { accounts, auditLogs, people } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { request, seedHousehold } from '../person/test-fixtures';
 import { staffSetup } from '../staff/test-fixtures';
+import { ensureAccount } from './service';
 
 beforeEach(resetDb);
 
@@ -55,5 +56,21 @@ test('granting a role to a person without an email gives them that email', async
 		.where(and(eq(auditLogs.action, 'person.updated'), eq(auditLogs.entityId, person.id)));
 	expect(updated.map((row) => row.diff)).toEqual([
 		{ email: { before: null, after: 'budi@mail.com' } }
+	]);
+});
+
+test('an account that already exists keeps its language', async () => {
+	const { cookie, person } = await staffSetup();
+	await request('PATCH', 'people/' + person.id, cookie, {
+		email: 'budi@mail.id',
+		updatedAt: person.updatedAt
+	});
+	const of = eq(accounts.personId, person.id);
+	await db.update(accounts).set({ locale: 'id' }).where(of);
+	await db.transaction((tx) =>
+		ensureAccount(tx, person.id, { ...person, email: 'budi@mail.id' }, 'en')
+	);
+	expect(await db.select({ locale: accounts.locale }).from(accounts).where(of)).toEqual([
+		{ locale: 'id' }
 	]);
 });

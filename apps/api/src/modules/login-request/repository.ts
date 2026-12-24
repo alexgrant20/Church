@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { loginRequests, people } from '../../db/schema';
 import type { Actor } from '../scope/actor';
@@ -39,6 +39,27 @@ export async function insertLoginRequest(tx: Tx, values: typeof loginRequests.$i
 
 type Page = { cursor?: string; branchId?: string; limit: number };
 
+// The list and the count share this, so the number always matches what the page shows.
+function pendingWhere(actor: Actor, branchId?: string) {
+	return and(
+		inScope(actor),
+		eq(loginRequests.status, 'pending'),
+		// A request is moot once the person is removed or has an email.
+		isNull(people.deletedAt),
+		isNull(people.email),
+		branchId ? eq(loginRequests.branchId, branchId) : undefined
+	);
+}
+
+export async function countPendingLoginRequests(actor: Actor, branchId?: string) {
+	const [row] = await db
+		.select({ count: count() })
+		.from(loginRequests)
+		.innerJoin(people, eq(people.id, loginRequests.personId))
+		.where(pendingWhere(actor, branchId));
+	return row.count;
+}
+
 // UUID v7 ids sort by creation time, so the id alone is the keyset.
 export async function loginRequestPage(actor: Actor, { cursor, branchId, limit }: Page) {
 	const rows = await db
@@ -53,17 +74,7 @@ export async function loginRequestPage(actor: Actor, { cursor, branchId, limit }
 		})
 		.from(loginRequests)
 		.innerJoin(people, eq(people.id, loginRequests.personId))
-		.where(
-			and(
-				inScope(actor),
-				eq(loginRequests.status, 'pending'),
-				// A request is moot once the person is removed or has an email.
-				isNull(people.deletedAt),
-				isNull(people.email),
-				branchId ? eq(loginRequests.branchId, branchId) : undefined,
-				cursor ? gt(loginRequests.id, cursor) : undefined
-			)
-		)
+		.where(and(pendingWhere(actor, branchId), cursor ? gt(loginRequests.id, cursor) : undefined))
 		.orderBy(loginRequests.id)
 		.limit(limit + 1);
 	const items = rows.slice(0, limit);
@@ -76,6 +87,7 @@ export async function lockLoginRequest(tx: Tx, actor: Actor, id: string) {
 			id: loginRequests.id,
 			status: loginRequests.status,
 			email: loginRequests.email,
+			locale: loginRequests.locale,
 			branchId: loginRequests.branchId,
 			personId: people.id,
 			homeBranchId: people.homeBranchId,

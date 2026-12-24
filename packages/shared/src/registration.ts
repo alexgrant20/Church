@@ -105,3 +105,4 @@ export const registrationListQuery = z.object({
 		.max(100, 'error_invalid')
 		.default(50)
 });
+export const pendingCountQuery = registrationListQuery.pick({ branchId: true });

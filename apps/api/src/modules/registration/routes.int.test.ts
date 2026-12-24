@@ -1,7 +1,7 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { accounts } from '../../db/schema';
+import { accounts, loginRequests, registrations } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { createSession } from '../auth/session/session';
 import * as mail from '../mail/send';
@@ -83,4 +83,36 @@ test('an unknown link is not found and members cannot open the queue', async () 
 	expect((await request('GET', 'registrations', cookie)).status).toBe(403);
 	expect((await request('GET', `branches/${branchId}/registration-link`, cookie)).status).toBe(403);
 	expect(await db.$count(accounts, eq(accounts.personId, person.id))).toBe(1);
+});
+
+test('the language on screen is kept with a registration and a login request', async () => {
+	const { branchId, cookie } = await signIn();
+	const token = await linkOf(cookie, branchId);
+	const household = await seedHousehold(branchId, [
+		{ birthDate: '1970-05-06' },
+		{ birthDate: '1970-05-06' }
+	]);
+	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
+	async function submit(path: string, email: string, body: object, language: string) {
+		const challenge = challengeOf(await request('POST', path + '/code', '', { email }));
+		const code = sent.mock.lastCall?.[2].match(/\b\d{6}\b/)?.[0];
+		await request('POST', path + '/code/verify', challenge, { code });
+		expect((await request('POST', path, challenge, body, language)).ok).toBe(true);
+	}
+	const languages = ['en-US,en;q=0.9', ';;nonsense'];
+	for (const [i, language] of languages.entries()) {
+		await submit('register/' + token, `r${i}@mail.id`, { people: [registrant()] }, language);
+		const { memberId } = household.people[i];
+		await submit(
+			'login-requests',
+			`l${i}@mail.id`,
+			{ memberId, birthDate: '1970-05-06' },
+			language
+		);
+	}
+	for (const table of [registrations, loginRequests])
+		expect(await db.select({ locale: table.locale }).from(table).orderBy(table.id)).toEqual([
+			{ locale: 'en' },
+			{ locale: 'id' }
+		]);
 });

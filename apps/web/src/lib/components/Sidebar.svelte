@@ -43,7 +43,9 @@
 				class="hover:bg-raised active:bg-active aria-[current=page]:bg-active flex min-h-[2.125rem] items-center gap-3 rounded-lg px-3 no-underline"
 			>
 				<section.icon class="text-muted size-4 shrink-0" aria-hidden="true" />
-				{section.label}
+				{section.waiting
+					? m.label_count({ label: section.label, count: section.waiting })
+					: section.label}
 			</TextLink>
 		{/each}
 	</nav>

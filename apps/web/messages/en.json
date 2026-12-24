@@ -196,6 +196,8 @@
 	"sheet": "Sheet",
 	"toasts": "Toasts",
 	"menu": "Menu",
+	"menu_waiting": "Menu, {count} waiting",
+	"label_count": "{label} ({count})",
 	"tabs": "Tabs",
 	"table": "Table",
 	"states": "States",
@@ -978,5 +980,11 @@
 	"scan_not_supported": "This browser cannot scan tickets. Type the ticket code.",
 	"scan_no_camera": "The camera could not be opened. Type the ticket code.",
 	"no_summary_yet": "There is no summary for this service yet.",
-	"booking_add_person_first": "Add at least one person."
+	"booking_add_person_first": "Add at least one person.",
+	"notifications": "Notifications",
+	"notifications_unread": "Notifications, {count} unread",
+	"notification_unread": "unread",
+	"notifications_read_all": "Mark all as read",
+	"notifications_empty": "No notifications yet.",
+	"load_notifications_error": "Your notifications could not be loaded."
 }

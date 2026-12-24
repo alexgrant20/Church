@@ -1,5 +1,6 @@
 import { checkCounters, runHoldsAndOffers } from './modules/event/waitlist/job';
 import { purgeAuthData } from './modules/auth/repository';
+import { purgeNotifications } from './modules/notification/repository';
 import { purgeSentMail } from './modules/outbox/repository';
 import { deliverDue } from './modules/outbox/service';
 import { purgeCodes } from './modules/registration/code/repository';
@@ -15,6 +16,7 @@ async function purge() {
 		await purgeAuthData(now, new Date(now.getTime() - day));
 		await purgeCodes(new Date(now.getTime() - day));
 		await purgeSentMail(new Date(now.getTime() - 30 * day));
+		await purgeNotifications(new Date(now.getTime() - 90 * day));
 	} catch (error) {
 		console.error('Daily data purge failed', error);
 	}

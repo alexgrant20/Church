@@ -15,6 +15,19 @@ function inScope(actor: Actor) {
 	);
 }
 
+// The list and the count share this, so the number always matches what the page shows.
+function pendingWhere(actor: Actor, branchId?: string) {
+	return and(
+		inScope(actor),
+		eq(registrations.status, 'pending'),
+		branchId ? eq(registrations.branchId, branchId) : undefined
+	);
+}
+
+export function countPendingRegistrations(actor: Actor, branchId?: string) {
+	return db.$count(registrations, pendingWhere(actor, branchId));
+}
+
 // UUID v7 ids sort by creation time, so the id alone is the keyset.
 export async function pendingPage(actor: Actor, { cursor, branchId, limit }: Page) {
 	const rows = await db
@@ -26,14 +39,7 @@ export async function pendingPage(actor: Actor, { cursor, branchId, limit }: Pag
 			peopleCount: sql<number>`jsonb_array_length(${registrations.payload} -> 'people')`
 		})
 		.from(registrations)
-		.where(
-			and(
-				inScope(actor),
-				eq(registrations.status, 'pending'),
-				branchId ? eq(registrations.branchId, branchId) : undefined,
-				cursor ? gt(registrations.id, cursor) : undefined
-			)
-		)
+		.where(and(pendingWhere(actor, branchId), cursor ? gt(registrations.id, cursor) : undefined))
 		.orderBy(registrations.id)
 		.limit(limit + 1);
 	const items = rows.slice(0, limit);

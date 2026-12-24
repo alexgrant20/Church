@@ -6,6 +6,7 @@ import { resetDb } from '../../../db/test-setup';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
 import * as mail from '../../mail/send';
 import { consumeVerifiedEmail, requestEmailCode, verifyEmailCode } from './service';
+import { callerAt } from '../../person/test-fixtures';
 
 beforeEach(resetDb);
 
@@ -13,7 +14,7 @@ const always = async () => true;
 
 async function issued(email = 'cesil@gmail.com', ip = '10.0.0.1') {
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
-	const { challengeToken } = await requestEmailCode('registration', email, ip, always);
+	const { challengeToken } = await requestEmailCode('registration', email, callerAt(ip), always);
 	const code = sent.mock.lastCall?.[2].match(/\b\d{6}\b/)?.[0] ?? '';
 	return { challengeToken, code, sent: sent.mock.calls.length };
 }
@@ -24,7 +25,7 @@ const consume = (token: string) =>
 test('an upper-case email is stored and mailed in lower case', async () => {
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
 	const deliver = spyOn({ deliver: always }, 'deliver');
-	await requestEmailCode('registration', ' Cesil@Gmail.com ', '10.0.0.1', deliver);
+	await requestEmailCode('registration', ' Cesil@Gmail.com ', callerAt('10.0.0.1'), deliver);
 	expect(deliver).toHaveBeenCalledWith('cesil@gmail.com');
 	expect(sent.mock.calls[0][0]).toBe('cesil@gmail.com');
 	const [row] = await db.select().from(emailCodes);
@@ -33,7 +34,12 @@ test('an upper-case email is stored and mailed in lower case', async () => {
 
 test('a taken email gets the same reply and no mail', async () => {
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
-	const reply = await requestEmailCode('registration', 'a@x.id', '10.0.0.1', async () => false);
+	const reply = await requestEmailCode(
+		'registration',
+		'a@x.id',
+		callerAt('10.0.0.1'),
+		async () => false
+	);
 	expect(Object.keys(reply)).toEqual(['challengeToken']);
 	expect(sent).not.toHaveBeenCalled();
 });
@@ -41,16 +47,17 @@ test('a taken email gets the same reply and no mail', async () => {
 test('the eleventh code from one address within an hour is refused', async () => {
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
 	for (let i = 0; i < 10; i++)
-		await requestEmailCode('registration', `p${i}@x.id`, '10.0.0.9', always);
+		await requestEmailCode('registration', `p${i}@x.id`, callerAt('10.0.0.9'), always);
 	await expect(
-		requestEmailCode('registration', 'p10@x.id', '10.0.0.9', always)
+		requestEmailCode('registration', 'p10@x.id', callerAt('10.0.0.9'), always)
 	).rejects.toBeInstanceOf(TooManyRequestsError);
 	expect(sent).toHaveBeenCalledTimes(10);
 });
 
 test('a blocked address may ask again once its hour has passed', async () => {
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
-	const ask = (n: number) => requestEmailCode('registration', `q${n}@x.id`, '10.0.0.8', always);
+	const ask = (n: number) =>
+		requestEmailCode('registration', `q${n}@x.id`, callerAt('10.0.0.8'), always);
 	for (let i = 0; i < 10; i++) await ask(i);
 	await expect(ask(10)).rejects.toBeInstanceOf(TooManyRequestsError);
 	await db.update(ipThrottles).set({ windowStartedAt: sql`now() - interval '61 minutes'` });
@@ -103,7 +110,12 @@ test('a challenge for another purpose cannot be used', async () => {
 test('a free address gets the same reply as a taken one even when mail fails', async () => {
 	using sent = spyOn(mail, 'sendMail').mockRejectedValue(new Error('Email delivery failed'));
 	using logged = spyOn(console, 'error').mockImplementation(() => {});
-	const reply = await requestEmailCode('registration', 'free@mail.id', '1.1.1.1', async () => true);
+	const reply = await requestEmailCode(
+		'registration',
+		'free@mail.id',
+		callerAt('1.1.1.1'),
+		async () => true
+	);
 	expect(reply.challengeToken).toBeString();
 	expect(sent).toHaveBeenCalledTimes(1);
 	await Bun.sleep(0);

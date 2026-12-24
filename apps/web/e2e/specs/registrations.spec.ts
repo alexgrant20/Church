@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Browser } from '@playwright/
 import { branchEmail } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { jakarta, nik } from '../support/identity';
+import { setPassword } from '../support/member';
 import { familyMember, linkToken, requestLogin, submitFamily } from '../support/registration';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
@@ -79,13 +80,13 @@ test('rotating the link replaces the URL and the old link stops working', async 
 	await page.close();
 });
 
-test('approving a login request removes the row', async ({ browser }) => {
+async function addPerson(fullName: string) {
 	const created = await staff.post('/api/households', {
 		data: {
 			branchId: sbyId,
 			people: [
 				{
-					fullName: 'Login Seeker',
+					fullName,
 					sex: 'male',
 					birthDate: '1970-03-04',
 					addressLine: '1 Street',
@@ -98,7 +99,14 @@ test('approving a login request removes the row', async ({ browser }) => {
 		}
 	});
 	const personId = (await created.json()).people[0].id;
-	const { memberId } = await (await staff.get('/api/people/' + personId)).json();
+	return (await (await staff.get('/api/people/' + personId)).json()) as {
+		id: string;
+		memberId: string;
+	};
+}
+
+test('approving a login request removes the row', async ({ browser }) => {
+	const { memberId } = await addPerson('Login Seeker');
 	await requestLogin(visitor, mail, memberId, '1970-03-04');
 	const page = await branchAdminPage(browser);
 	await page.goto('/registrations?tab=login-requests');
@@ -288,6 +296,98 @@ test('declining asks for a reason', async ({ page, context }) => {
 	await dialog.getByLabel('Reason').fill('Please visit the church office.');
 	await dialog.getByRole('button', { name: 'Decline registration' }).click();
 	await expect(page.getByText('Registration declined')).toBeVisible();
+});
+
+async function emptyQueues() {
+	for (const [path, list] of [
+		['/api/registrations', await (await staff.get('/api/registrations?limit=100')).json()],
+		['/api/login-requests', await (await staff.get('/api/login-requests?limit=100')).json()]
+	])
+		for (const { id } of list.items)
+			await staff.post(`${path}/${id}/decline`, { data: { reason: 'Test.' } });
+}
+
+test('the menu and the tabs count what waits, and follow decisions and the branch', async ({
+	page,
+	context
+}) => {
+	await emptyQueues();
+	await context.addCookies(superCookies);
+	await page.goto('/registrations');
+	const menu = page.getByRole('navigation', { name: 'Menu' });
+	const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+	await expect(page.getByText('No registrations are waiting.')).toBeVisible();
+	await expect(menu.getByRole('link', { name: 'Registrations', exact: true })).toBeVisible();
+	await expect(tab('Registrations')).toBeVisible();
+
+	const family = { householdRelation: 'head', isRegistrant: true };
+	await register(jktId, [familyMember('Counted Family', family)]);
+	await register(sbyId, [familyMember('Other Branch Family', family)]);
+	const { memberId } = await addPerson('Counted Seeker');
+	await requestLogin(visitor, mail, memberId, '1970-03-04');
+	await menu.getByRole('link', { name: 'People' }).click();
+	await menu.getByRole('link', { name: 'Registrations (3)' }).click();
+	await expect(tab('Registrations (2)')).toBeVisible();
+	await tab('Login requests (1)').click();
+	const row = page.getByRole('row').filter({ hasText: 'Counted Seeker' });
+	await row.getByRole('button', { name: 'Approve' }).click();
+	await expect(menu.getByRole('link', { name: 'Registrations (2)' })).toBeVisible();
+	await expect(tab('Login requests')).toBeVisible();
+
+	await tab('Registrations (2)').click();
+	await page.getByRole('link', { name: 'Counted Family' }).click();
+	await page.getByRole('button', { name: 'Decline', exact: true }).click();
+	const dialog = page.getByRole('alertdialog');
+	await dialog.getByLabel('Reason').fill('Please visit the church office.');
+	await dialog.getByRole('button', { name: 'Decline registration' }).click();
+	await expect(menu.getByRole('link', { name: 'Registrations (1)' })).toBeVisible();
+
+	await page.getByRole('combobox', { name: 'Branch' }).click();
+	await page.getByRole('option', { name: 'Test branch' }).click();
+	await expect(menu.getByRole('link', { name: 'Registrations', exact: true })).toBeVisible();
+	await expect(tab('Registrations')).toBeVisible();
+});
+
+test('on a phone the menu button says how many wait', async ({ page, context }) => {
+	await emptyQueues();
+	await context.addCookies(superCookies);
+	await page.setViewportSize({ width: 360, height: 760 });
+	await page.goto('/people');
+	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
+	await register(jktId, [
+		familyMember('Phone Family', { householdRelation: 'head', isRegistrant: true })
+	]);
+	await page.reload();
+	const button = page.getByRole('button', { name: 'Menu, 1 waiting' });
+	await expect(button.getByTestId('waiting-dot')).toBeVisible();
+	expect(await auditPage(page)).toEqual([]);
+	await button.click();
+	await expect(page.getByRole('link', { name: 'Registrations (1)' })).toBeVisible();
+});
+
+test('a pastor is not told, and nothing is asked for them', async ({
+	page,
+	context,
+	playwright,
+	baseURL
+}) => {
+	const pastor = 'counting-pastor@example.test';
+	const { id } = await addPerson('Counting Pastor');
+	const granted = await staff.post('/api/staff', {
+		data: { personId: id, email: pastor, role: 'pastor', branchId: sbyId }
+	});
+	expect(granted.ok(), await granted.text()).toBe(true);
+	await setPassword(staff, mail, pastor);
+	const other = await playwright.request.newContext({ baseURL });
+	await context.addCookies(await signIn(other, mail, pastor));
+	await other.dispose();
+	const asked: string[] = [];
+	page.on('request', (request) => asked.push(request.url()));
+	await page.goto('/people');
+	await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('link', { name: /Registrations/ })).toHaveCount(0);
+	expect(asked.filter((url) => url.includes('pending-count'))).toEqual([]);
 });
 
 for (const { width, theme } of AUDIT_MATRIX) {

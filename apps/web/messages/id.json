@@ -186,6 +186,8 @@
 	"error_unexpected": "Terjadi kesalahan. Silakan coba lagi.",
 	"brand_name": "GRII",
 	"menu": "Menu",
+	"menu_waiting": "Menu, {count} menunggu",
+	"label_count": "{label} ({count})",
 	"tabs": "Tab",
 	"table": "Tabel",
 	"error_state": "Kesalahan",
@@ -842,5 +844,11 @@
 	"scan_not_supported": "Peramban ini tidak dapat memindai tiket. Ketik kode tiketnya.",
 	"scan_no_camera": "Kamera tidak dapat dibuka. Ketik kode tiketnya.",
 	"no_summary_yet": "Belum ada ringkasan untuk ibadah ini.",
-	"booking_add_person_first": "Tambahkan paling sedikit satu orang."
+	"booking_add_person_first": "Tambahkan paling sedikit satu orang.",
+	"notifications": "Notifikasi",
+	"notifications_unread": "Notifikasi, {count} belum dibaca",
+	"notification_unread": "belum dibaca",
+	"notifications_read_all": "Tandai semua dibaca",
+	"notifications_empty": "Belum ada notifikasi.",
+	"load_notifications_error": "Notifikasi Anda tidak dapat dimuat."
 }

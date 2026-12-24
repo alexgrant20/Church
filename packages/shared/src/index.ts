@@ -18,3 +18,4 @@ export * from './booking';
 export * from './booking-price';
 export * from './payment';
 export * from './locale';
+export * from './notification';

@@ -9,6 +9,8 @@ import { ConflictError, NotFoundError } from '../../../errors';
 import { ensureAccount, inviteToSetPassword } from '../../account/service';
 import { diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
+import { notify } from '../../notification/service';
+import { textsFor } from '../../notification/texts';
 import { enqueueMail } from '../../outbox/service';
 import {
 	addMembers,
@@ -18,6 +20,8 @@ import {
 import type { Actor } from '../../scope/actor';
 import { findRegistration, markDecided } from './repository';
 import { evaluateRegistration } from './service';
+
+type Registration = Awaited<ReturnType<typeof findRegistration>>;
 
 async function lockPending(tx: Tx, actor: Actor, id: string) {
 	personParams.parse({ id });
@@ -74,7 +78,7 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 			.filter(({ match }) => !match)
 			.map(({ submitted, emailTaken }) => fieldsForApproval(submitted, emailTaken));
 		const added = members.length ? await addMembers(tx, actor, householdId, branchId, members) : [];
-		await ensureAccount(tx, actor.personId, added);
+		await ensureAccount(tx, actor.personId, added, registration.locale);
 		await markDecided(tx, id, {
 			status: 'approved',
 			decidedByPersonId: actor.personId,
@@ -84,22 +88,26 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 			status: 'approved',
 			householdId
 		});
-		await notifyApproved(tx, registration.contactEmail, added);
+		await notifyApproved(tx, registration, added);
 		return { householdId };
 	});
 }
 
-async function notifyApproved(tx: Tx, contactEmail: string, added: { email: string | null }[]) {
-	await enqueueMail(tx, [
-		{
-			toEmail: contactEmail,
-			subject: 'Your registration was approved',
-			body: 'Your branch approved your registration. Welcome to the church register.'
-		}
-	]);
+async function notifyApproved(
+	tx: Tx,
+	{ submittedByPersonId: personId, contactEmail, locale, payload }: Registration,
+	added: { email: string | null }[]
+) {
+	if (personId) {
+		const data = { name: payload.people[0].fullName };
+		await notify(tx, [{ personId, kind: 'addition_approved', data }]);
+	} else {
+		await enqueueMail(tx, [{ toEmail: contactEmail, ...textsFor(locale).registrationApproved() }]);
+	}
 	await inviteToSetPassword(
 		tx,
-		added.flatMap(({ email }) => (email ? [email] : []))
+		added.flatMap(({ email }) => (email ? [email] : [])),
+		locale
 	);
 }
 
@@ -116,12 +124,20 @@ export async function declineRegistration(actor: Actor, id: string, input: unkno
 			status: 'declined',
 			declineReason: reason
 		});
-		await enqueueMail(tx, [
-			{
-				toEmail: registration.contactEmail,
-				subject: 'Your registration was not approved',
-				body: `Your registration was not approved because ${reason}`
-			}
-		]);
+		await notifyDeclined(tx, registration, reason);
 	});
+}
+
+// Only someone adding to their own household can sign in already; a new household gets an email.
+function notifyDeclined(
+	tx: Tx,
+	{ submittedByPersonId: personId, contactEmail, locale, payload }: Registration,
+	reason: string
+) {
+	if (!personId)
+		return enqueueMail(tx, [
+			{ toEmail: contactEmail, ...textsFor(locale).registrationDeclined(reason) }
+		]);
+	const data = { name: payload.people[0].fullName, reason };
+	return notify(tx, [{ personId, kind: 'addition_declined', data }]);
 }

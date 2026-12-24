@@ -15,6 +15,7 @@ import {
 	settle
 } from './midtrans/notify-fixtures';
 import { moveHold, pendingBooking } from './test-fixtures';
+import { callerAt } from '../person/test-fixtures';
 
 beforeEach(resetDb);
 
@@ -100,7 +101,7 @@ test.each(['free', 'taken', 'rebooked', 'cancelled'] as const)(
 				replacement.actor,
 				f.event.id,
 				replacement.input,
-				'replacement'
+				callerAt('replacement')
 			);
 			const next = await openOrder(booking.bookingId, { actor: replacement.actor });
 			await settle(next);

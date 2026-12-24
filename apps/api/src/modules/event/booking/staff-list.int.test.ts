@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from 'bun:test';
 import { db } from '../../../db/client';
 import { bookings, payments, roleAssignments } from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
-import { otherBranch, request } from '../../person/test-fixtures';
+import { otherBranch, request, callerAt } from '../../person/test-fixtures';
 import { bookingFixture, memberCookie } from './test-fixtures';
 import { createBooking } from './service';
 
@@ -11,7 +11,7 @@ beforeEach(resetDb);
 test('staff counts, refund filter, paid and checked in', async () => {
 	const f = await bookingFixture();
 	const { actor, input } = await f.member();
-	const booking = await createBooking(actor, f.event.id, input, 'one');
+	const booking = await createBooking(actor, f.event.id, input, callerAt('one'));
 	await db.$client`update bookings set refund_due = true where id = ${booking.bookingId}`;
 	await db.$client`update booking_people set checked_in_at = now() where booking_id = ${booking.bookingId}`;
 	await db.insert(payments).values({
@@ -21,7 +21,7 @@ test('staff counts, refund filter, paid and checked in', async () => {
 		method: 'cash',
 		amount: 12
 	});
-	await createBooking(null, f.event.id, f.guest(), 'two');
+	await createBooking(null, f.event.id, f.guest(), callerAt('two'));
 	const response = await request(
 		'GET',
 		'events/' + f.event.id + '/bookings?refundDue=true',
@@ -42,7 +42,7 @@ test('an usher-only actor cannot list or perform admin cancellation', async () =
 		.insert(roleAssignments)
 		.values({ personId: usher.actor.personId, branchId: f.admin.branchId, role: 'usher' });
 	const cookie = await memberCookie(usher.actor.personId);
-	const booking = await createBooking(member.actor, f.event.id, member.input, 'one');
+	const booking = await createBooking(member.actor, f.event.id, member.input, callerAt('one'));
 	expect((await request('GET', 'events/' + f.event.id + '/bookings', cookie)).status).toBe(403);
 	expect(
 		(await request('POST', 'bookings/' + booking.bookingId + '/cancel', cookie, { reason: 'Test' }))
@@ -54,8 +54,8 @@ test('an usher-only actor cannot list or perform admin cancellation', async () =
 test('only the Booker and readable staff can view, and My bookings pages by cursor', async () => {
 	const f = await bookingFixture({ unique: false });
 	const { actor, input } = await f.member();
-	const first = await createBooking(actor, f.event.id, input, 'one');
-	const second = await createBooking(actor, f.event.id, input, 'one');
+	const first = await createBooking(actor, f.event.id, input, callerAt('one'));
+	const second = await createBooking(actor, f.event.id, input, callerAt('one'));
 	const cookie = await memberCookie(actor.personId);
 	const path = 'bookings/' + first.bookingId;
 	const staffDetail = await request('GET', path, f.admin.cookie);
@@ -102,7 +102,7 @@ test('an unpaid booking can be cancelled without a reason only by its booker', a
 		branchId: f.admin.branchId,
 		role: 'branch_admin'
 	});
-	const booking = await createBooking(owner.actor, f.event.id, owner.input, 'one');
+	const booking = await createBooking(owner.actor, f.event.id, owner.input, callerAt('one'));
 	const cookie = await memberCookie(owner.actor.personId);
 	const path = 'bookings/' + booking.bookingId;
 	expect(await (await request('GET', path, f.admin.cookie)).json()).toMatchObject({
@@ -135,7 +135,7 @@ test('My bookings separates sessions that have ended from sessions still in prog
 	const upcoming = await bookingFixture({ admin: f.admin });
 	const { actor, input } = await f.member();
 	const cookie = await memberCookie(actor.personId);
-	const current = await createBooking(actor, f.event.id, input, 'one');
+	const current = await createBooking(actor, f.event.id, input, callerAt('one'));
 	const ended = await createBooking(
 		actor,
 		past.event.id,
@@ -144,7 +144,7 @@ test('My bookings separates sessions that have ended from sessions still in prog
 			sessionId: past.session.id,
 			people: [{ ...input.people[0], ticketTypeId: past.ticket.id }]
 		},
-		'two'
+		callerAt('two')
 	);
 	const future = await createBooking(
 		actor,
@@ -154,7 +154,7 @@ test('My bookings separates sessions that have ended from sessions still in prog
 			sessionId: upcoming.session.id,
 			people: [{ ...input.people[0], ticketTypeId: upcoming.ticket.id }]
 		},
-		'three'
+		callerAt('three')
 	);
 	await db.$client`update event_sessions set starts_at = now() - interval '2 hours' where id in (${f.session.id}, ${past.session.id})`;
 	await db.$client`update event_sessions set ends_at = now() - interval '1 hour' where id = ${past.session.id}`;
@@ -177,8 +177,13 @@ test('My bookings list the nearest coming session first and say where it is', as
 		(event_id, name, starts_at, ends_at, location)
 		select event_id, 'Later', starts_at + interval '1 day', ends_at + interval '1 day', 'Hall B'
 		from event_sessions where id = ${input.sessionId} returning id`;
-	const near = await createBooking(actor, f.event.id, input, 'one');
-	const far = await createBooking(actor, f.event.id, { ...input, sessionId: later.id }, 'one');
+	const near = await createBooking(actor, f.event.id, input, callerAt('one'));
+	const far = await createBooking(
+		actor,
+		f.event.id,
+		{ ...input, sessionId: later.id },
+		callerAt('one')
+	);
 	const cookie = await memberCookie(actor.personId);
 	const ids: string[] = [];
 	let cursor = '';

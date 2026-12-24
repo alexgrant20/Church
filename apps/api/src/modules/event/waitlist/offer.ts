@@ -2,7 +2,7 @@ import type { Needs } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { getSetting } from '../../settings/service';
 import { readCapacity, type Capacity } from '../booking/counter-repository';
-import { sendBookingEmails } from '../booking/guest-link';
+import { sendBookingMessages } from '../booking/messages';
 import { fits, placeMoves } from '../booking/place-moves';
 import { lockEvent } from '../setup/repository';
 import { waitingNeeds, waitingRows } from './repository';
@@ -60,7 +60,7 @@ export async function offerFreed(
 		['pending', 'offer'],
 		['confirmed', 'confirmed']
 	] as const)
-		await sendBookingEmails(
+		await sendBookingMessages(
 			tx,
 			offered.filter((booking) => booking.status === status),
 			kind

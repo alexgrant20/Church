@@ -3,8 +3,10 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import { m } from '$lib/paraglide/messages.js';
-	import type { Me } from '$lib/api/session.svelte';
+	import { session, type Me } from '$lib/api/session.svelte';
 	import { signOut } from '$lib/api/sign-out';
+	import { pending } from '../features/registrations/pending.svelte';
+	import { keepFresh } from '$lib/utils/keep-fresh.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import TopBar from './TopBar.svelte';
 	import { staffSections } from './staff-sections';
@@ -12,13 +14,18 @@
 	let { actor, children }: { actor: Me; children: Snippet } = $props();
 	const desktop = new MediaQuery('min-width: 1100px');
 	const superadmin = $derived(actor.roles.some(({ role }) => role === 'superadmin'));
-	const sections = $derived(staffSections(actor.roles));
+	const sections = $derived(staffSections(actor.roles, pending.total));
 	const active = $derived(
 		sections.find(({ href }) => page.url.pathname === href) ??
 			sections.find(({ href }) => page.url.pathname.startsWith(href + '/')) ??
 			sections[0]
 	);
 	let signingOut = $state(false);
+
+	keepFresh(
+		() => void pending.refresh(),
+		() => session.currentBranchId
+	);
 
 	async function logout() {
 		if (signingOut) return;
@@ -48,6 +55,7 @@
 		title={page.route.id === '/(admin)/my-services/[id]'
 			? m.sermon_editor()
 			: (active?.label ?? '')}
+		waiting={pending.total}
 		{signingOut}
 		{logout}
 		children={sidebar}
