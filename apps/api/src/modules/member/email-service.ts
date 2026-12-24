@@ -1,6 +1,7 @@
-import { normalizeEmail, passwordRequestInput, personParams, type Locale } from '@grii/shared';
+import { normalizeEmail, passwordRequestInput, personParams } from '@grii/shared';
 import { inTransaction, type Tx } from '../../db/client';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../errors';
+import type { Caller } from '../../http/caller';
 import { ensureAccount, isEmailFree } from '../account/service';
 import { assertMayChangeLogin, givePersonEmail } from '../person/service';
 import {
@@ -29,17 +30,16 @@ export async function requestEmailChange(
 	actor: Actor,
 	personId: string,
 	rawEmail: string,
-	ip: string,
-	locale: Locale = 'id'
+	caller: Caller
 ) {
 	await editable(actor, personId);
 	const email = normalizeEmail(passwordRequestInput.parse({ email: rawEmail }).email);
 	if (!(await isEmailFree(email))) {
 		// A taken lookup spends a code from the same per-IP allowance, so the register cannot be probed freely.
-		await inTransaction((tx) => hitIpLimit(tx, ip, 'code'));
+		await inTransaction((tx) => hitIpLimit(tx, caller.ip, 'code'));
 		throw unavailable();
 	}
-	return requestEmailCode('email_change', email, ip, async () => true, { personId, locale });
+	return requestEmailCode('email_change', email, caller, async () => true, personId);
 }
 
 export async function confirmEmailChange(

@@ -2,8 +2,7 @@ import { passwordRequestInput, registrationInput, verifyCodeInput } from '@grii/
 import { Elysia } from 'elysia';
 import { NotFoundError } from '../../errors';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
-import { clientIp } from '../../http/client-ip';
-import { requestLocale } from '../../http/request-locale';
+import { callerOf } from '../../http/caller';
 import { isEmailFree } from '../account/service';
 import { requestEmailCode, verifyEmailCode } from './code/service';
 import { resolveLink } from './link/service';
@@ -21,13 +20,11 @@ export const registerRoutes = new Elysia({ prefix: '/register' })
 		'/:token/code',
 		async ({ params, body, request, server, cookie: { grii_challenge }, status }) => {
 			await liveLink(params.token);
-			const ip = clientIp(request, server);
 			const { challengeToken } = await requestEmailCode(
 				'registration',
 				body.email,
-				ip,
-				isEmailFree,
-				{ locale: requestLocale(request) }
+				callerOf(request, server),
+				isEmailFree
 			);
 			setAuthCookie(grii_challenge, challengeToken, 1800);
 			return status(202, {});
@@ -45,13 +42,11 @@ export const registerRoutes = new Elysia({ prefix: '/register' })
 	.post(
 		'/:token',
 		async ({ params, body, request, server, cookie: { grii_challenge }, status }) => {
-			const ip = clientIp(request, server);
 			await submitRegistration(
 				params.token,
 				cookieToken(grii_challenge),
 				body,
-				ip,
-				requestLocale(request)
+				callerOf(request, server)
 			);
 			setAuthCookie(grii_challenge, '', 0);
 			return status(201, {});

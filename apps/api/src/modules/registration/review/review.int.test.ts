@@ -5,7 +5,14 @@ import { people as peopleTable, registrations, roleAssignments } from '../../../
 import { resetDb } from '../../../db/test-setup';
 import { NotFoundError } from '../../../errors';
 import { listLoginRequests, submitLoginRequest } from '../../login-request/service';
-import { daysAgo, otherBranch, request, seedHousehold, signIn } from '../../person/test-fixtures';
+import {
+	daysAgo,
+	otherBranch,
+	request,
+	seedHousehold,
+	signIn,
+	callerAt
+} from '../../person/test-fixtures';
 import type { Actor } from '../../scope/actor';
 import { member, nextIp, registrant, submitFamily, verifiedChallenge } from '../test-fixtures';
 import { countPending, getRegistration, listRegistrations } from './service';
@@ -116,7 +123,7 @@ async function askLogin(branchId: string, email: string) {
 	await submitLoginRequest(
 		await verifiedChallenge(email, 'login_request'),
 		{ memberId: person.memberId, birthDate: '1970-05-06' },
-		nextIp()
+		callerAt(nextIp())
 	);
 	return person.id;
 }

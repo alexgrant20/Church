@@ -3,7 +3,7 @@ import { roleAssignments } from '../../db/schema';
 import { bookingFixture } from '../event/booking/test-fixtures';
 import { createBooking } from '../event/booking/service';
 import { memberCookie } from '../event/booking/test-fixtures';
-import { seedHousehold } from '../person/test-fixtures';
+import { seedHousehold, callerAt } from '../person/test-fixtures';
 
 export async function usherCookie(branchId: string) {
 	const {
@@ -16,7 +16,7 @@ export async function usherCookie(branchId: string) {
 export async function pendingBooking(options: Parameters<typeof bookingFixture>[0] = {}) {
 	const f = await bookingFixture({ account: true, price: 1900000, ...options });
 	const { actor, input } = await f.member();
-	const { bookingId: id } = await createBooking(actor, f.event.id, input, actor.personId);
+	const { bookingId: id } = await createBooking(actor, f.event.id, input, callerAt(actor.personId));
 	return { ...f, actor, input, id };
 }
 

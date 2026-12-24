@@ -1,8 +1,9 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
-import { normalizeEmail, type Locale } from '@grii/shared';
+import { normalizeEmail } from '@grii/shared';
 import { config } from '../../../config';
 import { inTransaction, type Tx } from '../../../db/client';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
+import type { Caller } from '../../../http/caller';
 import { codeHash, identifierHash, ipHash, newToken, tokenHash } from '../../auth/identifier';
 import { sendMail } from '../../mail/send';
 import { textsFor } from '../../notification/texts';
@@ -55,9 +56,9 @@ async function storeCode(purpose: CodePurpose, email: string, ip: string, person
 export async function requestEmailCode(
 	purpose: CodePurpose,
 	rawEmail: string,
-	ip: string,
+	{ ip, locale }: Caller,
 	deliver: (email: string) => Promise<boolean>,
-	{ personId = null, locale = 'id' }: { personId?: string | null; locale?: Locale } = {}
+	personId: string | null = null
 ) {
 	const email = normalizeEmail(rawEmail);
 	const { challengeToken, code } = await storeCode(purpose, email, ip, personId);

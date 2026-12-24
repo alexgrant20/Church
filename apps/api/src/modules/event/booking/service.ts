@@ -1,6 +1,7 @@
 import { bookingInput, eventUuid, type BookingInput, type Locale } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { ConflictError, NotFoundError, TooManyRequestsError } from '../../../errors';
+import type { Caller } from '../../../http/caller';
 import { keyedHash } from '../../../lib/crypto';
 import { createdDiff } from '../../audit/diff';
 import { newToken } from '../../auth/identifier';
@@ -132,9 +133,8 @@ export async function createBooking(
 	actor: Actor | null,
 	eventId: string,
 	body: unknown,
-	ip: string,
-	now = new Date(),
-	locale: Locale = 'id'
+	{ ip, locale }: Caller,
+	now = new Date()
 ) {
 	await countBookingAttempt(ip, actor?.personId);
 	const input = bookingInput.parse(body);

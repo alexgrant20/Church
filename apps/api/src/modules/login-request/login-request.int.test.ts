@@ -6,7 +6,7 @@ import { accounts, auditLogs, emailOutbox, loginRequests, people } from '../../d
 import { resetDb } from '../../db/test-setup';
 import { ConflictError, NotFoundError } from '../../errors';
 import { requestPassword } from '../auth/password/password-service';
-import { otherBranch, seedHousehold, signIn } from '../person/test-fixtures';
+import { otherBranch, seedHousehold, signIn, callerAt } from '../person/test-fixtures';
 import { nextIp, verifiedChallenge } from '../registration/test-fixtures';
 import {
 	approveLoginRequest,
@@ -26,7 +26,7 @@ async function seedNoEmail(branchId: string) {
 
 async function ask(memberId: string, birthDate: string, email = 'ask@mail.id', locale?: Locale) {
 	const challenge = await verifiedChallenge(email, 'login_request');
-	return submitLoginRequest(challenge, { memberId, birthDate }, nextIp(), locale);
+	return submitLoginRequest(challenge, { memberId, birthDate }, callerAt(nextIp(), locale));
 }
 
 test('a matching Member ID and birth date creates one pending request', async () => {
@@ -65,7 +65,7 @@ test('approving sets the email so the person can ask for a password', async () =
 	await approveLoginRequest(actor, items[0].id);
 	const [saved] = await db.select().from(people).where(eq(people.id, person.id));
 	expect(saved.email).toBe('ask@mail.id');
-	expect((await requestPassword('ask@mail.id', nextIp())).challengeToken).toBeString();
+	expect((await requestPassword('ask@mail.id', callerAt(nextIp()))).challengeToken).toBeString();
 	expect((await db.select().from(emailOutbox)).map((m) => m.toEmail)).toEqual(['ask@mail.id']);
 	await expect(approveLoginRequest(actor, items[0].id)).rejects.toBeInstanceOf(ConflictError);
 });

@@ -8,6 +8,7 @@ import {
 } from '@grii/shared';
 import { inTransaction, type Tx } from '../../db/client';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
+import type { Caller } from '../../http/caller';
 import { ensureAccount, inviteToSetPassword, isEmailFree } from '../account/service';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
@@ -25,16 +26,15 @@ import {
 	markLoginDecided
 } from './repository';
 
-export function requestLoginCode(rawEmail: string, ip: string, locale: Locale = 'id') {
-	return requestEmailCode('login_request', normalizeEmail(rawEmail), ip, isEmailFree, { locale });
+export function requestLoginCode(rawEmail: string, caller: Caller) {
+	return requestEmailCode('login_request', normalizeEmail(rawEmail), caller, isEmailFree);
 }
 
 // Same reply whether or not anything matched, so the form reveals no one.
 export async function submitLoginRequest(
 	challengeToken: string,
 	input: unknown,
-	ip: string,
-	locale: Locale = 'id'
+	{ ip, locale }: Caller
 ) {
 	const { memberId, birthDate } = loginRequestInput.parse(input);
 	await inTransaction(async (tx) => {

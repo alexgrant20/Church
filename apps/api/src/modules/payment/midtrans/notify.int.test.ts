@@ -7,12 +7,18 @@ import { getGuestBooking } from '../../event/booking/guest-service';
 import { bookingFixture, storedNotifications } from '../../event/booking/test-fixtures';
 import { pendingBooking } from '../test-fixtures';
 import { actions, notice, notify, openOrder, paymentState } from './notify-fixtures';
+import { callerAt } from '../../person/test-fixtures';
 
 beforeEach(resetDb);
 
 test('verified settlement pays once, queues confirmation and keeps both guest links usable', async () => {
 	const f = await bookingFixture({ price: 10000, account: true });
-	const { bookingId: id, accessToken } = await createBooking(null, f.event.id, f.guest(), 'guest');
+	const { bookingId: id, accessToken } = await createBooking(
+		null,
+		f.event.id,
+		f.guest(),
+		callerAt('guest')
+	);
 	const order = await openOrder(id, { token: accessToken! });
 	const body = notice(order);
 	const { response, statusCalls } = await notify(body);

@@ -6,13 +6,19 @@ import { getLink } from './link/service';
 import { requestEmailCode, verifyEmailCode } from './code/service';
 import type { CodePurpose } from './code/repository';
 import type { Actor } from '../scope/actor';
+import { callerAt } from '../person/test-fixtures';
 
 let ipCount = 0;
 export const nextIp = () => `10.1.${Math.floor(++ipCount / 250)}.${ipCount % 250}`;
 
 export async function verifiedChallenge(email: string, purpose: CodePurpose = 'registration') {
 	using sent = spyOn(mail, 'sendMail').mockResolvedValue();
-	const { challengeToken } = await requestEmailCode(purpose, email, nextIp(), async () => true);
+	const { challengeToken } = await requestEmailCode(
+		purpose,
+		email,
+		callerAt(nextIp()),
+		async () => true
+	);
 	const code = sent.mock.lastCall?.[2].match(/\b\d{6}\b/)?.[0] ?? '';
 	await verifyEmailCode(challengeToken, code, purpose);
 	return challengeToken;
@@ -59,7 +65,6 @@ export async function submitFamily(
 		await linkToken(actor, branchId),
 		challenge,
 		{ people },
-		nextIp(),
-		locale
+		callerAt(nextIp(), locale)
 	);
 }

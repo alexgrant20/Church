@@ -11,6 +11,7 @@ import { bookingFixture, held, storedNotifications } from '../booking/test-fixtu
 import { updatePart } from '../setup/parts-service';
 import { checkCounters, runHoldsAndOffers } from './job';
 import { getWaitlist } from './estimate';
+import { callerAt } from '../../person/test-fixtures';
 
 beforeEach(resetDb);
 
@@ -24,7 +25,7 @@ test('expiry offers the oldest fitting whole booking and a missed offer advances
 	const book = async (count: number, ip: string) => {
 		const member = await f.member(count);
 		await db.$client`update people set email = ${ip + '@example.test'} where id = ${member.actor.personId}`;
-		return createBooking(member.actor, f.event.id, member.input, ip, f.now);
+		return createBooking(member.actor, f.event.id, member.input, callerAt(ip), f.now);
 	};
 	const heldTwo = await book(2, 'one');
 	await book(1, 'two');
@@ -77,13 +78,13 @@ test('expiry offers the oldest fitting whole booking and a missed offer advances
 test('a two-place cancellation offers inside its transaction before one-place newcomers', async () => {
 	const f = await bookingFixture({ capacity: 2, price: 20, account: true });
 	const first = await f.member(2);
-	const booking = await createBooking(first.actor, f.event.id, first.input, 'one');
+	const booking = await createBooking(first.actor, f.event.id, first.input, callerAt('one'));
 	const older = await f.member(2);
-	const waiting = await createBooking(older.actor, f.event.id, older.input, 'two');
+	const waiting = await createBooking(older.actor, f.event.id, older.input, callerAt('two'));
 	const newcomer = await f.member();
 	await Promise.all([
 		cancelBooking(first.actor, booking.bookingId, {}),
-		createBooking(newcomer.actor, f.event.id, newcomer.input, 'three')
+		createBooking(newcomer.actor, f.event.id, newcomer.input, callerAt('three'))
 	]);
 	expect((await bookings(f.event.id)).find(({ id }) => id === waiting.bookingId)?.status).toBe(
 		'pending'
@@ -94,11 +95,16 @@ test('a two-place cancellation offers inside its transaction before one-place ne
 test('a newcomer queues before an offer when only the newcomer fits', async () => {
 	const f = await bookingFixture({ capacity: 2, price: 20, account: true });
 	const holder = await f.member();
-	await createBooking(holder.actor, f.event.id, holder.input, 'one');
+	await createBooking(holder.actor, f.event.id, holder.input, callerAt('one'));
 	const older = await f.member(2);
-	const waiting = await createBooking(older.actor, f.event.id, older.input, 'two');
+	const waiting = await createBooking(older.actor, f.event.id, older.input, callerAt('two'));
 	const newcomer = await f.member();
-	const offered = await createBooking(newcomer.actor, f.event.id, newcomer.input, 'three');
+	const offered = await createBooking(
+		newcomer.actor,
+		f.event.id,
+		newcomer.input,
+		callerAt('three')
+	);
 	expect(offered.status).toBe('pending');
 	await db.$client`update branches set timezone = 'Asia/Makassar' where id = ${f.admin.branchId}`;
 	await setSetting(f.admin.actor, 'events.holdMinutes', f.admin.branchId, 17);
@@ -118,9 +124,9 @@ test('raising session capacity offers, closing expires the rest, and the nightly
 	await db.$client`update events set quota = null where id = ${f.event.id}`;
 	await db.$client`update ticket_types set quota = null where id = ${f.ticket.id}`;
 	const guest = f.guest();
-	await createBooking(null, f.event.id, guest, 'one');
-	const next = await createBooking(null, f.event.id, guest, 'two');
-	const last = await createBooking(null, f.event.id, guest, 'three');
+	await createBooking(null, f.event.id, guest, callerAt('one'));
+	const next = await createBooking(null, f.event.id, guest, callerAt('two'));
+	const last = await createBooking(null, f.event.id, guest, callerAt('three'));
 	await updatePart(f.admin.actor, 'sessions', f.session.id, { capacity: 2 });
 	expect((await bookings(f.event.id)).find(({ id }) => id === next.bookingId)?.status).toBe(
 		'pending'
@@ -142,9 +148,9 @@ async function fullTicket() {
 		.values({ eventId: f.event.id, name: 'Open', price: 0 })
 		.returning();
 	const holder = await f.member();
-	const held = await createBooking(holder.actor, f.event.id, holder.input, 'one');
+	const held = await createBooking(holder.actor, f.event.id, holder.input, callerAt('one'));
 	const next = await f.member();
-	const waiting = await createBooking(next.actor, f.event.id, next.input, 'two');
+	const waiting = await createBooking(next.actor, f.event.id, next.input, callerAt('two'));
 	expect([held.status, waiting.status]).toEqual(['confirmed', 'waitlisted']);
 	return { ...f, open, holder, held, next, waiting };
 }
@@ -166,16 +172,21 @@ test('a long line for a full ticket type does not block another ticket type', as
 		select id, event_id, 'Waiting', ${f.ticket.id}, 0, false from copies`;
 	const newcomer = await f.member();
 	newcomer.input.people[0].ticketTypeId = f.open.id;
-	const booking = await createBooking(newcomer.actor, f.event.id, newcomer.input, 'three');
+	const booking = await createBooking(
+		newcomer.actor,
+		f.event.id,
+		newcomer.input,
+		callerAt('three')
+	);
 	expect(booking.status).toBe('confirmed');
 });
 
 test('a waitlisted booking adjusted to zero is confirmed when offered', async () => {
 	const f = await bookingFixture({ capacity: 1, price: 20, account: true });
 	const holder = await f.member();
-	const held = await createBooking(holder.actor, f.event.id, holder.input, 'one');
+	const held = await createBooking(holder.actor, f.event.id, holder.input, callerAt('one'));
 	const next = await f.member();
-	const waiting = await createBooking(next.actor, f.event.id, next.input, 'two');
+	const waiting = await createBooking(next.actor, f.event.id, next.input, callerAt('two'));
 	await adjustBooking(f.admin.actor, waiting.bookingId, { amount: -20, reason: 'Free place' });
 	await cancelBooking(holder.actor, held.bookingId, {});
 	const [row] = await db.$client`select status from bookings where id = ${waiting.bookingId}`;

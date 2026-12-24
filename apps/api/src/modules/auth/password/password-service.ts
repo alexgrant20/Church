@@ -1,5 +1,6 @@
-import { passwordRequestInput, passwordSetInput, type Locale } from '@grii/shared';
+import { passwordRequestInput, passwordSetInput } from '@grii/shared';
 import { TooManyRequestsError } from '../../../errors';
+import type { Caller } from '../../../http/caller';
 import { recordAudit } from '../../audit/record';
 import { sendMail } from '../../mail/send';
 import { textsFor } from '../../notification/texts';
@@ -12,8 +13,7 @@ import { endAllSessions } from '../session/session';
 
 export async function requestPassword(
 	rawEmail: string,
-	ip: string,
-	locale: Locale = 'id'
+	{ ip, locale }: Caller
 ): Promise<{ challengeToken: string | null }> {
 	const { email } = passwordRequestInput.parse({ email: rawEmail });
 	const challenge = await inTransaction(async (tx) => {

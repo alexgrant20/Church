@@ -5,7 +5,7 @@ import { resetDb, withTestApp } from '../../db/test-setup';
 import { createBooking } from '../event/booking/service';
 import { getBooking } from '../event/booking/staff-list';
 import { bookingFixture, held, memberCookie } from '../event/booking/test-fixtures';
-import { request } from '../person/test-fixtures';
+import { request, callerAt } from '../person/test-fixtures';
 import { adjustBooking } from './adjust-service';
 import { actions } from './midtrans/notify-fixtures';
 import { moveHold, pendingBooking } from './test-fixtures';
@@ -141,7 +141,7 @@ test('SGD cannot start online payment', async () => {
 test('a hold too short for Snap releases its place to the waitlist', async () => {
 	const f = await pendingBooking({ capacity: 1 });
 	const next = await f.member();
-	const waiting = await createBooking(next.actor, f.event.id, next.input, 'waitlist');
+	const waiting = await createBooking(next.actor, f.event.id, next.input, callerAt('waitlist'));
 	expect(waiting.status).toBe('waitlisted');
 	await moveHold(f.id, 90);
 	const response = await request(
@@ -159,7 +159,7 @@ test('a hold too short for Snap releases its place to the waitlist', async () =>
 
 test('guest payment requires the booking token', async () => {
 	const f = await bookingFixture({ price: 10000, account: true });
-	const booking = await createBooking(null, f.event.id, f.guest(), 'guest');
+	const booking = await createBooking(null, f.event.id, f.guest(), callerAt('guest'));
 	const app = await withTestApp();
 	const pay = (token: string) =>
 		app.handle(

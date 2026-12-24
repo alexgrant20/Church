@@ -1,6 +1,7 @@
-import { loginInput, verifyCodeInput, type Locale } from '@grii/shared';
+import { loginInput, verifyCodeInput } from '@grii/shared';
 import { inTransaction } from '../../../db/client';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
+import type { Caller } from '../../../http/caller';
 import { recordAudit } from '../../audit/record';
 import { sendMail } from '../../mail/send';
 import { textsFor } from '../../notification/texts';
@@ -13,7 +14,7 @@ import { createSession } from '../session/session';
 import { withIdentifierLock } from '../throttle/throttle-repository';
 import { assertNotLocked, clearFailures, registerFailure } from '../throttle/throttle';
 
-export async function login(input: unknown, ip: string, locale: Locale = 'id') {
+export async function login(input: unknown, { ip, locale }: Caller) {
 	const { email, password } = loginInput.parse(input);
 	const hash = identifierHash(email);
 	const known = await inTransaction(async (tx) => {

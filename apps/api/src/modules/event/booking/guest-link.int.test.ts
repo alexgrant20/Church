@@ -6,7 +6,7 @@ import { resetDb, withTestApp } from '../../../db/test-setup';
 import { runHoldsAndOffers } from '../waitlist/job';
 import { cancelBooking } from './cancel';
 import { adjustBooking } from '../../payment/adjust-service';
-import { request } from '../../person/test-fixtures';
+import { request, callerAt } from '../../person/test-fixtures';
 import { usherCookie } from '../../payment/test-fixtures';
 import { confirmBooking } from './confirm';
 import { guestMessage } from './messages';
@@ -36,7 +36,7 @@ async function send(id: string, route = '', secret?: string, method = 'GET') {
 
 test('free guest confirms by POST, with one confirmation email across retries', async () => {
 	const f = await bookingFixture();
-	const booking = await createBooking(null, f.event.id, f.guest(), 'one');
+	const booking = await createBooking(null, f.event.id, f.guest(), callerAt('one'));
 	expect(booking.status).toBe('pending');
 	expect(booking).not.toHaveProperty('accessToken');
 	const [initial] = await mails();
@@ -67,8 +67,8 @@ test('free guest confirms by POST, with one confirmation email across retries', 
 
 test('an offer rotates the token and a guest whose hold expires gets a conflict', async () => {
 	const f = await bookingFixture({ capacity: 1 });
-	const initial = await createBooking(null, f.event.id, f.guest(), 'one');
-	const waiting = await createBooking(null, f.event.id, f.guest(), 'two');
+	const initial = await createBooking(null, f.event.id, f.guest(), callerAt('one'));
+	const waiting = await createBooking(null, f.event.id, f.guest(), callerAt('two'));
 	const first = await mails();
 	const oldToken = token(first.at(-1)!.body);
 	expect((await send(waiting.bookingId, '/waitlist', oldToken)).status).toBe(200);
@@ -87,7 +87,7 @@ test('a free member booking queues a confirmation immediately', async () => {
 	const f = await bookingFixture();
 	const { actor, input } = await f.member();
 	await db.$client`update people set email = 'member@example.test' where id = ${actor.personId}`;
-	const result = await createBooking(actor, f.event.id, input, 'one');
+	const result = await createBooking(actor, f.event.id, input, callerAt('one'));
 	const [mail] = await mails();
 	expect(mail).toMatchObject({
 		toEmail: 'member@example.test',
@@ -102,7 +102,7 @@ test('an expiring hold and confirmation cannot both win', async () => {
 	const f = await bookingFixture({ capacity: 1 });
 	let confirmed = 0;
 	for (let round = 0; round < 20; round++) {
-		const create = await createBooking(null, f.event.id, f.guest(), 'race' + round);
+		const create = await createBooking(null, f.event.id, f.guest(), callerAt('race' + round));
 		const after = new Date(+new Date(create.holdUntil!) + 1000);
 		const confirm = () => inTransaction((tx) => confirmBooking(tx, create.bookingId));
 		const expire = () => runHoldsAndOffers(after);
@@ -121,8 +121,8 @@ test('an expiring hold and confirmation cannot both win', async () => {
 
 test('guest links expire after two rotations', async () => {
 	const f = await bookingFixture({ capacity: 1 });
-	const initial = await createBooking(null, f.event.id, f.guest(), 'one');
-	const waiting = await createBooking(null, f.event.id, f.guest(), 'two');
+	const initial = await createBooking(null, f.event.id, f.guest(), callerAt('one'));
+	const waiting = await createBooking(null, f.event.id, f.guest(), callerAt('two'));
 	const [hold, line] = await mails();
 	await send(initial.bookingId, '/cancel', token(hold.body), 'POST');
 	const offer = token((await mails()).at(-1)!.body);
@@ -133,7 +133,7 @@ test('guest links expire after two rotations', async () => {
 
 test('paid guest receives a usable token in the booking response', async () => {
 	const f = await bookingFixture({ price: 10, account: true });
-	const booking = await createBooking(null, f.event.id, f.guest(), 'one');
+	const booking = await createBooking(null, f.event.id, f.guest(), callerAt('one'));
 	const { accessToken } = booking;
 	expect(accessToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
 	const pending = await send(booking.bookingId, '', accessToken);
@@ -147,9 +147,9 @@ test('paid guest receives a usable token in the booking response', async () => {
 		replay: { sessionId: f.session.id, people: f.guest().people, answers: [] }
 	});
 	const member = await f.member();
-	expect(await createBooking(member.actor, f.event.id, member.input, 'two')).not.toHaveProperty(
-		'accessToken'
-	);
+	expect(
+		await createBooking(member.actor, f.event.id, member.input, callerAt('two'))
+	).not.toHaveProperty('accessToken');
 });
 
 test('booking emails show the adjusted total in the event currency', () => {
@@ -173,8 +173,8 @@ test('booking emails show the adjusted total in the event currency', () => {
 test('a waitlisted guest adjusted to zero confirms by the offer link', async () => {
 	const f = await bookingFixture({ capacity: 1, price: 20, account: true });
 	const holder = await f.member();
-	const held = await createBooking(holder.actor, f.event.id, holder.input, 'one');
-	const waiting = await createBooking(null, f.event.id, f.guest(), 'two');
+	const held = await createBooking(holder.actor, f.event.id, holder.input, callerAt('one'));
+	const waiting = await createBooking(null, f.event.id, f.guest(), callerAt('two'));
 	await adjustBooking(f.admin.actor, waiting.bookingId, { amount: -20, reason: 'Free place' });
 	await cancelBooking(holder.actor, held.bookingId, {});
 	const offer = token((await mails()).at(-1)!.body);
@@ -259,7 +259,7 @@ test('a free member booking is told once, in the account language, also without 
 	const noEmail = await f.member();
 	const told = [];
 	for (const { actor, input } of [withEmail, noEmail]) {
-		const { bookingId } = await createBooking(actor, f.event.id, input, 'one');
+		const { bookingId } = await createBooking(actor, f.event.id, input, callerAt('one'));
 		told.push({
 			personId: actor.personId,
 			kind: 'booking_confirmed' as const,
@@ -290,8 +290,8 @@ test('a title of several lines still gives a subject of one line', async () => {
 	await db.$client`update events set title = ${'Retreat\n' + 'x'.repeat(190)} where id = ${f.event.id}`;
 	const { actor, input } = await f.member();
 	await db.update(people).set({ email: 'm@mail.id' }).where(eq(people.id, actor.personId));
-	await createBooking(actor, f.event.id, input, 'one');
-	await createBooking(null, f.event.id, f.guest(), 'two');
+	await createBooking(actor, f.event.id, input, callerAt('one'));
+	await createBooking(null, f.event.id, f.guest(), callerAt('two'));
 	const [mail] = await mails();
 	expect(mail.subject).toBe('Pendaftaran acara terkonfirmasi: Retreat ' + 'x'.repeat(190));
 });

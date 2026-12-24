@@ -57,8 +57,8 @@ export async function counterBooking(
 	actor: Actor,
 	eventId: string,
 	body: unknown,
-	now = new Date(),
-	locale: Locale = 'id'
+	locale: Locale,
+	now = new Date()
 ) {
 	const input = counterBookingInput.parse(body);
 	eventUuid.parse(eventId);

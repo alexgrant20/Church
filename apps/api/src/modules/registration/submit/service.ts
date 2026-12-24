@@ -6,6 +6,7 @@ import {
 } from '@grii/shared';
 import { inTransaction } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
+import type { Caller } from '../../../http/caller';
 import { recordAudit } from '../../audit/record';
 import { sealIdentity } from '../../person/identity';
 import { consumeVerifiedEmail, hitIpLimit } from '../code/service';
@@ -38,8 +39,7 @@ export async function submitRegistration(
 	token: string,
 	challengeToken: string,
 	input: unknown,
-	ip: string,
-	locale: Locale = 'id'
+	{ ip, locale }: Caller
 ) {
 	const link = await resolveLink(token);
 	if (!link) throw new NotFoundError();

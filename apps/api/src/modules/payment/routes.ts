@@ -53,7 +53,7 @@ export const counterRoutes = new Elysia({ name: 'counter-payments' })
 	.post(
 		'/events/:id/counter-bookings',
 		({ actor, params, body, request }) =>
-			counterBooking(actor, params.id, body, undefined, requestLocale(request)),
+			counterBooking(actor, params.id, body, requestLocale(request)),
 		{
 			params: branchParams
 		}

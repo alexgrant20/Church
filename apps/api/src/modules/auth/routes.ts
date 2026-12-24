@@ -2,8 +2,7 @@ import { loginInput, passwordRequestInput, passwordSetInput, verifyCodeInput } f
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
-import { clientIp } from '../../http/client-ip';
-import { requestLocale } from '../../http/request-locale';
+import { callerOf } from '../../http/caller';
 import { newToken } from './identifier';
 import { login, verifyLogin } from './login/login-service';
 import { requestPassword, setPassword } from './password/password-service';
@@ -14,11 +13,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 	.post(
 		'/login',
 		async ({ body, request, server, cookie: { grii_challenge } }) => {
-			const { challengeToken } = await login(
-				body,
-				clientIp(request, server),
-				requestLocale(request)
-			);
+			const { challengeToken } = await login(body, callerOf(request, server));
 			setAuthCookie(grii_challenge, challengeToken, 600);
 			return {};
 		},
@@ -37,11 +32,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 	.post(
 		'/password',
 		async ({ body, request, server, cookie: { grii_challenge }, status }) => {
-			const { challengeToken } = await requestPassword(
-				body.email,
-				clientIp(request, server),
-				requestLocale(request)
-			);
+			const { challengeToken } = await requestPassword(body.email, callerOf(request, server));
 			setAuthCookie(grii_challenge, challengeToken ?? newToken(), 600);
 			return status(202, {});
 		},

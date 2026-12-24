@@ -2,8 +2,8 @@ import { passwordRequestInput, personParams, verifyCodeInput } from '@grii/share
 import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
+import { callerOf } from '../../http/caller';
 import { clientIp } from '../../http/client-ip';
-import { requestLocale } from '../../http/request-locale';
 import { setMyLocale } from '../account/service';
 import { requestAddition } from './addition-service';
 import { updateMyPerson } from './edit-service';
@@ -28,13 +28,11 @@ export const memberRoutes = new Elysia({ prefix: '/me' })
 	.post(
 		'/people/:id/email/code',
 		async ({ actor, params, body, request, server, cookie: { grii_challenge }, status }) => {
-			const ip = clientIp(request, server);
 			const { challengeToken } = await requestEmailChange(
 				actor,
 				params.id,
 				body.email,
-				ip,
-				requestLocale(request)
+				callerOf(request, server)
 			);
 			setAuthCookie(grii_challenge, challengeToken, 600);
 			return status(202, {});
