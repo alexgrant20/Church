@@ -1,12 +1,13 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { notifications } from '../../db/schema';
+import { notifications, roleAssignments, services } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { memberCookie } from '../event/booking/test-fixtures';
 import { request, seedHousehold, signIn } from '../person/test-fixtures';
+import { makeService, scheduleSetup, scheduleStaff } from '../schedule/test-fixtures';
 import type { Notification } from './kinds';
-import { pathFor } from './service';
+import { pathFor } from './list-service';
 
 beforeEach(resetDb);
 
@@ -108,31 +109,72 @@ test('signed out, every call is refused', async () => {
 
 test('a line opens only a page its reader may open', () => {
 	const place = { startsAt: '', service: '', branch: '', timezone: '' };
-	const time = { startsAt: '', endsAt: '' };
 	const booking = { bookingId: 'b', event: '' };
-	const scheduled = (count: number): Notification => ({
+	const scheduled: Notification = {
 		kind: 'preaching_scheduled',
-		data: { serviceId: 's', count, ...place }
-	});
-	const changed: Notification = {
-		kind: 'preaching_changed',
-		data: { serviceId: 's', before: time, after: time, branch: '', timezone: '' }
+		data: { serviceId: 's', count: 2, ...place }
 	};
-	const as = (role: 'superadmin' | 'branch_admin' | 'pastor' | 'usher') => [
-		{ role, branchId: null }
-	];
-	expect(pathFor({ kind: 'booking_confirmed', data: booking }, [])).toBe('/bookings/b');
-	expect(
-		pathFor({ kind: 'booking_offer', data: { ...booking, holdUntil: '', timezone: '' } }, [])
-	).toBe('/bookings/b');
-	expect(pathFor({ kind: 'addition_approved', data: { name: '' } }, [])).toBe('/me');
-	expect(pathFor({ kind: 'addition_declined', data: { name: '', reason: '' } }, [])).toBe('/me');
-	expect(pathFor({ kind: 'preaching_removed', data: place }, as('pastor'))).toBeNull();
-	for (const role of ['superadmin', 'branch_admin', 'pastor'] as const)
-		for (const one of [scheduled(1), changed])
-			expect(pathFor(one, as(role))).toBe('/my-services/s');
-	expect(pathFor(scheduled(2), as('pastor'))).toBe('/my-services');
-	expect(pathFor(scheduled(2), as('branch_admin'))).toBeNull();
-	for (const roles of [[], as('usher')])
-		for (const one of [scheduled(1), scheduled(2), changed]) expect(pathFor(one, roles)).toBeNull();
+	const path = (notification: Notification, role?: 'branch_admin' | 'pastor' | 'usher') =>
+		pathFor(notification, role ? [{ role, branchId: 'x' }] : [], new Set());
+	expect(path({ kind: 'booking_confirmed', data: booking })).toBe('/bookings/b');
+	expect(path({ kind: 'booking_offer', data: { ...booking, holdUntil: '', timezone: '' } })).toBe(
+		'/bookings/b'
+	);
+	expect(path({ kind: 'addition_approved', data: { name: '' } })).toBe('/me');
+	expect(path({ kind: 'addition_declined', data: { name: '', reason: '' } })).toBe('/me');
+	expect(path({ kind: 'preaching_removed', data: place }, 'pastor')).toBeNull();
+	expect(path(scheduled, 'pastor')).toBe('/my-services');
+	for (const role of ['branch_admin', 'usher', undefined] as const)
+		expect(path(scheduled, role)).toBeNull();
+});
+
+test('a preaching line opens its service exactly while that page opens for its reader', async () => {
+	const { host, hostBranchId, guestBranchId } = await scheduleSetup();
+	const speaker = await scheduleStaff(guestBranchId, 'Jordan Pastor', 'pastor');
+	const other = await scheduleStaff(guestBranchId, 'Riley Pastor', 'pastor');
+	const admin = await scheduleStaff(hostBranchId, 'Host Admin', 'branch_admin');
+	const superadmin = await scheduleStaff(guestBranchId, 'Super Staff', 'branch_admin');
+	await db
+		.update(roleAssignments)
+		.set({ role: 'superadmin', branchId: null })
+		.where(eq(roleAssignments.personId, superadmin.person.id));
+	const service = await makeService(host, hostBranchId, { speakerPersonId: speaker.person.id });
+	const place = { startsAt: service.startsAt, service: 'S', branch: 'B', timezone: 'Asia/Jakarta' };
+	const time = { startsAt: service.startsAt, endsAt: service.startsAt };
+	const everyone = [speaker, other, admin, superadmin];
+	for (const { person } of everyone)
+		await db.insert(notifications).values([
+			{
+				personId: person.id,
+				kind: 'preaching_scheduled',
+				data: { serviceId: service.id, count: 1, ...place }
+			},
+			{
+				personId: person.id,
+				kind: 'preaching_changed',
+				data: {
+					serviceId: service.id,
+					before: time,
+					after: time,
+					branch: 'B',
+					timezone: 'Asia/Jakarta'
+				}
+			}
+		]);
+	async function opens() {
+		const result: boolean[] = [];
+		for (const { send } of everyone) {
+			const { items } = await (await send('GET', 'me/notifications')).json();
+			const page = await send('GET', `services/${service.id}/sermon`);
+			const path = page.status === 200 ? '/my-services/' + service.id : null;
+			expect(items.map((item: { path: string | null }) => item.path)).toEqual([path, path]);
+			result.push(page.status === 200);
+		}
+		return result;
+	}
+	expect(await opens()).toEqual([true, false, true, true]);
+	await db.update(services).set({ speakerPersonId: other.person.id });
+	expect(await opens()).toEqual([false, true, true, true]);
+	await db.update(services).set({ deletedAt: new Date() });
+	expect(await opens()).toEqual([false, false, false, false]);
 });

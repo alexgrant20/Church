@@ -18,7 +18,7 @@
 	let marking = $state(false);
 	const tapped = new SvelteSet<string>();
 	// The API writes the lines, so another language means other lines.
-	const resetKey = $derived(getLocale() + revision);
+	const resetKey = $derived([getLocale(), revision, notifications.arrivals].join());
 
 	async function load(cursor: string | null) {
 		const page = await listNotifications(cursor);

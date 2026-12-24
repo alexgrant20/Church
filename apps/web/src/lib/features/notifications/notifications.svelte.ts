@@ -9,6 +9,8 @@ export type NotificationItem = Awaited<ReturnType<typeof listNotifications>>['it
 class Notifications {
 	// The owner is kept with the number, so nobody sees the number of the person before them.
 	private stored = $state<{ personId: string; count: number } | null>(null);
+	/** Goes up when something new came in, so an open list knows it is behind. */
+	arrivals = $state(0);
 	private revision = 0;
 
 	get unread() {
@@ -22,7 +24,10 @@ class Notifications {
 		const revision = ++this.revision;
 		const result = await call(api.me.notifications.unread.get(), true).catch(() => null);
 		// Only the newest question counts; an older answer may arrive after it.
-		if (revision === this.revision) this.stored = result && { personId, count: result.count };
+		if (revision !== this.revision) return;
+		const before = this.stored;
+		if (result && before?.personId === personId && result.count > before.count) this.arrivals++;
+		this.stored = result && { personId, count: result.count };
 	}
 
 	async read(id: string) {

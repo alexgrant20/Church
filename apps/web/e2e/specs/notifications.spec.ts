@@ -144,6 +144,25 @@ test('mark all reads what was on screen and leaves what arrived after it', async
 	await expect(all).toHaveCount(0);
 });
 
+test('an open list shows what arrives, on returning to the app and on tapping the bell', async ({
+	page,
+	request,
+	context
+}) => {
+	await context.addCookies(member);
+	await clear(page);
+	await page.goto('/notifications');
+	await expect(page.locator('main')).toContainText(/notifications/i);
+	await page.waitForLoadState('networkidle');
+	await approve(request, seeded.family[0].id, 'While away');
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(page.getByRole('link', { name: /While away/ })).toBeVisible();
+	await approve(request, seeded.family[0].id, 'Before the tap');
+	await bell(page, 'Notifications, 1 unread').click();
+	await expect(page.getByRole('link', { name: /Before the tap/ })).toBeVisible();
+	await expect(bell(page, 'Notifications, 2 unread')).toBeVisible();
+});
+
 test('old lines follow the language on screen', async ({ page, request, context }) => {
 	await context.addCookies(member);
 	await clear(page);
@@ -163,7 +182,7 @@ test('staff read the list beside their page and a line opens the service', async
 	request,
 	context
 }) => {
-	const { id } = seeded.jktService;
+	const id = seeded.jktService;
 	await context.addCookies(staff);
 	await clear(page);
 	await tell(request, staffId, 'preaching_scheduled', {
@@ -191,6 +210,7 @@ test('staff read the list beside their page and a line opens the service', async
 	await expect(sheet).toBeVisible();
 	await sheet.getByRole('link', { name: /You are scheduled to preach/ }).click();
 	await expect(page).toHaveURL('/my-services/' + id);
+	await expect(page.getByLabel('Sermon title')).toBeVisible();
 	await expect(sheet).toHaveCount(0);
 	await expect(bell(page, 'Notifications')).toBeVisible();
 });

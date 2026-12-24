@@ -1,11 +1,28 @@
-import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db } from '../../../db/client';
 import { branches, services } from '../../../db/schema';
 import type { Actor } from '../../scope/actor';
 import { writableBranches } from '../branch-repository';
 
-export async function readSermon(actor: Actor, id: string) {
+// Who opens a sermon page: its speaker, and those who manage the branch.
+function mayOpen(actor: Actor) {
 	const writable = writableBranches(actor, services.branchId);
+	return and(
+		isNull(services.deletedAt),
+		isNull(branches.deletedAt),
+		writable && or(writable, eq(services.speakerPersonId, actor.personId))
+	);
+}
+
+export function openSermonIds(actor: Actor, ids: string[]) {
+	return db
+		.select({ id: services.id })
+		.from(services)
+		.innerJoin(branches, eq(branches.id, services.branchId))
+		.where(and(inArray(services.id, ids), mayOpen(actor)));
+}
+
+export async function readSermon(actor: Actor, id: string) {
 	const [result] = await db
 		.select({
 			id: services.id,
@@ -22,14 +39,7 @@ export async function readSermon(actor: Actor, id: string) {
 		})
 		.from(services)
 		.innerJoin(branches, eq(branches.id, services.branchId))
-		.where(
-			and(
-				eq(services.id, id),
-				isNull(services.deletedAt),
-				isNull(branches.deletedAt),
-				writable && or(writable, eq(services.speakerPersonId, actor.personId))
-			)
-		);
+		.where(and(eq(services.id, id), mayOpen(actor)));
 	return result;
 }
 
