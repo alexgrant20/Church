@@ -1,7 +1,6 @@
 # Notifications Design: One Event, an Email and a Notification in the App
 
-Status: concept approved by the user, 2026-12-24; this document waits for
-approval. It extends build step 3 of `2026-12-23-phase-4-design.md` ("Emails in
+Status: approved by the user, 2026-12-24. It extends build step 3 of `2026-12-23-phase-4-design.md` ("Emails in
 Indonesian and English"). Everything there still holds unless this document
 changes it. Terms follow `GLOSSARY.md`.
 
@@ -89,11 +88,11 @@ other places.
 
 ```
 Notifikasi                     Tandai semua dibaca
-● Tempat tersedia: Retret 2027             5 menit
+● Tempat tersedia: Retret 2027    Hari ini 14:21
   Selesaikan sebelum Kam, 24 Des, 14:30.
-● Jadwal khotbah berubah                     2 jam
+● Jadwal khotbah berubah          Hari ini 12:05
   Min, 3 Jan, 08:00 → 10:00 · GRII Pusat
-  Pendaftaran acara terkonfirmasi: Seminar Iman   Kemarin
+  Pendaftaran acara terkonfirmasi: Seminar Iman   Kemarin 09:10
 ```
 
 - Members get a page, `/notifications`. Staff get the same list in the side
