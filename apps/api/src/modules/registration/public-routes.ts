@@ -3,6 +3,7 @@ import { Elysia } from 'elysia';
 import { NotFoundError } from '../../errors';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
 import { clientIp } from '../../http/client-ip';
+import { requestLocale } from '../../http/request-locale';
 import { isEmailFree } from '../account/service';
 import { requestEmailCode, verifyEmailCode } from './code/service';
 import { resolveLink } from './link/service';
@@ -25,7 +26,8 @@ export const registerRoutes = new Elysia({ prefix: '/register' })
 				'registration',
 				body.email,
 				ip,
-				isEmailFree
+				isEmailFree,
+				{ locale: requestLocale(request) }
 			);
 			setAuthCookie(grii_challenge, challengeToken, 1800);
 			return status(202, {});

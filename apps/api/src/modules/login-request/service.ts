@@ -3,7 +3,8 @@ import {
 	loginRequestInput,
 	normalizeEmail,
 	personParams,
-	registrationListQuery
+	registrationListQuery,
+	type Locale
 } from '@grii/shared';
 import { inTransaction, type Tx } from '../../db/client';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
@@ -22,8 +23,8 @@ import {
 	markLoginDecided
 } from './repository';
 
-export function requestLoginCode(rawEmail: string, ip: string) {
-	return requestEmailCode('login_request', normalizeEmail(rawEmail), ip, isEmailFree);
+export function requestLoginCode(rawEmail: string, ip: string, locale: Locale = 'id') {
+	return requestEmailCode('login_request', normalizeEmail(rawEmail), ip, isEmailFree, { locale });
 }
 
 // Same reply whether or not anything matched, so the form reveals no one.

@@ -1,7 +1,8 @@
-import { passwordRequestInput, passwordSetInput } from '@grii/shared';
+import { passwordRequestInput, passwordSetInput, type Locale } from '@grii/shared';
 import { TooManyRequestsError } from '../../../errors';
 import { recordAudit } from '../../audit/record';
 import { sendMail } from '../../mail/send';
+import { textsFor } from '../../notification/texts';
 import { hitIpLimit } from '../../registration/code/service';
 import { issueCode, withVerifiedCode } from '../otp/otp';
 import { hashPassword } from '../password-hash';
@@ -11,7 +12,8 @@ import { endAllSessions } from '../session/session';
 
 export async function requestPassword(
 	rawEmail: string,
-	ip: string
+	ip: string,
+	locale: Locale = 'id'
 ): Promise<{ challengeToken: string | null }> {
 	const { email } = passwordRequestInput.parse({ email: rawEmail });
 	const challenge = await inTransaction(async (tx) => {
@@ -26,12 +28,9 @@ export async function requestPassword(
 		}
 	});
 	if (!challenge) return { challengeToken: null };
+	const { subject, body } = textsFor(locale).passwordCode(challenge.code);
 	// Awaiting SMTP would make known accounts answer measurably slower.
-	void sendMail(
-		email,
-		'GRII password code',
-		`Your password code is ${challenge.code}. It expires in 5 minutes.`
-	).catch(() => console.error('Password code delivery failed'));
+	void sendMail(email, subject, body).catch(() => console.error('Password code delivery failed'));
 	return { challengeToken: challenge.challengeToken };
 }
 

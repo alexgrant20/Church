@@ -3,6 +3,7 @@ import { Elysia } from 'elysia';
 import { actorPlugin, requireActor, requireStaff } from '../../http/actor-plugin';
 import { cookieToken, setAuthCookie } from '../../http/auth-cookie';
 import { clientIp } from '../../http/client-ip';
+import { requestLocale } from '../../http/request-locale';
 import { verifyEmailCode } from '../registration/code/service';
 import {
 	approveLoginRequest,
@@ -17,7 +18,11 @@ export const loginRequestRoutes = new Elysia({ prefix: '/login-requests' })
 	.post(
 		'/code',
 		async ({ body, request, server, cookie: { grii_challenge }, status }) => {
-			const { challengeToken } = await requestLoginCode(body.email, clientIp(request, server));
+			const { challengeToken } = await requestLoginCode(
+				body.email,
+				clientIp(request, server),
+				requestLocale(request)
+			);
 			setAuthCookie(grii_challenge, challengeToken, 1800);
 			return status(202, {});
 		},

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { branchEmail, email } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { familyEmail, seedPhase3 } from '../support/phase-3';
 
@@ -78,4 +79,20 @@ test('a visitor whose session ended can still choose a language', async ({ page,
 	await page.reload();
 	await expect(language(page)).toHaveAttribute('lang', 'id');
 	await expect(page).toHaveURL('/login');
+});
+
+test('a code email follows the language on screen', async ({ page }) => {
+	for (const [name, button, subject] of [
+		['Indonesia', 'Kirim kode', /^Kode kata sandi GRII/],
+		['English', 'Send code', /^GRII password code/]
+	] as const) {
+		// One account may ask for one password code every two minutes.
+		const to = name === 'English' ? email : branchEmail;
+		await page.goto('/password');
+		await choose(page, name);
+		await page.getByLabel('Email').fill(to);
+		await page.getByRole('button', { name: button, exact: true }).click();
+		await expect(page).toHaveURL('/password/verify');
+		await mail.waitForMail({ to, match: subject });
+	}
 });

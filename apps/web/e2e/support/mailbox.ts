@@ -1,6 +1,8 @@
 import { EventEmitter } from 'node:events';
 
-export const codePattern = /^Your (?:(?:sign-in|password) )?code is (\d{6})\b/m;
+// Requests made outside the app name no language, so their codes come in Indonesian.
+export const codePattern =
+	/^(?:Your (?:(?:sign-in|password) )?code is|Kode (?:masuk |kata sandi )?Anda adalah) (\d{6})\b/m;
 
 export function createMailbox() {
 	const received: { to: string; subject: string; text: string }[] = [];

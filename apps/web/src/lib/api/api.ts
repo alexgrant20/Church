@@ -7,9 +7,14 @@ import { resolve } from '$app/paths';
 import { session } from './session.svelte';
 import { toast } from '../components/ui/sonner';
 import { m } from '$lib/paraglide/messages.js';
+import { getLocale } from '$lib/paraglide/runtime.js';
 
 // Calendar dates and date-like names must round-trip through register forms as written.
-export const api = treaty<App>(location.origin, { parseDate: false }).api;
+// The language on screen goes along, so the API can write emails and notifications in it.
+export const api = treaty<App>(location.origin, {
+	parseDate: false,
+	headers: () => ({ 'accept-language': getLocale() })
+}).api;
 
 const errorBody = z.object({
 	code: z.string(),

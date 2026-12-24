@@ -1,4 +1,4 @@
-import { normalizeEmail, passwordRequestInput, personParams } from '@grii/shared';
+import { normalizeEmail, passwordRequestInput, personParams, type Locale } from '@grii/shared';
 import { inTransaction, type Tx } from '../../db/client';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import { ensureAccount, isEmailFree } from '../account/service';
@@ -29,7 +29,8 @@ export async function requestEmailChange(
 	actor: Actor,
 	personId: string,
 	rawEmail: string,
-	ip: string
+	ip: string,
+	locale: Locale = 'id'
 ) {
 	await editable(actor, personId);
 	const email = normalizeEmail(passwordRequestInput.parse({ email: rawEmail }).email);
@@ -38,7 +39,7 @@ export async function requestEmailChange(
 		await inTransaction((tx) => hitIpLimit(tx, ip, 'code'));
 		throw unavailable();
 	}
-	return requestEmailCode('email_change', email, ip, async () => true, { personId });
+	return requestEmailCode('email_change', email, ip, async () => true, { personId, locale });
 }
 
 export async function confirmEmailChange(

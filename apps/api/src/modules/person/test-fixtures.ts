@@ -24,12 +24,18 @@ export async function signIn() {
 	return { actor, branchId, personId, cookie: 'grii_session=' + token };
 }
 
-export async function request(method: string, path: string, cookie = '', body?: unknown) {
+export async function request(
+	method: string,
+	path: string,
+	cookie = '',
+	body?: unknown,
+	language = ''
+) {
 	const app = await withTestApp();
 	return app.handle(
 		new Request('http://localhost/api/' + path, {
 			method,
-			headers: { 'content-type': 'application/json', cookie },
+			headers: { 'content-type': 'application/json', cookie, 'accept-language': language },
 			body: JSON.stringify(body)
 		})
 	);

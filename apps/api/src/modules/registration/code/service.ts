@@ -1,10 +1,11 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
-import { normalizeEmail } from '@grii/shared';
+import { normalizeEmail, type Locale } from '@grii/shared';
 import { config } from '../../../config';
 import { inTransaction, type Tx } from '../../../db/client';
 import { TooManyRequestsError, UnauthorizedError } from '../../../errors';
 import { codeHash, identifierHash, ipHash, newToken, tokenHash } from '../../auth/identifier';
 import { sendMail } from '../../mail/send';
+import { textsFor } from '../../notification/texts';
 import {
 	consumeCode,
 	countIpHit,
@@ -56,14 +57,15 @@ export async function requestEmailCode(
 	rawEmail: string,
 	ip: string,
 	deliver: (email: string) => Promise<boolean>,
-	{ personId = null }: { personId?: string | null } = {}
+	{ personId = null, locale = 'id' }: { personId?: string | null; locale?: Locale } = {}
 ) {
 	const email = normalizeEmail(rawEmail);
 	const { challengeToken, code } = await storeCode(purpose, email, ip, personId);
 	if (code && (await deliver(email))) {
+		const { subject, body } = textsFor(locale).emailCode(code);
 		// Not awaited: waiting for SMTP, or failing on it, would tell a caller the address is free.
-		void sendMail(email, 'GRII email code', `Your code is ${code}. It expires in 5 minutes.`).catch(
-			(error: unknown) => console.error('Email code not sent', error)
+		void sendMail(email, subject, body).catch((error: unknown) =>
+			console.error('Email code not sent', error)
 		);
 	}
 	return { challengeToken };
