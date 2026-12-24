@@ -10,7 +10,7 @@ import {
 	findReceivers,
 	insertNotifications,
 	markRead,
-	markReadUpTo,
+	markSeen,
 	notificationPage
 } from './repository';
 import { textsFor, type Texts } from './texts';
@@ -65,7 +65,7 @@ export async function readNotification(actor: Actor, id: string) {
 	return {};
 }
 
-export async function readNotificationsUpTo(actor: Actor, id: string) {
-	await markReadUpTo(actor.personId, id);
+export async function readSeenNotifications(actor: Actor, seen: string[]) {
+	await markSeen(actor.personId, seen);
 	return {};
 }

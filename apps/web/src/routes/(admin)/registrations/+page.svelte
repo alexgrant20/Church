@@ -18,6 +18,7 @@
 	const phone = new MediaQuery('max-width: 640px');
 	const branchId = $derived(session.currentBranchId);
 	const done = new SvelteSet<string>();
+	let loginRevision = $state(0);
 	const queueColumns = $derived([
 		{ label: m.name(), width: phone.current ? undefined : '40%' },
 		...(phone.current ? [] : [{ label: m.kind() }, { label: m.people() }, { label: m.submitted() }])
@@ -33,6 +34,11 @@
 
 	function decided(id: string) {
 		done.add(id);
+		void pending.refresh();
+	}
+
+	function reloadLogins() {
+		loginRevision++;
 		void pending.refresh();
 	}
 
@@ -85,7 +91,7 @@
 		<InfiniteList
 			load={(cursor) => loginRequestPage(cursor, branchId)}
 			key={(item) => item.id}
-			resetKey={branchId}
+			resetKey={[branchId, loginRevision].join()}
 			errorText={m.load_login_requests_error()}
 			columns={loginColumns.map(() => 'minmax(0, 1fr)')}
 		>
@@ -96,7 +102,7 @@
 				/>{/snippet}
 			{#snippet row(item)}
 				{#if !done.has(item.id)}
-					<LoginRequestRow {item} phone={phone.current} ondone={decided} />
+					<LoginRequestRow {item} phone={phone.current} ondone={decided} onstale={reloadLogins} />
 				{/if}
 			{/snippet}
 			{#snippet empty()}<EmptyState text={m.no_login_requests()} />{/snippet}

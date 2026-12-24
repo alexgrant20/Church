@@ -21,13 +21,17 @@ export const notifications = {
 		return latest.value?.newest ?? '';
 	},
 	refresh: () => latest.refresh(),
+	/** Whether it was marked. A failure is silent: the page behind the line matters more. */
 	async read(id: string) {
-		// The page behind the line matters more than the mark, which can be made again.
-		await call(api.me.notifications({ id }).read.post(), true).catch(() => {});
+		const marked = await call(api.me.notifications({ id }).read.post(), true).then(
+			() => true,
+			() => false
+		);
 		await latest.refresh();
+		return marked;
 	},
-	async readUpTo(id: string) {
-		await call(api.me.notifications.read.post({ upTo: id }));
+	async readSeen(seen: string[]) {
+		await call(api.me.notifications.read.post({ seen }));
 		await latest.refresh();
 	}
 };

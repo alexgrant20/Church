@@ -1,6 +1,7 @@
-import { and, count, eq, gt, inArray, isNull } from 'drizzle-orm';
+import type { Locale } from '@grii/shared';
+import { and, count, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
-import { loginRequests, people } from '../../db/schema';
+import { accounts, loginRequests, people } from '../../db/schema';
 import type { Actor } from '../scope/actor';
 import { getAccessibleBranchIds } from '../scope/scope';
 
@@ -87,7 +88,8 @@ export async function lockLoginRequest(tx: Tx, actor: Actor, id: string) {
 			id: loginRequests.id,
 			status: loginRequests.status,
 			email: loginRequests.email,
-			locale: loginRequests.locale,
+			// An account from before, when this person still had an email, has its own language.
+			locale: sql<Locale>`coalesce(${accounts.locale}, ${loginRequests.locale})`,
 			branchId: loginRequests.branchId,
 			personId: people.id,
 			homeBranchId: people.homeBranchId,
@@ -96,6 +98,7 @@ export async function lockLoginRequest(tx: Tx, actor: Actor, id: string) {
 		})
 		.from(loginRequests)
 		.innerJoin(people, eq(people.id, loginRequests.personId))
+		.leftJoin(accounts, eq(accounts.personId, people.id))
 		.where(and(eq(loginRequests.id, id), inScope(actor)))
 		.for('update', { of: loginRequests });
 	return row;

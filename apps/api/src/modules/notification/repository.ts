@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { accounts, notifications, people } from '../../db/schema';
 
@@ -26,7 +26,13 @@ export async function notificationPage(
 	{ cursor, limit }: { cursor?: string; limit: number }
 ) {
 	const rows = await db
-		.select()
+		.select({
+			id: notifications.id,
+			kind: notifications.kind,
+			data: notifications.data,
+			readAt: notifications.readAt,
+			createdAt: notifications.createdAt
+		})
 		.from(notifications)
 		.where(
 			and(eq(notifications.personId, personId), cursor ? lt(notifications.id, cursor) : undefined)
@@ -54,9 +60,13 @@ export async function markRead(personId: string, id: string) {
 	return rows.length > 0;
 }
 
-export async function markReadUpTo(personId: string, id: string) {
+/** A line saved late can sort between two that were seen, so the newest id alone is not enough. */
+export async function markSeen(personId: string, seen: string[]) {
+	const [oldest] = seen.toSorted();
 	await db
 		.update(notifications)
 		.set({ readAt: sql`now()` })
-		.where(and(unreadOf(personId), lte(notifications.id, id)));
+		.where(
+			and(unreadOf(personId), or(inArray(notifications.id, seen), lt(notifications.id, oldest)))
+		);
 }

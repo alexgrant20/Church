@@ -118,6 +118,44 @@ test('approving a login request removes the row', async ({ browser }) => {
 	await page.close();
 });
 
+test('a login request someone else decided leaves the list and the numbers', async ({
+	browser
+}) => {
+	for (const name of ['Decided Approve', 'Decided Decline']) {
+		const { memberId } = await addPerson(name);
+		await requestLogin(visitor, mail, memberId, '1970-03-04');
+	}
+	const page = await branchAdminPage(browser);
+	await page.goto('/registrations?tab=login-requests');
+	const tab = page.getByRole('tab', { name: /^Login requests/ });
+	const row = (name: string) => page.getByRole('row').filter({ hasText: name });
+	await expect(row('Decided Approve')).toBeVisible();
+	await expect(row('Decided Decline')).toBeVisible();
+	const before = Number((await tab.textContent())!.match(/\((\d+)\)/)![1]);
+	const { items } = await (await staff.get('/api/login-requests?limit=100')).json();
+	const decide = async (name: string) => {
+		const { id } = items.find((item: { fullName: string }) => item.fullName === name);
+		const data = { reason: 'Test.' };
+		expect((await staff.post(`/api/login-requests/${id}/decline`, { data })).ok()).toBe(true);
+	};
+	const changed = page.getByText('Someone else changed this.');
+
+	await decide('Decided Approve');
+	await row('Decided Approve').getByRole('button', { name: 'Approve' }).click();
+	await expect(changed).toBeVisible();
+	await expect(row('Decided Approve')).toHaveCount(0);
+	await expect(tab).toContainText(`(${before - 1})`);
+
+	await decide('Decided Decline');
+	await row('Decided Decline').getByRole('button', { name: 'Decline' }).click();
+	const dialog = page.getByRole('alertdialog');
+	await dialog.getByLabel('Reason').fill('Please visit the church office.');
+	await dialog.getByRole('button', { name: 'Decline request' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(row('Decided Decline')).toHaveCount(0);
+	await page.close();
+});
+
 test('approving a new family adds its people to the register', async ({ page, context }) => {
 	await context.addCookies(superCookies);
 	await register(jktId, [

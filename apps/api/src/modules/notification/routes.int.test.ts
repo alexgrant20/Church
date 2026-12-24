@@ -32,8 +32,8 @@ const list = async (cookie: string, query = '', language = 'id') =>
 	(await request('GET', 'me/notifications' + query, cookie, undefined, language)).json();
 const unread = async (cookie: string) =>
 	(await (await request('GET', 'me/notifications/unread', cookie)).json()).count;
-const upTo = (cookie: string, id: string) =>
-	request('POST', 'me/notifications/read', cookie, { upTo: id });
+const readSeen = (cookie: string, seen: string[]) =>
+	request('POST', 'me/notifications/read', cookie, { seen });
 
 test('the same line is written in the language of each request', async () => {
 	const { a } = await twoPeople();
@@ -82,7 +82,7 @@ test('reading one, and all that were on screen, lowers the unread number', async
 	}
 	expect(await unread(a.cookie)).toBe(2);
 	const before = await db.select().from(notifications).where(eq(notifications.id, first));
-	expect((await upTo(a.cookie, second)).status).toBe(200);
+	expect((await readSeen(a.cookie, [second])).status).toBe(200);
 	expect(await db.select().from(notifications).where(eq(notifications.id, first))).toEqual(before);
 	expect(await unread(a.cookie)).toBe(1);
 	const { items } = await list(a.cookie);
@@ -93,18 +93,37 @@ test('reading one, and all that were on screen, lowers the unread number', async
 	]);
 });
 
+test('a line that was saved late, between two on screen, stays unread', async () => {
+	const { a } = await twoPeople();
+	const [older, first, between, last] = [
+		await add(a.id, '1'),
+		await add(a.id, '2'),
+		await add(a.id, '3'),
+		await add(a.id, '4')
+	];
+	await readSeen(a.cookie, [last, first]);
+	const { items } = await list(a.cookie);
+	expect(items.map(({ id, read }: { id: string; read: boolean }) => [id, read])).toEqual([
+		[last, true],
+		[between, false],
+		[first, true],
+		[older, true]
+	]);
+	expect((await readSeen(a.cookie, [])).status).toBe(400);
+});
+
 test('nobody reaches the notifications of someone else, not even in one household', async () => {
 	const { a, b } = await twoPeople();
 	const id = await add(a.id, 'Maria');
 	expect((await list(b.cookie)).items).toEqual([]);
 	expect(await unread(b.cookie)).toBe(0);
 	expect((await request('POST', `me/notifications/${id}/read`, b.cookie)).status).toBe(404);
-	expect((await upTo(b.cookie, id)).status).toBe(200);
+	expect((await readSeen(b.cookie, [id])).status).toBe(200);
 	expect(await unread(a.cookie)).toBe(1);
 	const unknown = '01a2a595-5d8d-7ce8-89c7-d554656a1976';
 	expect((await request('POST', `me/notifications/${unknown}/read`, a.cookie)).status).toBe(404);
 	expect((await request('POST', 'me/notifications/x/read', a.cookie)).status).toBe(400);
-	expect((await upTo(a.cookie, 'x')).status).toBe(400);
+	expect((await readSeen(a.cookie, ['x'])).status).toBe(400);
 });
 
 test('signed out, every call is refused', async () => {
@@ -112,7 +131,7 @@ test('signed out, every call is refused', async () => {
 	for (const [method, path, body] of [
 		['GET', ''],
 		['GET', '/unread'],
-		['POST', '/read', { upTo: id }],
+		['POST', '/read', { seen: [id] }],
 		['POST', `/${id}/read`]
 	] as const)
 		expect((await request(method, 'me/notifications' + path, '', body)).status).toBe(401);

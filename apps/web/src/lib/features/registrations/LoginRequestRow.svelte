@@ -11,8 +11,14 @@
 	let {
 		item,
 		phone,
-		ondone
-	}: { item: LoginRequest; phone: boolean; ondone: (id: string) => void } = $props();
+		ondone,
+		onstale
+	}: {
+		item: LoginRequest;
+		phone: boolean;
+		ondone: (id: string) => void;
+		onstale: () => void;
+	} = $props();
 	let busy = $state(false);
 	let declining = $state(false);
 	const request = $derived(api['login-requests']({ id: item.id }));
@@ -23,6 +29,9 @@
 			: m.decide_error();
 	}
 
+	// Someone else may have decided it already, or given the person an email.
+	const stale = (cause: unknown) => cause instanceof ApiError && cause.status === 409;
+
 	async function approve() {
 		if (busy) return;
 		busy = true;
@@ -32,6 +41,7 @@
 			ondone(item.id);
 		} catch (cause) {
 			toast.error(failure(cause));
+			if (stale(cause)) onstale();
 		} finally {
 			busy = false;
 		}
@@ -41,7 +51,9 @@
 		try {
 			await call(request.decline.post({ reason }));
 		} catch (cause) {
-			return failure(cause);
+			if (!stale(cause)) return failure(cause);
+			toast.error(failure(cause));
+			return onstale();
 		}
 		toast.success(m.login_request_declined());
 		ondone(item.id);
