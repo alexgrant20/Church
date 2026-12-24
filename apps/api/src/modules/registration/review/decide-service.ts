@@ -2,6 +2,7 @@ import {
 	approveInput,
 	declineInput,
 	personParams,
+	type Locale,
 	type StoredRegistrationPerson
 } from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
@@ -9,6 +10,7 @@ import { ConflictError, NotFoundError } from '../../../errors';
 import { ensureAccount, inviteToSetPassword } from '../../account/service';
 import { diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
+import { textsFor } from '../../notification/texts';
 import { enqueueMail } from '../../outbox/service';
 import {
 	addMembers,
@@ -74,7 +76,7 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 			.filter(({ match }) => !match)
 			.map(({ submitted, emailTaken }) => fieldsForApproval(submitted, emailTaken));
 		const added = members.length ? await addMembers(tx, actor, householdId, branchId, members) : [];
-		await ensureAccount(tx, actor.personId, added);
+		await ensureAccount(tx, actor.personId, added, registration.locale);
 		await markDecided(tx, id, {
 			status: 'approved',
 			decidedByPersonId: actor.personId,
@@ -84,22 +86,21 @@ export async function approveRegistration(actor: Actor, id: string, input: unkno
 			status: 'approved',
 			householdId
 		});
-		await notifyApproved(tx, registration.contactEmail, added);
+		await notifyApproved(tx, registration, added);
 		return { householdId };
 	});
 }
 
-async function notifyApproved(tx: Tx, contactEmail: string, added: { email: string | null }[]) {
-	await enqueueMail(tx, [
-		{
-			toEmail: contactEmail,
-			subject: 'Your registration was approved',
-			body: 'Your branch approved your registration. Welcome to the church register.'
-		}
-	]);
+async function notifyApproved(
+	tx: Tx,
+	{ contactEmail, locale }: { contactEmail: string; locale: Locale },
+	added: { email: string | null }[]
+) {
+	await enqueueMail(tx, [{ toEmail: contactEmail, ...textsFor(locale).registrationApproved() }]);
 	await inviteToSetPassword(
 		tx,
-		added.flatMap(({ email }) => (email ? [email] : []))
+		added.flatMap(({ email }) => (email ? [email] : [])),
+		locale
 	);
 }
 
@@ -119,8 +120,7 @@ export async function declineRegistration(actor: Actor, id: string, input: unkno
 		await enqueueMail(tx, [
 			{
 				toEmail: registration.contactEmail,
-				subject: 'Your registration was not approved',
-				body: `Your registration was not approved because ${reason}`
+				...textsFor(registration.locale).registrationDeclined(reason)
 			}
 		]);
 	});

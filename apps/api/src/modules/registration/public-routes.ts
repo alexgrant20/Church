@@ -46,7 +46,13 @@ export const registerRoutes = new Elysia({ prefix: '/register' })
 		'/:token',
 		async ({ params, body, request, server, cookie: { grii_challenge }, status }) => {
 			const ip = clientIp(request, server);
-			await submitRegistration(params.token, cookieToken(grii_challenge), body, ip);
+			await submitRegistration(
+				params.token,
+				cookieToken(grii_challenge),
+				body,
+				ip,
+				requestLocale(request)
+			);
 			setAuthCookie(grii_challenge, '', 0);
 			return status(201, {});
 		},

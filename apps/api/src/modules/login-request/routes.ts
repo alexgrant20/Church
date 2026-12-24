@@ -37,7 +37,12 @@ export const loginRequestRoutes = new Elysia({ prefix: '/login-requests' })
 		{ body: verifyCodeInput }
 	)
 	.post('/', async ({ body, request, server, cookie: { grii_challenge }, status }) => {
-		await submitLoginRequest(cookieToken(grii_challenge), body, clientIp(request, server));
+		await submitLoginRequest(
+			cookieToken(grii_challenge),
+			body,
+			clientIp(request, server),
+			requestLocale(request)
+		);
 		setAuthCookie(grii_challenge, '', 0);
 		return status(202, {});
 	})

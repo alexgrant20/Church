@@ -1,7 +1,8 @@
-import { localeInput } from '@grii/shared';
+import { localeInput, type Locale } from '@grii/shared';
 import { inTransaction, type Tx } from '../../db/client';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
+import { textsFor } from '../notification/texts';
 import { enqueueMail } from '../outbox/service';
 import { endAllSessions } from '../auth/session/session';
 import type { Actor } from '../scope/actor';
@@ -16,10 +17,12 @@ import {
 type AccountHolder = { id: string; email: string | null; homeBranchId: string };
 
 // Every person with an email can log in; the account starts without a password.
+// An account that already exists keeps its own language.
 export async function ensureAccount(
 	tx: Tx,
 	actorPersonId: string | null,
-	holders: AccountHolder | AccountHolder[]
+	holders: AccountHolder | AccountHolder[],
+	locale?: Locale
 ) {
 	const withEmail = (Array.isArray(holders) ? holders : [holders]).filter((p) => p.email);
 	if (!withEmail.length) return;
@@ -27,7 +30,8 @@ export async function ensureAccount(
 		(
 			await insertAccount(
 				tx,
-				withEmail.map((p) => p.id)
+				withEmail.map((p) => p.id),
+				locale
 			)
 		).map((row) => row.personId)
 	);
@@ -44,15 +48,11 @@ export async function ensureAccount(
 	if (entries.length) await recordAudit(tx, entries);
 }
 
-export function inviteToSetPassword(tx: Tx, emails: string | string[]) {
+export function inviteToSetPassword(tx: Tx, emails: string | string[], locale: Locale) {
 	const addresses = Array.isArray(emails) ? emails : [emails];
 	return enqueueMail(
 		tx,
-		addresses.map((toEmail) => ({
-			toEmail,
-			subject: 'Set your password',
-			body: 'An account was made for this email. Open the sign-in page, choose "Set or reset password" and enter this email to set your password.'
-		}))
+		addresses.map((toEmail) => ({ toEmail, ...textsFor(locale).setPassword() }))
 	);
 }
 

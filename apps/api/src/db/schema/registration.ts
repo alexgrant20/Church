@@ -15,6 +15,7 @@ import {
 	uuid,
 	varchar
 } from 'drizzle-orm/pg-core';
+import { locale } from './auth';
 import { branches } from './branch';
 import { updatedAt } from './columns';
 import { households, people } from './person';
@@ -62,6 +63,7 @@ export const registrations = pgTable(
 		status: decisionStatus().default('pending').notNull(),
 		payload: jsonb().$type<StoredRegistrationPayload>().notNull(),
 		contactEmail: varchar({ length: 255 }).notNull(),
+		locale: locale().default('id').notNull(),
 		submittedByPersonId: uuid().references(() => people.id),
 		declineReason: text(),
 		decidedByPersonId: uuid().references(() => people.id),

@@ -196,3 +196,41 @@ test('knowing an identity number is not enough to join the household', async () 
 		householdId: stored.id
 	});
 });
+
+test('an approved family gets its emails and accounts in the language it registered in', async () => {
+	const { actor, branchId } = await signIn();
+	const { id } = await submitFamily(actor, branchId, [registrant()], 'en');
+	const { householdId } = await approveRegistration(actor, id, { householdId: null });
+	const mails = await db.select().from(emailOutbox);
+	expect(mails.map(({ subject }) => subject).sort()).toEqual([
+		'Set your password',
+		'Your registration was approved'
+	]);
+	const [account] = await db
+		.select({ locale: accounts.locale })
+		.from(accounts)
+		.innerJoin(people, eq(people.id, accounts.personId))
+		.where(eq(people.householdId, householdId));
+	expect(account.locale).toBe('en');
+});
+
+test('a declined family reads the reason on its own line, in Indonesian by default', async () => {
+	const { actor, branchId } = await signIn();
+	for (const locale of [undefined, 'en', 'zh-Hans'] as const) {
+		const { id } = await submitFamily(actor, branchId, [registrant()], locale);
+		await declineRegistration(actor, id, { reason: 'Data kurang' });
+	}
+	const mails = await db.select().from(emailOutbox).orderBy(emailOutbox.id);
+	const indonesian = {
+		subject: 'Pendaftaran Anda belum dapat disetujui',
+		body: 'Pendaftaran Anda belum dapat disetujui.\nAlasan: Data kurang'
+	};
+	expect(mails).toMatchObject([
+		indonesian,
+		{
+			subject: 'Your registration was not approved',
+			body: 'Your registration was not approved.\nReason: Data kurang'
+		},
+		indonesian
+	]);
+});

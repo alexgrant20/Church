@@ -1,5 +1,6 @@
 import {
 	registrationInput,
+	type Locale,
 	type RegistrationPerson,
 	type StoredRegistrationPerson
 } from '@grii/shared';
@@ -37,7 +38,8 @@ export async function submitRegistration(
 	token: string,
 	challengeToken: string,
 	input: unknown,
-	ip: string
+	ip: string,
+	locale: Locale = 'id'
 ) {
 	const link = await resolveLink(token);
 	if (!link) throw new NotFoundError();
@@ -52,7 +54,8 @@ export async function submitRegistration(
 			branchId: link.branchId,
 			kind: 'household',
 			payload: { people: payload.people.map(storePerson) },
-			contactEmail: email
+			contactEmail: email,
+			locale
 		});
 		await recordAudit(tx, {
 			actorPersonId: null,

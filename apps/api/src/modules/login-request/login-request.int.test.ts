@@ -1,7 +1,8 @@
 import { beforeEach, expect, test } from 'bun:test';
+import type { Locale } from '@grii/shared';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { auditLogs, emailOutbox, loginRequests, people } from '../../db/schema';
+import { accounts, auditLogs, emailOutbox, loginRequests, people } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { ConflictError, NotFoundError } from '../../errors';
 import { requestPassword } from '../auth/password/password-service';
@@ -23,9 +24,9 @@ async function seedNoEmail(branchId: string) {
 	return person;
 }
 
-async function ask(memberId: string, birthDate: string, email = 'ask@mail.id') {
+async function ask(memberId: string, birthDate: string, email = 'ask@mail.id', locale?: Locale) {
 	const challenge = await verifiedChallenge(email, 'login_request');
-	return submitLoginRequest(challenge, { memberId, birthDate }, nextIp());
+	return submitLoginRequest(challenge, { memberId, birthDate }, nextIp(), locale);
 }
 
 test('a matching Member ID and birth date creates one pending request', async () => {
@@ -126,4 +127,38 @@ test('a person removed since the request cannot be given a login', async () => {
 	const [saved] = await db.select().from(people).where(eq(people.id, person.id));
 	expect(saved.email).toBeNull();
 	expect(await db.$count(emailOutbox)).toBe(0);
+});
+
+test('the answer and the new account use the language of the request', async () => {
+	const { actor, branchId } = await signIn();
+	const [approved, declined, indonesian] = await Promise.all([
+		seedNoEmail(branchId),
+		seedNoEmail(branchId),
+		seedNoEmail(branchId)
+	]);
+	await ask(approved.memberId, '1970-05-06', 'a@mail.id', 'en');
+	await ask(declined.memberId, '1970-05-06', 'b@mail.id', 'en');
+	await ask(indonesian.memberId, '1970-05-06', 'c@mail.id');
+	const [first, second, third] = (await listLoginRequests(actor, {})).items;
+	await approveLoginRequest(actor, first.id);
+	await declineLoginRequest(actor, second.id, { reason: 'Data kurang' });
+	await declineLoginRequest(actor, third.id, { reason: 'Data kurang' });
+	expect(await db.select().from(emailOutbox).orderBy(emailOutbox.id)).toMatchObject([
+		{ toEmail: 'a@mail.id', subject: 'Set your password' },
+		{
+			toEmail: 'b@mail.id',
+			subject: 'Your login request was not approved',
+			body: 'Your login request was not approved.\nReason: Data kurang'
+		},
+		{
+			toEmail: 'c@mail.id',
+			subject: 'Permintaan akses masuk Anda belum dapat disetujui',
+			body: 'Permintaan akses masuk Anda belum dapat disetujui.\nAlasan: Data kurang'
+		}
+	]);
+	const [account] = await db
+		.select({ locale: accounts.locale })
+		.from(accounts)
+		.where(eq(accounts.personId, approved.id));
+	expect(account.locale).toBe('en');
 });

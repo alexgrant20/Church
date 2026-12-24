@@ -15,18 +15,18 @@ const message = { toEmail: 'a@x.id', subject: 'Hello', body: 'Body' };
 
 test('password invitations enqueue one batch of outbox messages', async () => {
 	using enqueue = spyOn(outbox, 'enqueueMail');
-	await db.transaction((tx) => inviteToSetPassword(tx, ['a@x.id', 'b@x.id']));
+	await db.transaction((tx) => inviteToSetPassword(tx, ['a@x.id', 'b@x.id'], 'id'));
 	expect(enqueue).toHaveBeenCalledTimes(1);
 	expect(enqueue.mock.calls[0].slice(1)).toEqual([
 		[
 			expect.objectContaining({
 				toEmail: 'a@x.id',
-				subject: 'Set your password',
+				subject: 'Buat kata sandi Anda',
 				body: expect.any(String)
 			}),
 			expect.objectContaining({
 				toEmail: 'b@x.id',
-				subject: 'Set your password',
+				subject: 'Buat kata sandi Anda',
 				body: expect.any(String)
 			})
 		]

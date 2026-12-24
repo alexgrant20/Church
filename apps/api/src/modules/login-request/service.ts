@@ -11,6 +11,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { ensureAccount, inviteToSetPassword, isEmailFree } from '../account/service';
 import { diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
+import { textsFor } from '../notification/texts';
 import { enqueueMail } from '../outbox/service';
 import { assertMayChangeLogin, givePersonEmail } from '../person/service';
 import { consumeVerifiedEmail, hitIpLimit, requestEmailCode } from '../registration/code/service';
@@ -28,7 +29,12 @@ export function requestLoginCode(rawEmail: string, ip: string, locale: Locale = 
 }
 
 // Same reply whether or not anything matched, so the form reveals no one.
-export async function submitLoginRequest(challengeToken: string, input: unknown, ip: string) {
+export async function submitLoginRequest(
+	challengeToken: string,
+	input: unknown,
+	ip: string,
+	locale: Locale = 'id'
+) {
 	const { memberId, birthDate } = loginRequestInput.parse(input);
 	await inTransaction(async (tx) => {
 		await hitIpLimit(tx, ip, 'submit');
@@ -38,7 +44,8 @@ export async function submitLoginRequest(challengeToken: string, input: unknown,
 		const request = await insertLoginRequest(tx, {
 			personId: person.id,
 			branchId: person.homeBranchId,
-			email
+			email,
+			locale
 		});
 		if (!request) return;
 		await recordAudit(tx, {
@@ -85,12 +92,12 @@ export async function approveLoginRequest(actor: Actor, id: string) {
 			await assertMayChangeLogin(actor, request.personId, 'email', tx);
 			const person = { id: request.personId, homeBranchId: request.homeBranchId, email: null };
 			await givePersonEmail(tx, actor.personId, person, request.email);
-			await ensureAccount(tx, actor.personId, { ...person, email: request.email });
+			await ensureAccount(tx, actor.personId, { ...person, email: request.email }, request.locale);
 			await markLoginDecided(tx, id, { status: 'approved', decidedByPersonId: actor.personId });
 			await audit(tx, actor, id, request.branchId, 'login_request.approved', {
 				status: 'approved'
 			});
-			await inviteToSetPassword(tx, request.email);
+			await inviteToSetPassword(tx, request.email, request.locale);
 		});
 	} catch (error) {
 		// The unique index catches an address taken a moment ago.
@@ -113,11 +120,7 @@ export async function declineLoginRequest(actor: Actor, id: string, input: unkno
 			declineReason: reason
 		});
 		await enqueueMail(tx, [
-			{
-				toEmail: request.email,
-				subject: 'Your login request was not approved',
-				body: `Your login request was not approved because ${reason}`
-			}
+			{ toEmail: request.email, ...textsFor(request.locale).loginRequestDeclined(reason) }
 		]);
 	});
 }

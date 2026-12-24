@@ -76,6 +76,7 @@ export async function lockLoginRequest(tx: Tx, actor: Actor, id: string) {
 			id: loginRequests.id,
 			status: loginRequests.status,
 			email: loginRequests.email,
+			locale: loginRequests.locale,
 			branchId: loginRequests.branchId,
 			personId: people.id,
 			homeBranchId: people.homeBranchId,

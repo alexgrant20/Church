@@ -1,4 +1,5 @@
 import { spyOn } from 'bun:test';
+import type { Locale } from '@grii/shared';
 import { db } from '../../db/client';
 import * as mail from '../mail/send';
 import { getLink } from './link/service';
@@ -46,8 +47,19 @@ export function member(extra: object = {}) {
 export { db };
 
 let emailCount = 0;
-export async function submitFamily(actor: Actor, branchId: string, people: object[]) {
+export async function submitFamily(
+	actor: Actor,
+	branchId: string,
+	people: object[],
+	locale?: Locale
+) {
 	const { submitRegistration } = await import('./submit/service');
 	const challenge = await verifiedChallenge(`family${++emailCount}@mail.id`);
-	return submitRegistration(await linkToken(actor, branchId), challenge, { people }, nextIp());
+	return submitRegistration(
+		await linkToken(actor, branchId),
+		challenge,
+		{ people },
+		nextIp(),
+		locale
+	);
 }

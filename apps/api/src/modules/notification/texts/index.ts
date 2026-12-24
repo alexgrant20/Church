@@ -8,6 +8,10 @@ export type Texts = {
 	signInCode: (code: string) => MailText;
 	passwordCode: (code: string) => MailText;
 	emailCode: (code: string) => MailText;
+	registrationApproved: () => MailText;
+	registrationDeclined: (reason: string) => MailText;
+	setPassword: () => MailText;
+	loginRequestDeclined: (reason: string) => MailText;
 };
 
 /** A language without texts yet counts as Indonesian. */
