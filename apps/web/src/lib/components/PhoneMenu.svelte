@@ -2,18 +2,17 @@
 	import type { Snippet } from 'svelte';
 	import Menu from '@lucide/svelte/icons/menu';
 	import { m } from '$lib/paraglide/messages.js';
-	import { pending } from '../features/registrations/pending.svelte';
 	import * as Sheet from './ui/sheet';
 
-	let { children }: { children: Snippet<[() => void]> } = $props();
+	let { waiting = 0, children }: { waiting?: number; children: Snippet<[() => void]> } = $props();
 	let open = $state(false);
 </script>
 
 <Sheet.Root bind:open>
 	<Sheet.Trigger
 		class="ui-icon-button"
-		aria-label={pending.total ? m.menu_waiting({ count: pending.total }) : m.menu()}
-		><Menu aria-hidden="true" />{#if pending.total}<span
+		aria-label={waiting ? m.menu_waiting({ count: waiting }) : m.menu()}
+		><Menu aria-hidden="true" />{#if waiting}<span
 				data-testid="waiting-dot"
 				aria-hidden="true"
 				class="bg-text absolute top-1 right-1 size-2 rounded-full"

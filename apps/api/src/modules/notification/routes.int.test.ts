@@ -61,6 +61,17 @@ test('pages run from newest to oldest without a gap or a repeat', async () => {
 	expect((await request('GET', 'me/notifications?limit=101', a.cookie)).status).toBe(400);
 });
 
+test('the bell asks for the unread number and the newest line, read or not', async () => {
+	const { a, b } = await twoPeople();
+	await add(a.id, '1');
+	const newest = await add(a.id, '2');
+	await request('POST', `me/notifications/${newest}/read`, a.cookie);
+	const ask = async (cookie: string) =>
+		(await request('GET', 'me/notifications/unread', cookie)).json();
+	expect(await ask(a.cookie)).toEqual({ count: 1, newest });
+	expect(await ask(b.cookie)).toEqual({ count: 0, newest: null });
+});
+
 test('reading one, and all that were on screen, lowers the unread number', async () => {
 	const { a } = await twoPeople();
 	const [first, second, late] = [await add(a.id, '1'), await add(a.id, '2'), await add(a.id, '3')];

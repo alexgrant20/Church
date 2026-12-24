@@ -12,12 +12,14 @@
 	let {
 		desktop,
 		title,
+		waiting,
 		signingOut,
 		logout,
 		children
 	}: {
 		desktop: boolean;
 		title: string;
+		waiting: number;
 		signingOut: boolean;
 		logout: () => void;
 		children: Snippet<[() => void]>;
@@ -46,6 +48,6 @@
 			>
 		</Menu.Root>
 	{:else}
-		<PhoneMenu {children} />
+		<PhoneMenu {waiting} {children} />
 	{/if}
 </header>

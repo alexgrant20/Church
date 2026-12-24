@@ -163,6 +163,24 @@ test('an open list shows what arrives, on returning to the app and on tapping th
 	await expect(bell(page, 'Notifications, 2 unread')).toBeVisible();
 });
 
+test('an open list shows what arrives also when the unread number stays the same', async ({
+	page,
+	request,
+	context
+}) => {
+	await context.addCookies(member);
+	await clear(page);
+	await approve(request, seeded.family[0].id, 'Read elsewhere');
+	await page.goto('/notifications');
+	await expect(page.getByRole('link', { name: /Read elsewhere/ })).toBeVisible();
+	await expect(bell(page, 'Notifications, 1 unread')).toBeVisible();
+	await clear(page);
+	await approve(request, seeded.family[0].id, 'Took its place');
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(page.getByRole('link', { name: /Took its place/ })).toBeVisible();
+	await expect(bell(page, 'Notifications, 1 unread')).toBeVisible();
+});
+
 test('old lines follow the language on screen', async ({ page, request, context }) => {
 	await context.addCookies(member);
 	await clear(page);

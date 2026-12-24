@@ -10,7 +10,8 @@ import {
 	findReceivers,
 	insertNotifications,
 	markRead,
-	markReadUpTo
+	markReadUpTo,
+	notificationPage
 } from './repository';
 import { textsFor, type Texts } from './texts';
 
@@ -51,8 +52,12 @@ export async function notify(tx: Tx, notices: Notice[]) {
 	);
 }
 
-export async function unreadCount(actor: Actor) {
-	return { count: await countUnread(actor.personId) };
+export async function bellState({ personId }: Actor) {
+	const [count, page] = await Promise.all([
+		countUnread(personId),
+		notificationPage(personId, { limit: 1 })
+	]);
+	return { count, newest: page.items.at(0)?.id ?? null };
 }
 
 export async function readNotification(actor: Actor, id: string) {

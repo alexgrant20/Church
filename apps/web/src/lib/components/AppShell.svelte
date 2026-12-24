@@ -14,7 +14,7 @@
 	let { actor, children }: { actor: Me; children: Snippet } = $props();
 	const desktop = new MediaQuery('min-width: 1100px');
 	const superadmin = $derived(actor.roles.some(({ role }) => role === 'superadmin'));
-	const sections = $derived(staffSections(actor.roles));
+	const sections = $derived(staffSections(actor.roles, pending.total));
 	const active = $derived(
 		sections.find(({ href }) => page.url.pathname === href) ??
 			sections.find(({ href }) => page.url.pathname.startsWith(href + '/')) ??
@@ -55,6 +55,7 @@
 		title={page.route.id === '/(admin)/my-services/[id]'
 			? m.sermon_editor()
 			: (active?.label ?? '')}
+		waiting={pending.total}
 		{signingOut}
 		{logout}
 		children={sidebar}

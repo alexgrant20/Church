@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { ApiError } from '$lib/api/api';
 	import EmptyState from '$lib/components/EmptyState.svelte';
@@ -13,16 +14,21 @@
 	import { listNotifications, notifications, type NotificationItem } from './notifications.svelte';
 
 	let { onopen }: { onopen?: () => void } = $props();
+	// The first line on screen; UUID v7 ids sort by time, and an empty list comes before any id.
 	let newest = $state<string>();
 	let revision = $state(0);
 	let marking = $state(false);
 	const tapped = new SvelteSet<string>();
 	// The API writes the lines, so another language means other lines.
-	const resetKey = $derived([getLocale(), revision, notifications.arrivals].join());
+	const resetKey = $derived([getLocale(), revision].join());
+
+	$effect(() => {
+		if (newest !== undefined && notifications.newest > newest) untrack(() => revision++);
+	});
 
 	async function load(cursor: string | null) {
 		const page = await listNotifications(cursor);
-		if (!cursor) newest = page.items[0]?.id;
+		if (!cursor) newest = page.items[0]?.id ?? '';
 		return page;
 	}
 

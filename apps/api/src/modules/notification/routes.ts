@@ -3,7 +3,7 @@ import { Elysia } from 'elysia';
 import { actorPlugin, requireActor } from '../../http/actor-plugin';
 import { requestLocale } from '../../http/request-locale';
 import { listNotifications } from './list-service';
-import { readNotification, readNotificationsUpTo, unreadCount } from './service';
+import { bellState, readNotification, readNotificationsUpTo } from './service';
 
 export const notificationRoutes = new Elysia({ prefix: '/me/notifications' })
 	.use(actorPlugin)
@@ -18,7 +18,7 @@ export const notificationRoutes = new Elysia({ prefix: '/me/notifications' })
 			query: notificationListQuery
 		}
 	)
-	.get('/unread', ({ actor }) => unreadCount(actor))
+	.get('/unread', ({ actor }) => bellState(actor))
 	.post('/read', ({ actor, body }) => readNotificationsUpTo(actor, body.upTo), {
 		body: notificationsReadInput
 	})
