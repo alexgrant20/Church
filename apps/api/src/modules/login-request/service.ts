@@ -3,8 +3,7 @@ import {
 	loginRequestInput,
 	normalizeEmail,
 	personParams,
-	registrationListQuery,
-	type Locale
+	registrationListQuery
 } from '@grii/shared';
 import { inTransaction, type Tx } from '../../db/client';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';

@@ -1,6 +1,5 @@
 import {
 	registrationInput,
-	type Locale,
 	type RegistrationPerson,
 	type StoredRegistrationPerson
 } from '@grii/shared';

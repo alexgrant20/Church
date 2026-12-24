@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import type { Notification } from '../kinds';
 import { lineFor, mailSubject } from '../line';
 import { textsFor } from './index';
 
