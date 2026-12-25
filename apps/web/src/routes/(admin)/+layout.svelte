@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import { ApiError } from '$lib/api/api';
+	import { ApiError, errorText } from '$lib/api/api';
 	import AppShell from '$lib/components/AppShell.svelte';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
-	import { fieldError } from '$lib/utils/field-error';
 	import { session } from '$lib/api/session.svelte';
 	import { hasAdminRole, hasPastorRole } from '$lib/api/staff-access';
 	import { m } from '$lib/paraglide/messages.js';
@@ -17,8 +16,7 @@
 		try {
 			await session.load();
 		} catch (cause) {
-			if (!(cause instanceof ApiError && cause.status === 401))
-				error = fieldError(cause instanceof ApiError ? cause.code : 'error_unexpected');
+			if (!(cause instanceof ApiError && cause.status === 401)) error = errorText(cause);
 		}
 	}
 	onMount(() => {

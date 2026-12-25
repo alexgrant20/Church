@@ -7,8 +7,7 @@
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
-	import { ApiError } from '$lib/api/api';
+	import { ApiError, errorText } from '$lib/api/api';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import AttendeeList from './AttendeeList.svelte';
 	import BookingSession from './BookingSession.svelte';
@@ -69,7 +68,7 @@
 			if (!redirectUrl) throw new Error('Missing checkout URL');
 			location.assign(redirectUrl);
 		} catch (error) {
-			payError = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			payError = errorText(error);
 			await refresh();
 			paying = false;
 		}

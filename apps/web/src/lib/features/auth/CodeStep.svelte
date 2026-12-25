@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { verifyCodeInput } from '@grii/shared';
-	import { ApiError } from '$lib/api/api';
-	import { fieldError } from '$lib/utils/field-error';
+	import { errorText } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from '../../components/ui/button';
 	import AuthForm from './AuthForm.svelte';
@@ -39,7 +38,7 @@
 			waitToResend();
 			feedback = m.code_resent();
 		} catch (error) {
-			feedback = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			feedback = errorText(error);
 		} finally {
 			sending = false;
 		}

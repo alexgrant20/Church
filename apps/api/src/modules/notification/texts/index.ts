@@ -3,7 +3,7 @@ import type { TextLocale } from '../when';
 import { en } from './en';
 import { id } from './id';
 
-export type MailText = { subject: string; body: string };
+type MailText = { subject: string; body: string };
 
 export type Texts = {
 	locale: TextLocale;

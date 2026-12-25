@@ -1,16 +1,12 @@
 import type { Tx } from '../../db/client';
 import { NotFoundError, ValidationError } from '../../errors';
-import { cityList, findCities, findCity, provinceExists, provinceList } from './repository';
+import { cityList, findCities, provinceExists, provinceList } from './repository';
 
 export const listProvinces = provinceList;
 
 export async function listCities(provinceCode: string) {
 	if (!(await provinceExists(provinceCode))) throw new NotFoundError();
 	return cityList(provinceCode);
-}
-
-export async function cityBelongsTo(tx: Tx, provinceCode: string, cityCode: string) {
-	return !!(await findCity(tx, provinceCode, cityCode));
 }
 
 type Place = { countryCode?: string; provinceCode?: string | null; cityCode?: string | null };

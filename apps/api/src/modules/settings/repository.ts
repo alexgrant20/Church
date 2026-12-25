@@ -3,8 +3,6 @@ import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { settings } from '../../db/schema';
 
-export { inTransaction } from '../../db/client';
-
 export type SettingRow = Pick<typeof settings.$inferSelect, 'id' | 'key' | 'branchId' | 'value'>;
 
 const columns = {

@@ -31,13 +31,3 @@ export const counterBookingInput = bookingInput.extend({
 
 export type RecordPaymentInput = z.infer<typeof recordPaymentInput>;
 export type CounterBookingInput = z.infer<typeof counterBookingInput>;
-export type PaymentView = {
-	id: string;
-	provider: 'midtrans' | 'counter';
-	method: string;
-	amount: number;
-	status: 'pending' | 'paid' | 'failed';
-	note: string | null;
-	recordedByPersonId: string | null;
-	paidAt: string | null;
-};

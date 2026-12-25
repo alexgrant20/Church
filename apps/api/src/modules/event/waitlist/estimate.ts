@@ -24,7 +24,7 @@ export function waitlistEstimate(
 }
 
 // Every full limit must open up, so the slowest one decides; a limit nothing can free has no time.
-export function limitsEstimate(limits: Limit[], now: Date) {
+function limitsEstimate(limits: Limit[], now: Date) {
 	const times = limits
 		.filter(({ placesAhead, ownPlaces, free }) => free < placesAhead + ownPlaces)
 		.map(({ holds, free, ...position }) =>
@@ -43,11 +43,11 @@ export function limitsEstimate(limits: Limit[], now: Date) {
 	);
 }
 
-export async function readWaitlist(id: string, now = new Date()): Promise<WaitlistView> {
+export async function readWaitlist(id: string): Promise<WaitlistView> {
 	const snapshot = await positionSnapshot(id);
 	if (!snapshot) throw new ConflictError('error_booking_not_waitlisted');
 	const { position, placesAhead, parts } = snapshot;
-	const estimate = limitsEstimate([snapshot, ...parts], now);
+	const estimate = limitsEstimate([snapshot, ...parts], new Date());
 	return {
 		position,
 		placesAhead,

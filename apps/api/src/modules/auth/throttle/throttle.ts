@@ -4,12 +4,12 @@ import { TooManyRequestsError } from '../../../errors';
 import { findThrottle, removeThrottle, saveThrottle } from './throttle-repository';
 
 export async function assertNotLocked(identifierHash: string, tx: Tx) {
-	const row = await findThrottle(identifierHash, tx);
+	const row = await findThrottle(tx, identifierHash);
 	if (row?.lockedUntil && row.lockedUntil.getTime() > Date.now()) throw new TooManyRequestsError();
 }
 
 export async function registerFailure(identifierHash: string, tx: Tx): Promise<boolean> {
-	const row = await findThrottle(identifierHash, tx);
+	const row = await findThrottle(tx, identifierHash);
 	const now = Date.now();
 	if (row?.lockedUntil && row.lockedUntil.getTime() > now) return true;
 	const failedCount = row && !row.lockedUntil ? row.failedCount + 1 : 1;

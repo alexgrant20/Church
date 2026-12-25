@@ -1,5 +1,5 @@
 import { paymentAccountInput } from '@grii/shared';
-import type { Tx } from '../../db/client';
+import { inTransaction, type Tx } from '../../db/client';
 import { ValidationError } from '../../errors';
 import { decryptValue, encryptValue } from '../../lib/crypto';
 import { createdDiff, diffChanges } from '../audit/diff';
@@ -16,7 +16,7 @@ import {
 	paymentAccountExists,
 	readPaymentAccounts
 } from './payment-account-repository';
-import { inTransaction, lockSetting } from './repository';
+import { lockSetting } from './repository';
 
 const lockName = 'payment_accounts:midtrans:';
 

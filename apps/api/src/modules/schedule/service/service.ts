@@ -101,7 +101,7 @@ export async function createService(actor: Actor, branchId: string, input: unkno
 	});
 }
 
-export async function applyServicePatch(tx: Tx, actor: Actor, id: string, patch: PatchInput) {
+async function applyServicePatch(tx: Tx, actor: Actor, id: string, patch: PatchInput) {
 	const row = await lockService(tx, actor, id);
 	if (!row) throw new NotFoundError();
 	const before = row.service;
@@ -122,7 +122,7 @@ export async function applyServicePatch(tx: Tx, actor: Actor, id: string, patch:
 				}
 			: undefined;
 	const auditDiff = { ...diff, ...jointDiff };
-	if (!booking && !Object.keys(auditDiff).length) return { before, after: before };
+	if (!booking && !Object.keys(auditDiff).length) return before;
 	const after = await writeBooking(tx, booking, checkRole, () =>
 		// Pre-check-in is planning, not an edit; it keeps the service tied to its template.
 		saveService(tx, before, {
@@ -132,7 +132,7 @@ export async function applyServicePatch(tx: Tx, actor: Actor, id: string, patch:
 	);
 	await auditService(tx, actor, after, 'updated', auditDiff);
 	await notifyServiceChange(tx, before, after, row);
-	return { before, after };
+	return after;
 }
 
 function onlyPreCheckIn(diff: object) {
@@ -142,7 +142,7 @@ function onlyPreCheckIn(diff: object) {
 export async function editService(actor: Actor, id: string, input: unknown) {
 	branchParams.parse({ id });
 	const patch = servicePatch.parse(input);
-	return inBookingTransaction(async (tx) => (await applyServicePatch(tx, actor, id, patch)).after);
+	return inBookingTransaction((tx) => applyServicePatch(tx, actor, id, patch));
 }
 
 export async function deleteService(actor: Actor, id: string) {

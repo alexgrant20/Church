@@ -35,7 +35,7 @@ async function writableService(
 }
 
 // Same church-wide search as the door, but for any service the admin can correct, open or not.
-export async function attendanceSearch(actor: Actor, id: string, input: unknown, now = new Date()) {
+export async function attendanceSearch(actor: Actor, id: string, input: unknown) {
 	const { q, cursor } = doorSearchQuery.omit({ serviceId: true }).parse(input);
 	const service = await findService(id, {
 		scope: getAccessibleBranchIds(actor),
@@ -43,7 +43,7 @@ export async function attendanceSearch(actor: Actor, id: string, input: unknown,
 		hostOnly: true
 	});
 	if (!service) throw new NotFoundError();
-	return doorPeoplePage(service, q, cursor, now);
+	return doorPeoplePage(service, q, cursor, new Date());
 }
 
 export async function staffCheckIn(actor: Actor, input: unknown) {

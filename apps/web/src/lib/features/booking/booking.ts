@@ -54,7 +54,7 @@ export function sellableTickets(
 	);
 }
 
-/** Whether the places left are too few for this booking. The server decides again when it is sent. */
+// Only a preview; the server decides again when the booking is sent.
 export function joinsWaitlist(event: EventDetail, draft: Draft) {
 	const { needs } = priceBooking(event, draft, new Date());
 	const short = (

@@ -8,7 +8,8 @@ import { openWithWindows } from '../window';
 import { changeTicketCheckIns, peopleForCheckIn } from './event-check-in-repository';
 import { eventDoorScope } from './event-service';
 
-export function checkInEventPeople(actor: Actor, input: unknown, undo = false, now = new Date()) {
+export function checkInEventPeople(actor: Actor, input: unknown, undo = false) {
+	const now = new Date();
 	const { sessionId, bookingPersonIds } = eventCheckInInput.parse(input);
 	const ids = [...new Set(bookingPersonIds)];
 	const scope = eventDoorScope(actor);

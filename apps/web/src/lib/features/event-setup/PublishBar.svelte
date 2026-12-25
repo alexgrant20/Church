@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages.js';
-	import { ApiError, call } from '$lib/api/api';
-	import { fieldError } from '$lib/utils/field-error';
+	import { ApiError, call, errorText } from '$lib/api/api';
 	import type { FieldErrors } from '$lib/utils/form';
 	import ConfirmAction from '$lib/components/ConfirmAction.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -39,7 +38,7 @@
 			}
 		} catch (error) {
 			if (error instanceof ApiError && error.fields) errors = error.fields;
-			else failure = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			else failure = errorText(error);
 			if (action !== 'publish') throw error;
 			requestAnimationFrame(() =>
 				document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()

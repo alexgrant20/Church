@@ -21,8 +21,6 @@ export function liveRoles(actor: Actor) {
 	);
 }
 
-export { inTransaction } from '../../db/client';
-
 export async function lockGrantTarget(tx: Tx, actor: Actor, personId: string) {
 	// Person removal takes this same lock before checking for live roles.
 	const [person] = await tx

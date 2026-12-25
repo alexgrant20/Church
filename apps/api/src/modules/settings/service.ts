@@ -1,4 +1,4 @@
-import type { Tx } from '../../db/client';
+import { inTransaction, type Tx } from '../../db/client';
 import {
 	settingDefinitions,
 	settingKey,
@@ -14,7 +14,6 @@ import type { Actor } from '../scope/actor';
 import { assertBranchInScope, requireSuperadmin } from '../scope/scope';
 import {
 	insertSetting,
-	inTransaction,
 	lockSetting,
 	readSettings,
 	findLiveSetting,

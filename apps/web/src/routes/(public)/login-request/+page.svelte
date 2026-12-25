@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { loginRequestInput, passwordRequestInput } from '@grii/shared';
 	import { today } from '@internationalized/date';
-	import { api, ApiError, call } from '$lib/api/api';
+	import { api, call, errorText } from '$lib/api/api';
 	import DateField from '$lib/components/DateField.svelte';
 	import Field from '$lib/components/Field.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
@@ -11,7 +11,6 @@
 	import CodeStep from '$lib/features/auth/CodeStep.svelte';
 	import { currentStep, goToStep } from '$lib/features/register/step';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
 
 	const requests = api['login-requests'];
@@ -54,7 +53,7 @@
 			sent = true;
 			await goToStep(4, true);
 		} catch (cause) {
-			message = fieldError(cause instanceof ApiError ? cause.code : 'error_unexpected');
+			message = errorText(cause);
 		} finally {
 			busy = false;
 		}

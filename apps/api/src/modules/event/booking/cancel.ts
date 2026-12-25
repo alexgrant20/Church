@@ -10,7 +10,7 @@ import { withBookingSlot } from './slot';
 
 const cancelInput = z.object({ reason: eventText(1000).optional() });
 
-export function cancelBooking(actor: Actor, bookingId: string, input: unknown, now = new Date()) {
+export function cancelBooking(actor: Actor, bookingId: string, input: unknown) {
 	const { reason } = cancelInput.parse(input ?? {});
 	return withBookingSlot(() =>
 		inTransaction(async (tx) => {
@@ -27,7 +27,7 @@ export function cancelBooking(actor: Actor, bookingId: string, input: unknown, n
 			if (admin && !ownUnpaid && !reason) throw new ValidationError({ reason: 'error_required' });
 			if (booking.status === 'cancelled')
 				return { status: booking.status, refundDue: booking.refundDue };
-			const { row } = await placeMoves.release(tx, event, booking, 'cancelled', now, {
+			const row = await placeMoves.release(tx, event, booking, 'cancelled', new Date(), {
 				reason,
 				actor: actor.personId,
 				paid

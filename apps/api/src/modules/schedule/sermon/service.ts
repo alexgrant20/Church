@@ -12,7 +12,7 @@ import { openSermonIds, readSermon, speakerServices } from './repository';
 const cursorKey = z.tuple([z.iso.datetime({ precision: 3 }), z.uuid()]);
 const pageCursor = z.base64url('error_invalid').transform((value, ctx) => {
 	try {
-		return cursorKey.parse(JSON.parse(atob(value.replaceAll('-', '+').replaceAll('_', '/'))));
+		return cursorKey.parse(JSON.parse(Buffer.from(value, 'base64url').toString()));
 	} catch {
 		ctx.addIssue({ code: 'custom', message: 'error_invalid' });
 		return z.NEVER;
@@ -40,10 +40,7 @@ export async function myServices(actor: Actor, input: unknown) {
 	const last = items.at(-1);
 	const nextCursor =
 		rows.length > limit && last
-			? btoa(JSON.stringify([last.startsAt.toISOString(), last.id]))
-					.replaceAll('+', '-')
-					.replaceAll('/', '_')
-					.replace(/=+$/, '')
+			? Buffer.from(JSON.stringify([last.startsAt.toISOString(), last.id])).toString('base64url')
 			: null;
 	return { items, nextCursor };
 }

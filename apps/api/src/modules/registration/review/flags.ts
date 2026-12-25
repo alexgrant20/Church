@@ -15,14 +15,14 @@ export type PersonFlag =
 
 type Match = { householdId: string; branchId: string; samePerson: boolean };
 
-export type ApprovalInput = {
+type ApprovalInput = {
 	branchId: string;
 	targetHouseholdId: string | null;
 	people: { householdRelation: string; matches: Match[] }[];
 	householdsWithHead: Set<string>;
 };
 
-export type Approval = {
+type Approval = {
 	approvable: boolean;
 	householdId: string | null;
 	reason?: 'matches_split' | 'other_branch' | 'head_conflict' | 'identity_mismatch';

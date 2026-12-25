@@ -31,7 +31,7 @@ function counterTotals(moves: Pick<Move, 'needs'>[]): Capacity {
 	return totals;
 }
 
-export function applyBookingStates(tx: Tx, eventId: string, moves: Move[], clearUnique: boolean) {
+function applyBookingStates(tx: Tx, eventId: string, moves: Move[], clearUnique: boolean) {
 	const value = sql.join(
 		moves.map(
 			({ booking, status, holdUntil, refundDue }) =>

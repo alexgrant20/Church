@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { recordPaymentInput, toMinor } from '@grii/shared';
-	import { ApiError, call } from '$lib/api/api';
+	import { ApiError, call, errorText } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
 	import ChoiceField from '$lib/components/ChoiceField.svelte';
 	import TextField from '$lib/components/TextField.svelte';
@@ -60,7 +59,7 @@
 			changed();
 		} catch (error) {
 			if (error instanceof ApiError && error.fields) errors = error.fields;
-			else failure = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			else failure = errorText(error);
 		} finally {
 			busy = false;
 			if (form && Object.keys(errors).length) await focusFirstInvalid(form);

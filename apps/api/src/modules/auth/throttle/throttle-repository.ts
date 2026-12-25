@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import { db, inTransaction, type Tx } from '../../../db/client';
+import { inTransaction, type Tx } from '../../../db/client';
 import { loginThrottles } from '../../../db/schema';
 
 export function withIdentifierLock<T>(hash: string, work: (tx: Tx) => Promise<T>) {
@@ -10,8 +10,8 @@ export function withIdentifierLock<T>(hash: string, work: (tx: Tx) => Promise<T>
 	});
 }
 
-export async function findThrottle(hash: string, tx?: Tx) {
-	const [row] = await (tx ?? db)
+export async function findThrottle(tx: Tx, hash: string) {
+	const [row] = await tx
 		.select({
 			failedCount: loginThrottles.failedCount,
 			lockedUntil: loginThrottles.lockedUntil

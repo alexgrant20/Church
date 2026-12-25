@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ApiError } from '$lib/api/api';
+	import { ApiError, errorText } from '$lib/api/api';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
@@ -107,7 +107,7 @@
 			}
 			count = result.count;
 		} catch (error) {
-			checkError = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			checkError = errorText(error);
 		} finally {
 			checking = false;
 		}

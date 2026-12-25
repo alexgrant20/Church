@@ -2,10 +2,11 @@
 	import { preCheckInInput, type MemberServiceCheckIn } from '@grii/shared';
 	import { api, call } from '$lib/api/api';
 	import Checkbox from '$lib/components/Checkbox.svelte';
-	import { serviceClock, serviceDay } from '$lib/components/service-format';
+	import { serviceDay } from '$lib/components/service-format';
 	import { Button } from '$lib/components/ui/button';
 	import { toast } from '$lib/components/ui/sonner';
 	import { m } from '$lib/paraglide/messages.js';
+	import { formatClock } from '$lib/utils/locale';
 
 	let {
 		card,
@@ -47,7 +48,7 @@
 		<p class="text-muted">
 			{m.pre_check_in_closes({
 				date: serviceDay(card.preCheckIn.closesAt, timeZone),
-				time: serviceClock(card.preCheckIn.closesAt, timeZone)
+				time: formatClock(card.preCheckIn.closesAt, timeZone)
 			})}
 		</p>
 	{:else}<p class="text-muted">{m.pre_check_in_closed()}</p>{/if}

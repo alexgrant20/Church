@@ -23,7 +23,6 @@
 		saved: () => void;
 		remove?: () => void;
 	} = $props();
-	const initial = $derived(template);
 	let name = $state(''),
 		weekday = $state('0'),
 		startTime = $state('08:00');
@@ -40,12 +39,12 @@
 	}));
 
 	$effect.pre(() => {
-		name = initial?.name ?? '';
-		weekday = String(initial?.weekday ?? 0);
-		startTime = initial?.startTime.slice(0, 5) ?? '08:00';
-		minutes = String(initial?.durationMinutes ?? 120);
-		language = initial?.language ?? 'id';
-		location = initial?.location ?? '';
+		name = template?.name ?? '';
+		weekday = String(template?.weekday ?? 0);
+		startTime = template?.startTime.slice(0, 5) ?? '08:00';
+		minutes = String(template?.durationMinutes ?? 120);
+		language = template?.language ?? 'id';
+		location = template?.location ?? '';
 	});
 
 	async function submit(event: SubmitEvent) {

@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { eventInput } from '@grii/shared';
-	import { api, ApiError, call } from '$lib/api/api';
+	import { api, ApiError, call, errorText } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
-	import { fieldError } from '$lib/utils/field-error';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { toast } from '$lib/components/ui/sonner';
@@ -59,7 +58,7 @@
 			await saved(result.id);
 		} catch (error) {
 			if (error instanceof ApiError && error.fields) errors = error.fields;
-			else failure = error instanceof ApiError ? fieldError(error.code) : m.error_unexpected();
+			else failure = errorText(error);
 		} finally {
 			busy = false;
 			if (Object.keys(errors).length) await focusFirstInvalid(form);

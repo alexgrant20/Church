@@ -4,15 +4,14 @@
 	import { resolve } from '$app/paths';
 	import { verifyCodeInput } from '@grii/shared';
 	import type { z } from 'zod';
-	import { api, ApiError, call } from '$lib/api/api';
+	import { api, call, errorText } from '$lib/api/api';
 	import AuthForm from '$lib/features/auth/AuthForm.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import TextLink from '$lib/components/TextLink.svelte';
-	import { fieldError } from '$lib/utils/field-error';
 	import { getLoginChallenge } from '$lib/features/auth/login-challenge';
 	import { m } from '$lib/paraglide/messages.js';
 	import { session } from '$lib/api/session.svelte';
-	import { landingPath } from '$lib/api/sign-out';
+	import { landingPath } from '$lib/api/staff-access';
 
 	const challenge = getLoginChallenge();
 	let ready = $state(false);
@@ -41,7 +40,7 @@
 			waitToResend();
 			feedback = m.code_resent();
 		} catch (error) {
-			feedback = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			feedback = errorText(error);
 		} finally {
 			sending = false;
 		}

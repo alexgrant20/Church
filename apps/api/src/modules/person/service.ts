@@ -10,20 +10,17 @@ import type { Actor } from '../scope/actor';
 import { getAccessibleBranchIds } from '../scope/scope';
 import { hasLiveRole } from './household/household-repository';
 import { peoplePage } from './list/list-repository';
-import type { Tx } from '../../db/client';
+import { inTransaction, type Tx } from '../../db/client';
 import { editIdentity } from './identity';
 import {
 	findPerson,
 	findPersonForUpdate,
 	householdMembers,
-	inTransaction,
 	setEmail,
 	updatePersonFields
 } from './repository';
 
-export { removePerson } from './household/removal-service';
-
-export async function listPeople(actor: Actor, query: unknown = {}) {
+export async function listPeople(actor: Actor, query: unknown) {
 	return peoplePage(actor, listQuery.parse(query));
 }
 

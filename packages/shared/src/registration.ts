@@ -3,7 +3,7 @@ import { refineIdentity } from './identity';
 import { refineLocation } from './location';
 import { personFields } from './person';
 
-export const registrationPerson = personFields
+const registrationPerson = personFields
 	.extend({ isRegistrant: z.boolean('error_invalid') })
 	.superRefine((value, ctx) => {
 		refineIdentity(value, ctx, { required: true });
@@ -48,7 +48,7 @@ function markRepeats(
 	});
 }
 
-export function refineRegistrationPeople(people: RegistrationPerson[], ctx: z.RefinementCtx) {
+function refineRegistrationPeople(people: RegistrationPerson[], ctx: z.RefinementCtx) {
 	if (people.filter((person) => person.isRegistrant).length !== 1)
 		issue(ctx, ['people'], 'error_one_registrant');
 	const heads = people.flatMap((person, index) =>
@@ -77,8 +77,6 @@ export const registrationInput = z
 		'error_invalid'
 	)
 	.superRefine(({ people }, ctx) => refineRegistrationPeople(people, ctx));
-
-export type RegistrationInput = z.output<typeof registrationInput>;
 
 export const approveInput = z.object({ householdId: z.uuid('error_invalid').nullable() });
 

@@ -14,7 +14,6 @@ const counts = new Latest(
 	}
 );
 
-/** The work waiting for an admin in the chosen branch. */
 export const pending = {
 	get registrations() {
 		return counts.value?.registrations ?? 0;

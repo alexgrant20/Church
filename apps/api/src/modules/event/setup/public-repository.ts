@@ -72,7 +72,7 @@ export function publicEventRows(
 		.limit(limit);
 }
 
-export async function publicEventRow(id: string, scope: EventScope = 'all') {
+export async function publicEventRow(id: string, scope: EventScope) {
 	const [row] = await db
 		.select({
 			...summaryFields,

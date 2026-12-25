@@ -2,7 +2,7 @@ import { formatAddress, personValue } from '$lib/utils/format';
 import { m } from '$lib/paraglide/messages.js';
 import { loadCities, loadProvinces, type Address } from '../../components/locations';
 
-export type ComparablePerson = Address & {
+type ComparablePerson = Address & {
 	fullName: string;
 	nickname?: string | null;
 	sex: string;

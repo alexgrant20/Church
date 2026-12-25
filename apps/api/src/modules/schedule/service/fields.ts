@@ -4,7 +4,7 @@ import type { Tx } from '../../../db/client';
 import { ConflictError, ValidationError } from '../../../errors';
 import { localTimes, type lockService, type ServiceRow } from './repository';
 
-export type CreateInput = z.output<typeof serviceInput>;
+type CreateInput = z.output<typeof serviceInput>;
 export type PatchInput = z.output<typeof servicePatch>;
 
 export function checkVersion(before: ServiceRow, updatedAt: string) {

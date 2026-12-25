@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { ApiError } from '$lib/api/api';
+	import { ApiError, errorText } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import type { FieldErrors } from '$lib/utils/form';
 	import TextField from '$lib/components/TextField.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -52,7 +51,7 @@
 			open = false;
 		} catch (error) {
 			if (error instanceof ApiError && error.fields) errors = error.fields;
-			else failure = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			else failure = errorText(error);
 		} finally {
 			busy = false;
 		}

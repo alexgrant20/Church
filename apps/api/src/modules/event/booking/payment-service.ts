@@ -65,9 +65,15 @@ export async function retakePaidBooking(tx: Tx, { event, booking }: LockedBookin
 	try {
 		// A uniqueness conflict must roll back the retake without losing the recorded payment.
 		await tx.transaction(async (savepoint) => {
-			const retaken = await placeMoves.take(savepoint, event, booking, needs, 'pending', null, {
-				actorPersonId: null
-			});
+			const retaken = await placeMoves.take(
+				savepoint,
+				event,
+				booking,
+				needs,
+				'pending',
+				null,
+				null
+			);
 			await confirmLockedBooking(savepoint, { event, booking: retaken });
 			if (due === 0 && retaken.refundDue)
 				await changeBookingForPayment(

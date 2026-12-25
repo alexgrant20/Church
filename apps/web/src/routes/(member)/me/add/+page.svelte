@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { personInput } from '@grii/shared';
 	import { ZodError } from 'zod';
-	import { api, ApiError, call } from '$lib/api/api';
+	import { api, ApiError, call, errorText } from '$lib/api/api';
 	import { session } from '$lib/api/session.svelte';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import PageTitle from '$lib/components/PageTitle.svelte';
@@ -13,7 +13,6 @@
 	import { personError } from '$lib/features/people/person-form';
 	import { emptyPerson, type RegisterBlock } from '$lib/features/register/register-draft';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, issueFields } from '$lib/utils/form';
 
 	// The new person starts at the adult's own address.
@@ -43,7 +42,7 @@
 				block.errors = Object.fromEntries(
 					Object.entries(fields).map(([key, code]) => [key, personError(key, code, block.value)])
 				);
-			else message = fieldError(cause instanceof ApiError ? cause.code : 'error_unexpected');
+			else message = errorText(cause);
 			if (form) await focusFirstInvalid(form);
 		} finally {
 			busy = false;

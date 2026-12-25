@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { db, type Tx } from '../../db/client';
 import { cities, provinces } from '../../db/schema';
 
@@ -21,14 +21,6 @@ export function cityList(provinceCode: string) {
 		.from(cities)
 		.where(eq(cities.provinceCode, provinceCode))
 		.orderBy(asc(cities.name));
-}
-
-export async function findCity(tx: Tx, provinceCode: string, cityCode: string) {
-	const [row] = await tx
-		.select({ code: cities.code })
-		.from(cities)
-		.where(and(eq(cities.code, cityCode), eq(cities.provinceCode, provinceCode)));
-	return row;
 }
 
 export function findCities(tx: Tx, codes: string[]) {

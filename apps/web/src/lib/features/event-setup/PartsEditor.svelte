@@ -1,6 +1,6 @@
 <script lang="ts" generics="T extends Part">
 	import type { Currency } from '@grii/shared';
-	import { api, ApiError, call } from '$lib/api/api';
+	import { api, ApiError, call, errorText } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { fieldError } from '$lib/utils/field-error';
 	import ConfirmAction from '$lib/components/ConfirmAction.svelte';
@@ -72,7 +72,7 @@
 			await call(eventApi(eventId)({ kind }).reorder.put({ ids }));
 			saved();
 		} catch (error) {
-			toast.error(fieldError(error instanceof ApiError ? error.code : 'error_unexpected'));
+			toast.error(errorText(error));
 		} finally {
 			moving = false;
 		}

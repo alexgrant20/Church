@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Currency } from '@grii/shared';
-	import { api, ApiError, call } from '$lib/api/api';
+	import { api, ApiError, call, errorText } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
 	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
@@ -60,7 +60,7 @@
 			saved();
 		} catch (error) {
 			if (error instanceof ApiError && error.fields) errors = error.fields;
-			else failure = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			else failure = errorText(error);
 		} finally {
 			busy = false;
 			if (Object.keys(errors).length) await focusFirstInvalid(form);

@@ -13,8 +13,7 @@ if (
 )
 	throw new Error('The seed requires DATABASE_URL to name churchapp_dev in development.');
 
-const { db } = await import('../src/db/client');
-const { inTransaction } = await import('../src/modules/branch/repository');
+const { db, inTransaction } = await import('../src/db/client');
 const { sealIdentity } = await import('../src/modules/person/identity');
 const { insertBranchFamilies, insertSeedStaff } = await import('./seed-repository');
 

@@ -1,7 +1,7 @@
 import { inTransaction } from '../../../db/client';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../../errors';
 import { readWaitlist } from '../waitlist/estimate';
-import { confirmBooking } from './confirm';
+import { confirmLockedBooking } from './confirm';
 import { assertGuestHash, assertGuestToken, guestTokenHash } from './guest-link';
 import { bookingDetail } from './detail';
 import { bookingStats, findGuestBookingRow, findPublicBookingRow } from './list-repository';
@@ -31,13 +31,14 @@ export async function getGuestWaitlist(id: string, token?: string) {
 export async function confirmGuestBooking(id: string, token?: string) {
 	await withBookingSlot(() =>
 		inTransaction(async (tx) => {
-			const { booking } = await lockEventAndBooking(tx, id);
+			const locked = await lockEventAndBooking(tx, id);
+			const { booking } = locked;
 			assertGuestToken(booking, token);
 			if (booking.total + booking.adjustment !== 0 || booking.channel !== 'online')
 				throw new ForbiddenError();
 			if (booking.status === 'pending' && (!booking.holdUntil || booking.holdUntil <= new Date()))
 				throw new ConflictError('error_booking_expired');
-			if ((await confirmBooking(tx, id)) === 'gone')
+			if ((await confirmLockedBooking(tx, locked)) === 'gone')
 				throw new ConflictError('error_booking_expired');
 		})
 	);
@@ -59,7 +60,7 @@ export function cancelGuestBooking(id: string, token?: string) {
 				throw new ForbiddenError();
 			const paid = await paidAmount(tx, id);
 			if (paid > 0) throw new ForbiddenError();
-			const { row } = await placeMoves.release(tx, event, booking, 'cancelled', new Date(), {
+			const row = await placeMoves.release(tx, event, booking, 'cancelled', new Date(), {
 				paid
 			});
 			return { status: row.status, refundDue: row.refundDue };

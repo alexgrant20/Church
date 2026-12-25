@@ -40,9 +40,10 @@ async function openDoorService(actor: Actor, id: string, now?: Date, tx?: Tx, up
 	return service;
 }
 
-export async function doorServices(actor: Actor, now = new Date()) {
+export async function doorServices(actor: Actor) {
 	const scope = getCheckInBranchIds(actor);
 	if (!scope.length) throw new ForbiddenError();
+	const now = new Date();
 	const candidates = await openingCandidates(scope, now, latestOpeningCandidate(now));
 	return (await openWithWindows(candidates, now)).map(({ service, window }) => ({
 		id: service.id,

@@ -1,5 +1,5 @@
 import { grantRoleInput, staffListQuery, staffRoleParams, type GrantRoleInput } from '@grii/shared';
-import type { Tx } from '../../db/client';
+import { inTransaction, type Tx } from '../../db/client';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
 import { ensureAccount } from '../account/service';
@@ -10,7 +10,6 @@ import { staffPage } from './list-repository';
 import { assertMayChangeLogin, givePersonEmail } from '../person/service';
 import {
 	findGrantBranch,
-	inTransaction,
 	insertRole,
 	isLastSuperadmin,
 	lockGrantTarget,
