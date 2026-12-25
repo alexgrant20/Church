@@ -91,3 +91,10 @@ These two are built from GRII's own work, not from a dashboard template.
 - Announcements use the staff list and detail layouts. Show title, publication window, and optional event date. The edit form uses the staff MarkdownEditor, with the branch sharing choices below the body and one Save action.
 - The person detail header uses an Avatar beside the visible name. Change photo opens the PhotoCropper in a Sheet. Removing a photo uses the shared AlertDialog.
 - Apply the existing list, form, and component states. Heading and action keys include `service_templates`, `bulletin_announcements`, and `change_photo`.
+
+## 11. Finance
+
+- The month is chosen with previous and next buttons beside its name, then a pill for Open or Closed. Close and Reopen sit on the right of that row and always ask for confirmation.
+- Summary is also the printed A4 report. Balances are a table with one row per Place, and each row becomes a small block with its labels on a phone. Midtrans is hidden while it has only zeros.
+- Only a balance below zero is `--negative`. Expenses carry a minus sign and keep the text colour.
+- An Offering row opens its whole day; any other row opens its own form. In a Closed month both can only be read, and say why.

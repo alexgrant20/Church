@@ -90,4 +90,16 @@
 		border: 1px solid var(--border);
 		border-radius: 1rem;
 	}
+	@media print {
+		.frame {
+			display: block;
+			height: auto;
+			padding: 0;
+		}
+		.frame main {
+			overflow: visible;
+			padding: 0;
+			border: 0;
+		}
+	}
 </style>

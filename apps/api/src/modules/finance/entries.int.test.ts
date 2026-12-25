@@ -124,6 +124,7 @@ test('no write reaches a closed month, the future or the time before the cashboo
 		closed
 	);
 	await f.refused(f.send('DELETE', 'finance-entries/' + old), 400, closed);
+	await f.refused(f.send('DELETE', 'finance-entries/' + old + '/receipt'), 400, closed);
 	const day = f.path + '/offerings/' + monthsAgo(3) + '-06';
 	const { version: dayVersion } = await f.ok('GET', day);
 	await f.refused(f.send('PUT', day, { version: dayVersion, amounts: [] }), 400, closed);

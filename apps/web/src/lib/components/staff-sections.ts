@@ -9,8 +9,9 @@ import Megaphone from '@lucide/svelte/icons/megaphone';
 import DoorOpen from '@lucide/svelte/icons/door-open';
 import Settings from '@lucide/svelte/icons/settings';
 import CreditCard from '@lucide/svelte/icons/credit-card';
+import Wallet from '@lucide/svelte/icons/wallet';
 import { m } from '$lib/paraglide/messages.js';
-import { hasAdminRole, hasUsherRole, type RoleName } from '$lib/api/staff-access';
+import { canUseFinance, hasAdminRole, hasUsherRole, type RoleName } from '$lib/api/staff-access';
 
 type Section = { href: string; label: string; icon: typeof Users; waiting?: number };
 
@@ -37,6 +38,7 @@ export function staffSections(roles: RoleName[], waitingRegistrations = 0): Sect
 		...(admin
 			? [{ href: '/announcements', label: m.bulletin_announcements(), icon: Megaphone }]
 			: []),
+		...(canUseFinance(roles) ? [{ href: '/finance', label: m.finance(), icon: Wallet }] : []),
 		...(superadmin
 			? [
 					{ href: '/branches', label: m.branches(), icon: Church },

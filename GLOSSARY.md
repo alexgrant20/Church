@@ -174,6 +174,32 @@ _Avoid_: Daftar Tunggu (in code and English copy), queue
 The short time a pending **Booking** keeps its places before it is paid, confirmed, or released.
 _Avoid_: Reservation
 
+## Finance
+
+**Cashbook**:
+One **Branch**'s record of money, in one currency, from its first month and opening balances on.
+_Avoid_: Ledger, journal, account
+
+**Entry**:
+One line typed into a **Cashbook**: an **Offering**, other income, an expense, or a **Move**. The screen says "transaction".
+_Avoid_: Payment (that is for a **Booking**), record
+
+**Offering**:
+What was received on one day for one offering category in one **Place**. Who gave it is not recorded.
+_Avoid_: Persembahan (in code and English copy), collection
+
+**Place**:
+Where money sits: Cash, Bank, or Midtrans, which holds online payments until it pays the church.
+_Avoid_: Account, wallet
+
+**Move**:
+Money that changes **Place**; neither income nor an expense. `transfer` in code.
+_Avoid_: Transfer (in English copy, where it means a bank transfer)
+
+**Closed Month**:
+A month of a **Cashbook** in which nothing can be added, changed or removed until it is reopened.
+_Avoid_: Locked, final
+
 ## Messages
 
 **Notification**:
@@ -205,6 +231,7 @@ Code and English copy use the English word.
 | Paduan Suara            | choir                 |
 | Kolektan                | offering collector    |
 | Keuangan                | finance               |
+| Pembukuan               | cashbook              |
 | Persembahan             | offering              |
 | Perpuluhan              | tithe                 |
 | Donasi                  | donation              |

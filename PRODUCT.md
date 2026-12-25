@@ -84,6 +84,12 @@ Confirmed by the user on 2026-12-06. Each phase gets its own spec in `docs/specs
 - The Chinese texts need a church reviewer before launch.
 - Notifications in the app say the same as the emails to people who can sign in, and branch admins see how many Registrations and Login Requests wait. Spec: `docs/specs/2026-12-24-notifications-design.md`.
 
+**Phase 5: finance.** Spec: `docs/specs/2026-12-25-finance-design.md`.
+
+- A cashbook per branch: daily offerings per category, other income, expenses with a photo of the receipt, and money moved between cash, the bank and Midtrans. Event money is counted by itself.
+- A printable report per month, and months that are closed so they never change silently.
+- Only superadmins for now; a permission decides later (user, 2026-12-25). Payroll and members' giving history are not part of it.
+
 **Not in phase 0:** self-registration and approval, Member IDs, member login and activation, the family tree and its view, export, life changes, the member directory, branch transfer, the `pastor` and `group_admin` roles, a global audit screen, WhatsApp, NIK, photos, the location tables, and UI languages other than English.
 
 ## Feature Scope

@@ -44,6 +44,8 @@ test('settings and usher management follow staff role scope', () => {
 	expect(links('branch_admin')).toContain('/ushers');
 	expect(links('branch_admin')).not.toContain('/settings/payment-accounts');
 	expect(links('superadmin')).toContain('/settings/payment-accounts');
+	expect(links('superadmin')).toContain('/finance');
+	expect(links('branch_admin')).not.toContain('/finance');
 	expect(links('usher')).toEqual([]);
 	expect(staffSections([{ role: 'pastor' }, { role: 'usher' }]).map(({ href }) => href)).toContain(
 		'/door'

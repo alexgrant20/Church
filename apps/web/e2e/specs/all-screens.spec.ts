@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { createSampleFamilies } from '../support/sample-families';
-import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
+import { AUDIT_MATRIX, auditPage, overflowing } from '../support/style-audit';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
 let cookies: Awaited<ReturnType<typeof signIn>>;
@@ -49,20 +49,6 @@ async function open(page: Page, path: string) {
 	await page.waitForLoadState('networkidle');
 	await expect(page.locator('h1').first()).toBeVisible();
 	await expect(page.getByRole('alert')).toHaveCount(0);
-}
-
-function overflowing() {
-	const found: string[] = [];
-	const selector = 'p, h1, h2, h3, h4, label, a, button, td, th, li, dt, dd, legend, [role="tab"]';
-	for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-		const style = getComputedStyle(element);
-		// Truncation with an ellipsis is the intended way to fit long names.
-		if (!element.clientWidth || style.textOverflow === 'ellipsis') continue;
-		if (element.scrollWidth > element.clientWidth + 1)
-			found.push(`${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 40)}"`);
-	}
-	if (document.documentElement.scrollWidth > innerWidth) found.push('page scrolls sideways');
-	return found;
 }
 
 for (const { theme, width } of AUDIT_MATRIX) {

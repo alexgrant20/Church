@@ -122,3 +122,23 @@ export async function auditPage(page: Page): Promise<string[]> {
 	if (width > viewport) problems.push(`page width ${width}px exceeds viewport ${viewport}px`);
 	return problems;
 }
+
+/** Runs in the page: every text that does not fit its box. */
+export function overflowing() {
+	const found: string[] = [];
+	const selector = 'p, h1, h2, h3, h4, label, a, button, td, th, li, dt, dd, legend, [role="tab"]';
+	for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+		const style = getComputedStyle(element);
+		// Truncation with an ellipsis is the intended way to fit long names.
+		if (!element.clientWidth || style.textOverflow === 'ellipsis') continue;
+		if (element.scrollWidth > element.clientWidth + 1)
+			found.push(`${element.tagName.toLowerCase()} "${element.textContent?.trim().slice(0, 40)}"`);
+	}
+	const main = document.querySelector('main');
+	if (
+		document.documentElement.scrollWidth > innerWidth ||
+		(main && main.scrollWidth > main.clientWidth)
+	)
+		found.push('page scrolls sideways');
+	return found;
+}

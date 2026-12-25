@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { cropRect, drawCrop, exportJpeg } from './photo';
+	import { cropRect, drawCrop, exportJpeg, maxPhotoSize, pickPhoto } from './photo';
 	import { Button } from './ui/button';
 	import PhotoZoom from './PhotoZoom.svelte';
 
@@ -40,25 +40,11 @@
 		if (canvas && image && crop) drawCrop(canvas, image, crop);
 	});
 
-	function pick() {
-		const input = document.createElement('input');
-		input.type = 'file';
-		input.accept = 'image/*,.heic,.heif';
-		input.hidden = true;
-		input.addEventListener(
-			'change',
-			() => {
-				const file = input.files?.[0];
-				if (file) void load(file);
-			},
-			{ once: true }
-		);
-		input.click();
-	}
+	const pick = () => pickPhoto((file) => void load(file));
 
 	async function load(file: File) {
 		error = undefined;
-		if (file.size > 5_000_000) {
+		if (file.size > maxPhotoSize) {
 			error = 'size';
 			return;
 		}

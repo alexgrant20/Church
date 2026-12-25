@@ -17,6 +17,37 @@ export function cropRect(
 	};
 }
 
+export const maxPhotoSize = 5_000_000;
+
+export function pickPhoto(onpick: (file: File) => void) {
+	const input = document.createElement('input');
+	input.type = 'file';
+	input.accept = 'image/*,.heic,.heif';
+	input.hidden = true;
+	input.addEventListener(
+		'change',
+		() => {
+			const file = input.files?.[0];
+			if (file) onpick(file);
+		},
+		{ once: true }
+	);
+	input.click();
+}
+
+/** The whole photo as a JPEG no larger than `side`, for photos that must not be cropped. */
+export async function fitJpeg(file: File, side: number) {
+	const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+	const { width, height } = image;
+	const scale = Math.min(1, side / Math.max(width, height));
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.round(width * scale);
+	canvas.height = Math.round(height * scale);
+	drawCrop(canvas, image, { x: 0, y: 0, width, height });
+	image.close();
+	return exportJpeg(canvas, canvas.width, canvas.height);
+}
+
 export function drawCrop(canvas: HTMLCanvasElement, source: ImageBitmap, crop: Crop) {
 	const context = canvas.getContext('2d', { alpha: false });
 	if (!context) throw new Error('Canvas context unavailable');

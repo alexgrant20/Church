@@ -49,6 +49,7 @@
 		<!-- On desktop the sidebar already shows and changes this branch. -->
 		{#if superadmin || adminRoles.length > 1}
 			<div
+				data-no-print
 				class={['w-full max-w-64', branchId === session.currentBranchId && 'min-[1100px]:hidden']}
 			>
 				<BranchSwitcher {actor} {superadmin} allowAll={false} />

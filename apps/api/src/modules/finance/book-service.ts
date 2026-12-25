@@ -1,4 +1,4 @@
-import { addMonths, cashbookInput, type Currency } from '@grii/shared';
+import { addMonths, cashbookInput, monthOf, type Currency } from '@grii/shared';
 import { inTransaction, type Tx } from '../../db/client';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
@@ -16,8 +16,6 @@ import {
 	type Cashbook,
 	type LockedBook
 } from './book-repository';
-
-export const monthOf = (date: string) => date.slice(0, 7);
 
 export async function branchBook(actor: Actor, branchId: string) {
 	assertFinanceBranch(actor, branchId);

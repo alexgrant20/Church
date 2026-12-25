@@ -18,6 +18,8 @@ const note = eventText(300).nullish();
 
 export const financeMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'error_invalid');
 
+export const monthOf = (date: string) => date.slice(0, 7);
+
 export function addMonths(month: string, count: number) {
 	const [year, number] = month.split('-').map(Number);
 	return new Date(Date.UTC(year, number - 1 + count)).toISOString().slice(0, 7);

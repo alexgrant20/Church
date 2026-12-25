@@ -1,7 +1,8 @@
+import { monthOf } from '@grii/shared';
 import { NotFoundError } from '../../errors';
 import { todayIn } from '../member/access';
 import type { Actor } from '../scope/actor';
-import { branchBook, canClose, monthOf } from './book-service';
+import { branchBook, canClose } from './book-service';
 import { monthRange } from './entry-service';
 import { summarize } from './summary';
 import { entryTotals, eventTotals } from './summary-repository';

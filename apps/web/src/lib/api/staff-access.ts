@@ -5,6 +5,8 @@ export const hasAdminRole = (roles: RoleName[]) =>
 
 export const hasUsherRole = (roles: RoleName[]) => roles.some(({ role }) => role === 'usher');
 export const hasPastorRole = (roles: RoleName[]) => roles.some(({ role }) => role === 'pastor');
+// Mirrors getFinanceBranchIds in the API, which is what really decides.
+export const canUseFinance = (roles: RoleName[]) => roles.some(({ role }) => role === 'superadmin');
 export const canUseDoor = (roles: RoleName[]) => hasAdminRole(roles) || hasUsherRole(roles);
 
 export function canManageBranch(
