@@ -106,6 +106,17 @@ export async function removeLiveAttachment(
 	return row;
 }
 
+export async function findLiveAttachment(
+	ownerType: typeof attachments.$inferInsert.ownerType,
+	ownerId: string
+) {
+	const [row] = await db
+		.select(photoFiles)
+		.from(attachments)
+		.where(and(liveAttachment(ownerType), eq(attachments.ownerId, ownerId)));
+	return row;
+}
+
 export async function insertImageAttachment(
 	tx: Tx,
 	fields: Omit<typeof attachments.$inferInsert, 'mime'>

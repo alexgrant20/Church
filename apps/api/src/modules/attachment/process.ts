@@ -12,12 +12,11 @@ function supportedSignature(bytes: Uint8Array) {
 	);
 }
 
-async function processImage<Width extends number, Height extends number>(
+async function processImage(
 	bytes: Uint8Array,
-	width: Width,
-	height: Height,
-	thumbWidth: number,
-	thumbHeight: number
+	fullSize: [number, number],
+	thumbSize: [number, number],
+	fit: 'cover' | 'inside' = 'cover'
 ) {
 	if (bytes.byteLength > maxPhotoBytes)
 		throw new ValidationError({ photo: 'error_photo_too_large' });
@@ -28,18 +27,20 @@ async function processImage<Width extends number, Height extends number>(
 		if (format !== 'jpeg' && format !== 'png' && format !== 'webp') {
 			throw new ValidationError({ photo: 'error_photo_type' });
 		}
-		const render = (width: number, height: number) =>
+		const render = ([width, height]: [number, number]) =>
 			image
 				.clone()
 				.rotate()
-				.resize(width, height, { fit: 'cover' })
+				.resize(width, height, { fit, withoutEnlargement: fit === 'inside' })
 				.webp({ quality: 80 })
-				.toBuffer();
-		const [full, thumb] = await Promise.all([
-			render(width, height),
-			render(thumbWidth, thumbHeight)
-		]);
-		return { full, thumb, width, height };
+				.toBuffer({ resolveWithObject: true });
+		const [full, thumb] = await Promise.all([render(fullSize), render(thumbSize)]);
+		return {
+			full: full.data,
+			thumb: thumb.data,
+			width: full.info.width,
+			height: full.info.height
+		};
 	} catch (error) {
 		if (error instanceof ValidationError) throw error;
 		throw new ValidationError({ photo: 'error_photo_unreadable' });
@@ -47,9 +48,14 @@ async function processImage<Width extends number, Height extends number>(
 }
 
 export function processPhoto(bytes: Uint8Array) {
-	return processImage(bytes, 512, 512, 128, 128);
+	return processImage(bytes, [512, 512], [128, 128]);
 }
 
 export function processCover(bytes: Uint8Array) {
-	return processImage(bytes, 1200, 675, 400, 225);
+	return processImage(bytes, [1200, 675], [400, 225]);
+}
+
+// The whole receipt is kept, at a size where printed text stays readable.
+export function processReceipt(bytes: Uint8Array) {
+	return processImage(bytes, [1600, 1600], [400, 400], 'inside');
 }

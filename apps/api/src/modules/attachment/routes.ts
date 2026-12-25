@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { actorPlugin, requireActor, requireStaff } from '../../http/actor-plugin';
 import { eventCacheControl } from '../../http/cache';
 import { deleteEventCover, getEventCover, setEventCover } from './cover-service';
+import { deleteReceipt, getReceipt, setReceipt } from './receipt-service';
 import { deletePhoto, getPhoto, getSpeakerPhoto, setUploadedPhoto } from './service';
 
 const photoQuery = z.object({ size: z.enum(['thumb', 'full'], 'error_invalid').default('thumb') });
@@ -67,6 +68,28 @@ export const eventCoverRoutes = new Elysia({ name: 'event-cover' })
 		'/events/:id/cover',
 		async ({ actor, params, query }) =>
 			photoResponse(await getEventCover(params.id, query.size, actor), 'private, no-cache', true),
+		{ params: personParams, query: photoQuery }
+	);
+
+export const receiptRoutes = new Elysia({ name: 'finance-receipt' })
+	.use(actorPlugin)
+	.resolve(requireActor)
+	.resolve(requireStaff)
+	.put(
+		'/finance-entries/:id/receipt',
+		({ actor, params, body }) => setReceipt(actor, params.id, body.photo),
+		{
+			params: personParams,
+			body: t.Object({ photo: t.File() })
+		}
+	)
+	.delete('/finance-entries/:id/receipt', ({ actor, params }) => deleteReceipt(actor, params.id), {
+		params: personParams
+	})
+	.get(
+		'/finance-entries/:id/receipt',
+		async ({ actor, params, query }) =>
+			photoResponse(await getReceipt(actor, params.id, query.size), 'private, no-store', true),
 		{ params: personParams, query: photoQuery }
 	);
 

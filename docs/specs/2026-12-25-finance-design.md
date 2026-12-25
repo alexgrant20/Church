@@ -1,6 +1,6 @@
 # Finance Design: a Cashbook per Branch
 
-Status: waiting for the user's approval, 2026-12-25. Terms follow `GLOSSARY.md`.
+Status: approved by the user, 2026-12-25. Terms follow `GLOSSARY.md`.
 
 ## Why
 
@@ -177,12 +177,12 @@ Names are typed by the church, so they are not translated.
 
 ## Data
 
-| Table                | Holds                                                                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `cashbooks`          | new, one per branch: `currency`, `first_month`, `opening_cash`, `opening_bank`, `closed_through` (last closed month, or null)     |
-| `finance_categories` | new: `kind` (offering, income, expense), `name`, `sort`, `archived_at`. A live name is unique per kind                            |
-| `finance_entries`    | new: branch, `kind` (offering, income, expense, transfer), `date`, `amount`, `place`, `to_place`, category, note, who recorded it |
-| `attachments`        | new owner type `finance_receipt`                                                                                                  |
+| Table                | Holds                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `cashbooks`          | new, one per branch: `currency`, `first_month`, `opening_cash`, `opening_bank`, `closed_through` (last closed month, or null)       |
+| `finance_categories` | new: `kind` (offering, income, expense), `name`, `archived_at`, listed in the order they were added. A live name is unique per kind |
+| `finance_entries`    | new: branch, `kind` (offering, income, expense, transfer), `date`, `amount`, `place`, `to_place`, category, note, who recorded it   |
+| `attachments`        | new owner type `finance_receipt`                                                                                                    |
 
 Balances are added up from the entries and never stored, so they cannot
 disagree with them. Database checks tie each kind to its fields: a transfer has
@@ -204,8 +204,7 @@ two different places and no category; the others have a category and one place.
 
 ## Left to the builder
 
-Names of routes and files within the layer rules, indexes (event payments need
-one for reading by date), sheet layouts within the staff `DESIGN.md`, and exact
+Names of routes and files within the layer rules, indexes, sheet layouts within the staff `DESIGN.md`, and exact
 wording in both languages.
 
 ## Build order

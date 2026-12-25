@@ -218,6 +218,13 @@
       "when": 1798074816209,
       "tag": "0030_booking_locale",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798180022424,
+      "tag": "0031_finance",
+      "breakpoints": true
     }
   ]
 }

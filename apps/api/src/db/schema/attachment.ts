@@ -13,7 +13,11 @@ import {
 import { updatedAt } from './columns';
 import { people } from './person';
 
-export const attachmentOwner = pgEnum('attachment_owner', ['person_photo', 'event_cover']);
+export const attachmentOwner = pgEnum('attachment_owner', [
+	'person_photo',
+	'event_cover',
+	'finance_receipt'
+]);
 
 export const attachments = pgTable(
 	'attachments',

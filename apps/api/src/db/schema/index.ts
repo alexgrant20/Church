@@ -17,3 +17,4 @@ export * from './event-parts';
 export * from './booking';
 export * from './payment';
 export * from './notification';
+export * from './finance';

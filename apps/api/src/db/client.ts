@@ -33,7 +33,8 @@ const uniqueFieldErrors: Record<string, Record<string, string>> = {
 	// The reply never names the person who holds the number.
 	people_identity_live: { identityNumber: 'error_identity_unavailable' },
 	booking_people_one_per_event: { people: 'error_already_booked' },
-	people_email_live: { email: 'error_email_taken' }
+	people_email_live: { email: 'error_email_taken' },
+	finance_categories_live_name: { name: 'error_finance_category_exists' }
 };
 
 // Uniqueness rules live in the database; their violations become field errors here.
