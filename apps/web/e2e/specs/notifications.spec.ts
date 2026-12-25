@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page, type Request } from '@playwright/test';
 import { password } from '../support/auth-account';
 import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedEvent } from '../support/events';
@@ -333,9 +333,10 @@ test('the next person on the device never sees the number of the one before', as
 	let fetched = () => {};
 	const asked = new Promise<void>((resolve) => (fetched = resolve));
 	const held = new Promise<void>((resolve) => (release = resolve));
-	let calls = 0;
+	let first: Request | undefined;
 	await page.route(unread, async (route) => {
-		if (calls++) return route.continue();
+		if (first) return route.continue();
+		first = route.request();
 		const response = await route.fetch();
 		fetched();
 		await held;
@@ -353,7 +354,7 @@ test('the next person on the device never sees the number of the one before', as
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await page.getByRole('link', { name: 'Me', exact: true }).click();
 	await expect(bell(page, 'Notifications')).toBeVisible();
-	const late = page.waitForResponse(unread);
+	const late = page.waitForResponse((response) => response.request() === first);
 	release();
 	expect((await (await late).json()).count).toBeGreaterThan(0);
 	await expect(bell(page, 'Notifications')).toBeVisible();
