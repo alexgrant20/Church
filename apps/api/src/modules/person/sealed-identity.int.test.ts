@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { people } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
+import { decryptValue } from '../../lib/crypto';
 import { sealIdentity } from './identity';
 import { fields, request, signIn } from './test-fixtures';
 
@@ -32,6 +33,7 @@ test.each([
 		} = await response.json();
 		const [stored] = await db.select().from(people).where(eq(people.id, person.id));
 		expect(stored.identityHash).toEqual(sealIdentity(type, normalized).identityHash);
+		expect(decryptValue(stored.identityCipher!, 'identity')).toBe(normalized);
 		const duplicate = await create(cookie, branchId, type, normalized);
 		expect(duplicate.status).toBe(400);
 		expect(await duplicate.json()).toMatchObject({

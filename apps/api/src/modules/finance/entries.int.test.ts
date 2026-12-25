@@ -3,6 +3,7 @@ import { isNull } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { financeEntries } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
+import { otherBranch } from '../person/test-fixtures';
 import { financeFixture, monthsAgo, today } from './test-fixtures';
 
 beforeEach(resetDb);
@@ -17,8 +18,23 @@ const liveEntries = () =>
 const listOf = (f: Fixture, query = '') =>
 	f.ok('GET', f.path + '/entries?month=' + monthsAgo(0) + query);
 
+/** Rows that no list or day of the fixture's branch may show or change. */
+async function addNoise(f: Fixture) {
+	const east = 'branches/' + (await otherBranch()) + '/finance';
+	await f.ok('PUT', east, { firstMonth: monthsAgo(3), openingCash: 0, openingBank: 0 });
+	const amounts = [{ categoryId: f.categories.offering, cash: 9, bank: 9 }];
+	const save = async (day: string) =>
+		f.ok('PUT', day, { version: (await f.ok('GET', day)).version, amounts });
+	await save(east + '/offerings/' + today());
+	await f.ok('POST', east + '/entries', f.expense());
+	await save(f.path + '/offerings/' + monthsAgo(1) + '-01');
+	return (await liveEntries()).map(({ id }) => id);
+}
+
 test('saving a day of offerings twice corrects it instead of adding to it', async () => {
 	const f = await financeFixture();
+	const noise = await addNoise(f);
+	const ownEntries = async () => (await liveEntries()).filter(({ id }) => !noise.includes(id));
 	const day = f.path + '/offerings/' + today();
 	const { offering, building } = f.categories;
 	const empty = await f.ok('GET', day);
@@ -33,7 +49,7 @@ test('saving a day of offerings twice corrects it instead of adding to it', asyn
 			{ categoryId: building, cash: 50, bank: null }
 		]
 	});
-	expect(await liveEntries()).toHaveLength(3);
+	expect(await ownEntries()).toHaveLength(3);
 	const stale = f.send('PUT', day, { version: empty.version, amounts: [] });
 	await f.refused(stale, 409);
 	const second = await f.ok('PUT', day, {
@@ -47,7 +63,8 @@ test('saving a day of offerings twice corrects it instead of adding to it', asyn
 		{ cash: 350, bank: 200 },
 		{ cash: null, bank: null }
 	]);
-	expect((await liveEntries()).map(({ amount, place }) => [place, amount])).toEqual([
+	expect(await liveEntries()).toHaveLength(noise.length + 2);
+	expect((await ownEntries()).map(({ amount, place }) => [place, amount])).toEqual([
 		['cash', 350],
 		['bank', 200]
 	]);
@@ -141,6 +158,7 @@ test('no write reaches a closed month, the future or the time before the cashboo
 
 test('an entry is edited once per version, keeps its kind, and leaves the list when removed', async () => {
 	const f = await financeFixture();
+	await addNoise(f);
 	const id = await f.add(f.expense({ note: 'October bill' }));
 	const [{ updatedAt }] = (await listOf(f)).items;
 	const to = 'finance-entries/' + id;

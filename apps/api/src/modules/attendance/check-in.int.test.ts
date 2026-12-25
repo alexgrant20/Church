@@ -84,6 +84,11 @@ test('Home keeps an ongoing service and shows checked-in state for each househol
 		{ serviceId: service.id, personIds: [personIds[0]], method: 'home' },
 		at('09:10')
 	);
+	const row = { personId: personIds[1], checkedInByPersonId: actor.personId };
+	await db.insert(attendances).values([
+		{ ...row, serviceId: next.id, method: 'staff' },
+		{ ...row, serviceId: service.id, method: 'staff', deletedAt: new Date() }
+	]);
 	const card = await myCheckInCard(actor, at('09:10'));
 	expect(card).toMatchObject({ service: { id: service.id }, open: true });
 	for (const row of card!.household) expect(row.checkedIn).toBe(row.personId === personIds[0]);

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { seedEvent, setFakePaymentAccount } from '../support/events';
 import { apiJson, eventTicket, guestBookingBody, staffCookies } from '../support/staff-events';

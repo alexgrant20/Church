@@ -56,6 +56,8 @@ test('only the Booker and readable staff can view, and My bookings pages by curs
 	const { actor, input } = await f.member();
 	const first = await createBooking(actor, f.event.id, input, callerAt('one'));
 	const second = await createBooking(actor, f.event.id, input, callerAt('one'));
+	const stranger = await f.member();
+	await createBooking(stranger.actor, f.event.id, stranger.input, callerAt('one'));
 	const cookie = await memberCookie(actor.personId);
 	const path = 'bookings/' + first.bookingId;
 	const staffDetail = await request('GET', path, f.admin.cookie);

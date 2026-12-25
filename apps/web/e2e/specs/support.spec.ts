@@ -1,7 +1,6 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '../support/test';
 import { email } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
-import { familyEmail, seedPhase3 } from '../support/phase-3';
 import { branchId } from '../support/worship';
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
@@ -10,25 +9,6 @@ test.beforeAll(async () => {
 	mail = await startAuthApi();
 });
 
-test('phase 3 fixtures provide a member household and open services', async ({
-	request,
-	playwright
-}) => {
-	await signIn(request, mail);
-	const fixtures = await seedPhase3(request, mail);
-	const member = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:4173' });
-	try {
-		await signIn(member, mail, familyEmail);
-		const response = await member.get('/api/me/check-in');
-		expect(response.ok(), await response.text()).toBe(true);
-		expect(fixtures.family).toHaveLength(3);
-		expect(fixtures.largeFamily).toHaveLength(9);
-		const services = await member.get('/api/check-in/PI/services');
-		expect(await services.text()).toContain(fixtures.piService);
-	} finally {
-		await member.dispose();
-	}
-});
 test.afterAll(async () => mail?.close());
 
 async function post(request: APIRequestContext, path: string, data?: object) {

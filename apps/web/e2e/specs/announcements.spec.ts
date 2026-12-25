@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator } from '../support/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
@@ -13,9 +13,9 @@ test.beforeAll(async ({ request }) => {
 	branchId = branches.items.find((branch: { code: string }) => branch.code === 'JKT').id;
 });
 test.afterAll(async () => mail?.close());
-test.beforeEach(async ({ context }) => {
+test.beforeEach(async ({ context, page }) => {
 	await context.addCookies(cookies);
-	await context.addInitScript((id) => {
+	await page.addInitScript((id) => {
 		if (localStorage.getItem('grii-branch')) return;
 		localStorage.setItem('grii-branch', id);
 		localStorage.setItem('grii-branch-name', 'Test branch');

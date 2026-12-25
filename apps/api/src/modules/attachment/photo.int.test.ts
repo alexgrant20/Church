@@ -31,9 +31,10 @@ afterEach(async () => {
 test('a member uploads and replaces their photo, retaining old files and auditing changes', async () => {
 	const admin = await signIn();
 	const {
-		byName: { Parent }
+		byName: { Parent, Spouse }
 	} = await seedFamily(admin.branchId);
 	const cookie = await sessionCookie(Parent.id);
+	expect((await upload(Spouse.id, admin.cookie)).status).toBe(200);
 	const photoUrl = '/api/people/' + Parent.id + '/photo?size=thumb';
 	const response = await upload(Parent.id, cookie);
 	expect(response.status).toBe(200);
@@ -68,6 +69,7 @@ test('a member uploads and replaces their photo, retaining old files and auditin
 	expect(
 		await db.$client`select id from audit_logs where entity_id = ${Parent.id} and action = 'person.photo_removed'`
 	).toHaveLength(1);
+	expect((await request('GET', 'people/' + Spouse.id + '/photo', cookie)).status).toBe(200);
 });
 
 test('only self, an adult for a child in the household, or an in-scope admin can upload', async () => {

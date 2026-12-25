@@ -1,8 +1,10 @@
 import { beforeEach, expect, test } from 'bun:test';
-import { db } from '../../db/client';
+import { db, inTransaction } from '../../db/client';
 import { events, payments } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { pendingBooking } from '../payment/test-fixtures';
+import { otherBranch } from '../person/test-fixtures';
+import { lockBook, saveBook } from './book-repository';
 import { financeFixture, monthsAgo } from './test-fixtures';
 
 beforeEach(resetDb);
@@ -48,6 +50,21 @@ test('balances carry over from month to month with every kind of money mixed', a
 		toPlace: 'bank'
 	});
 	await f.add(f.expense({ date: second + '-11', amount: 10, place: 'midtrans' }));
+	const east = await otherBranch();
+	const eastPath = 'branches/' + east + '/finance';
+	await f.ok('PUT', eastPath, { firstMonth: first, openingCash: 9, openingBank: 9 });
+	await f.ok('POST', eastPath + '/entries', f.expense({ date: first + '-08', amount: 7 }));
+	const eastDay = eastPath + '/offerings/' + first + '-07';
+	await f.ok('PUT', eastDay, {
+		version: (await f.ok('GET', eastDay)).version,
+		amounts: [{ categoryId: f.categories.offering, cash: 8, bank: null }]
+	});
+	const eastEvent = await pendingBooking({ admin: { ...f, branchId: east } });
+	await f.pay({ at: first + '-10T03:00:00Z', bookingId: eastEvent.id, amount: 6 });
+	await f.ok(
+		'DELETE',
+		'finance-entries/' + (await f.add(f.expense({ date: first + '-08', amount: 5 })))
+	);
 	// Money already received still counts when the event is removed.
 	await db.update(events).set({ deletedAt: new Date() });
 
@@ -66,6 +83,8 @@ test('balances carry over from month to month with every kind of money mixed', a
 		expenses: [{ id: f.categories.power, name: 'Power', amount: 2000 }],
 		events: [{ id: f.event.id, name: 'Retreat', amount: 970 }]
 	});
+	const eastMonth = await f.ok('GET', eastPath + '/months/' + first);
+	expect(eastMonth.places.cash).toEqual({ opening: 9, in: 14, out: 7, moved: 0, closing: 16 });
 	const two = await f.ok('GET', f.path + '/months/' + second);
 	expect(two).toMatchObject({
 		places: {
@@ -135,19 +154,16 @@ test('months close in order once they have ended and reopen from the latest', as
 	await f.add(f.expense({ date: monthsAgo(1) + '-01' }));
 });
 
-test('an entry racing the close is either inside the closed month or refused', async () => {
+test('an entry waits for a close that is under way and is then refused', async () => {
 	const f = await financeFixture();
 	const month = monthsAgo(3);
-	for (let round = 0; round < 10; round++) {
-		const before = await f.ok('GET', f.path + '/months/' + month);
-		const [saved, closed] = await Promise.all([
-			f.send('POST', f.path + '/entries', f.expense({ date: month + '-05', amount: 1 })),
-			f.send('POST', f.path + '/close', { month })
-		]);
-		expect(closed.status).toBe(200);
-		const after = await f.ok('GET', f.path + '/months/' + month);
-		expect(after.closed).toBe(true);
-		expect(after.places.cash.out - before.places.cash.out).toBe(saved.status === 200 ? 1 : 0);
-		await f.ok('POST', f.path + '/reopen', { month });
-	}
+	const [response] = await inTransaction(async (tx) => {
+		await lockBook(tx, f.branchId);
+		const saving = f.send('POST', f.path + '/entries', f.expense({ date: month + '-05' }));
+		expect(await Promise.race([saving, Bun.sleep(300)])).toBeUndefined();
+		await saveBook(tx, f.branchId, { closedThrough: month });
+		// Wrapped, since a bare promise would be awaited before the lock is released.
+		return [saving];
+	});
+	await f.refused(response, 400, { date: 'error_finance_closed' });
 });

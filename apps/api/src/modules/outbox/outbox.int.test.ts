@@ -50,6 +50,7 @@ test('a failed send stays pending and is sent on a later run', async () => {
 	const [done] = await db.select().from(emailOutbox);
 	expect(done.status).toBe('sent');
 	expect(done.sentAt).toBeInstanceOf(Date);
+	expect(await deliverDue(later(24 * 60))).toEqual({ sent: 0, failed: 0 });
 });
 
 test('two runs at once send a row once', async () => {
@@ -83,4 +84,17 @@ test('a row held by a run that died is sent once its lease ends', async () => {
 	expect(await deliverDue(later(9))).toEqual({ sent: 0, failed: 0 });
 	expect(await deliverDue(later(11))).toEqual({ sent: 1, failed: 0 });
 	expect(sent).toHaveBeenCalledTimes(1);
+});
+
+test('a message that keeps failing is given up after three days', async () => {
+	await db.transaction((tx) => enqueueMail(tx, [message]));
+	using failing = spyOn(mail, 'sendMail').mockRejectedValue(new Error('Refused'));
+	using logged = spyOn(console, 'error').mockImplementation(() => {});
+	const threeDays = 3 * 24 * 60;
+	await deliverDue(later(threeDays - 1));
+	const [row] = await db.select().from(emailOutbox);
+	expect(row).toMatchObject({ status: 'failed', attempts: 1 });
+	expect(logged).toHaveBeenCalledTimes(1);
+	expect(await deliverDue(later(2 * threeDays))).toEqual({ sent: 0, failed: 0 });
+	expect(failing).toHaveBeenCalledTimes(1);
 });

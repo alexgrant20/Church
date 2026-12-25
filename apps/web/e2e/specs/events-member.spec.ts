@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { seedEvent } from '../support/events';
 import { auditPage, AUDIT_MATRIX } from '../support/style-audit';

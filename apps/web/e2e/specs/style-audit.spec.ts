@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';
 
 test('the audit reports a raw button with browser defaults', async ({ page }) => {

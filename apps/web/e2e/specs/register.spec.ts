@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '../support/test';
 import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { fillJakarta, nik } from '../support/identity';
 import { linkToken } from '../support/registration';

@@ -63,6 +63,7 @@ test('approving sets the email so the person can ask for a password', async () =
 		{ fullName: person.fullName, memberId: person.memberId, email: 'ask@mail.id' }
 	]);
 	await approveLoginRequest(actor, items[0].id);
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'login_request.approved'))).toBe(1);
 	const [saved] = await db.select().from(people).where(eq(people.id, person.id));
 	expect(saved.email).toBe('ask@mail.id');
 	expect((await requestPassword('ask@mail.id', callerAt(nextIp()))).challengeToken).toBeString();
@@ -96,6 +97,7 @@ test('declining mails the reason; other branches see nothing', async () => {
 	);
 	expect((await listLoginRequests(eastActor, {})).items).toHaveLength(0);
 	await declineLoginRequest(actor, row.id, { reason: 'We could not confirm it is you.' });
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'login_request.declined'))).toBe(1);
 	const [mail] = await db.select().from(emailOutbox);
 	expect(mail).toMatchObject({ toEmail: 'ask@mail.id' });
 	expect(mail.body).toContain('We could not confirm it is you.');

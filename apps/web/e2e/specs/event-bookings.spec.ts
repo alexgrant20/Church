@@ -1,8 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { seedEvent, setFakePaymentAccount } from '../support/events';
 import { apiJson, eventTicket, guestBookingBody, staffCookies } from '../support/staff-events';
 import { branchId } from '../support/worship';
+
+// Each case continues from the bookings the one before left, so a retry has to run them all again.
+test.describe.configure({ mode: 'serial' });
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
 let admin: Awaited<ReturnType<typeof signIn>>;

@@ -1,5 +1,14 @@
 import { beforeEach, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { db } from '../../../db/client';
+import {
+	bookingAddOns,
+	bookingAnswers,
+	eventAddOns,
+	eventQuestions,
+	eventSessions,
+	ticketTypes
+} from '../../../db/schema';
 import { resetDb } from '../../../db/test-setup';
 import { request, callerAt } from '../../person/test-fixtures';
 import { removeEvent } from '../setup/event-service';
@@ -136,4 +145,101 @@ test('unpublishing an event with a live booking returns a conflict', async () =>
 	const response = await request('POST', 'events/' + f.event.id + '/unpublish', f.admin.cookie);
 	expect(response.status).toBe(409);
 	expect(await response.json()).toMatchObject({ code: 'error_event_has_bookings' });
+});
+
+test.each([undefined, 1])(
+	'a session or ticket type with live bookings cannot be removed (capacity %p)',
+	async (capacity) => {
+		const f = await bookingFixture({ capacity });
+		const eventId = f.event.id;
+		if (capacity) await createBooking(null, eventId, f.guest(), callerAt('one'));
+		const { startsAt, endsAt } = f.session;
+		const [other] = await db
+			.insert(eventSessions)
+			.values({ eventId, name: 'Evening', startsAt, endsAt })
+			.returning();
+		const [ticket] = await db
+			.insert(ticketTypes)
+			.values({ eventId, name: 'Other', price: 0 })
+			.returning();
+		const input = { ...f.guest(), sessionId: other.id };
+		const booking = await createBooking(null, eventId, input, callerAt('two'));
+		expect(booking.status).toBe(capacity ? 'waitlisted' : 'pending');
+		const remove = (part: string) => request('DELETE', 'event-parts/' + part, f.admin.cookie);
+		for (const part of ['sessions/' + other.id, 'ticket-types/' + f.ticket.id]) {
+			const response = await remove(part);
+			expect(response.status).toBe(409);
+			expect(await response.json()).toEqual({ code: 'error_part_has_bookings' });
+		}
+		expect((await remove('ticket-types/' + ticket.id)).status).toBe(200);
+		await cancelBooking(f.admin.actor, booking.bookingId, { reason: 'Cannot come' });
+		expect((await remove('sessions/' + other.id)).status).toBe(200);
+	}
+);
+
+test('add-ons run out, required questions are asked, and both are saved with the booking', async () => {
+	const f = await bookingFixture({ price: 10, account: true });
+	const eventId = f.event.id;
+	const [addOn] = await db
+		.insert(eventAddOns)
+		.values({ eventId, name: 'Shirt', price: 5, stock: 1, choices: ['S', 'M'] })
+		.returning();
+	const [question] = await db
+		.insert(eventQuestions)
+		.values({ eventId, label: 'Allergies', kind: 'text', required: true })
+		.returning();
+	const { people, ...rest } = f.guest();
+	const book = (answers: object[], choice = 'M') =>
+		request('POST', 'events/' + eventId + '/bookings', '', {
+			...rest,
+			answers,
+			people: [{ ...people[0], addOns: [{ addOnId: addOn.id, choice }] }]
+		});
+	const answer = { questionId: question.id, value: 'Nuts' };
+	for (const refused of [await book([]), await book([answer], 'XL')])
+		expect(refused.status).toBe(400);
+	const response = await book([answer]);
+	expect(response.status).toBe(200);
+	expect(await response.json()).toMatchObject({ status: 'pending' });
+	expect(await db.select().from(bookingAddOns)).toMatchObject([
+		{ addOnId: addOn.id, choice: 'M', price: 5 }
+	]);
+	expect(await db.select().from(bookingAnswers)).toMatchObject([answer]);
+	const [stored] = await db.select().from(eventAddOns).where(eq(eventAddOns.id, addOn.id));
+	expect(stored.heldCount).toBe(1);
+	expect(await (await book([answer])).json()).toMatchObject({ status: 'waitlisted' });
+});
+
+test('no limit can be set below the places already taken', async () => {
+	const f = await bookingFixture();
+	const eventId = f.event.id;
+	const [addOn] = await db
+		.insert(eventAddOns)
+		.values({ eventId, name: 'Bus', price: 0 })
+		.returning();
+	const { actor, input } = await f.member(2);
+	const people = input.people.map((person) => ({ ...person, addOns: [{ addOnId: addOn.id }] }));
+	await createBooking(actor, eventId, { ...input, people }, callerAt('one'));
+	for (const [path, field] of [
+		['events/' + eventId, 'quota'],
+		['event-parts/sessions/' + f.session.id, 'capacity'],
+		['event-parts/ticket-types/' + f.ticket.id, 'quota'],
+		['event-parts/add-ons/' + addOn.id, 'stock']
+	]) {
+		const set = (value: number) => request('PATCH', path, f.admin.cookie, { [field]: value });
+		const refused = await set(1);
+		expect([path, refused.status]).toEqual([path, 400]);
+		expect(await refused.json()).toMatchObject({ fields: { [field]: 'error_below_held' } });
+		expect([path, (await set(2)).status]).toEqual([path, 200]);
+	}
+});
+
+test('a member books only for people of their own household', async () => {
+	const f = await bookingFixture();
+	const { actor } = await f.member();
+	const outsider = await f.member();
+	await expect(
+		createBooking(actor, f.event.id, outsider.input, callerAt('one'))
+	).rejects.toMatchObject({ fields: { 'people.0.personId': 'error_not_household' } });
+	expect(await held(f.event.id)).toMatchObject({ event: 0 });
 });

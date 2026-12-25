@@ -66,14 +66,22 @@ test('shared announcements use the viewing branch date and older summaries remai
 		jointBranchIds: [guestBranchId]
 	});
 	await db.$client`update services set status = 'published', summary = 'Summary' where id = ${older.id}`;
-	const notice = await host('POST', 'branches/' + hostBranchId + '/announcements', {
-		title: 'Notice',
-		body: 'News',
-		showFrom: '2027-02-06',
-		showUntil: '2027-02-06',
-		alsoBranchIds: [guestBranchId]
-	});
-	expect(notice.status).toBe(200);
+	const announce = async (fields: object) => {
+		const response = await host('POST', 'branches/' + hostBranchId + '/announcements', {
+			title: 'Notice',
+			body: 'News',
+			showFrom: '2027-02-06',
+			showUntil: '2027-02-06',
+			alsoBranchIds: [guestBranchId],
+			...fields
+		});
+		expect(response.status).toBe(200);
+		return (await response.json()).id;
+	};
+	await announce({});
+	await announce({ title: 'Later', showFrom: '2027-02-08', showUntil: '2027-02-09' });
+	const removed = await announce({ title: 'Removed' });
+	expect((await host('DELETE', 'announcements/' + removed)).status).toBe(200);
 	setSystemTime(new Date('2027-02-06T20:00:00Z'));
 	expect((await (await publicGet('branches/JKT/bulletin')).json()).announcements).toEqual([]);
 	expect(await (await publicGet('branches/EAST/bulletin')).json()).toMatchObject({

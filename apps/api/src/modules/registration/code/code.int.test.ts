@@ -121,3 +121,22 @@ test('a free address gets the same reply as a taken one even when mail fails', a
 	await Bun.sleep(0);
 	expect(logged).toHaveBeenCalled();
 });
+
+test('a code stops working after five minutes', async () => {
+	const { challengeToken, code } = await issued();
+	const [row] = await db.select().from(emailCodes);
+	expect(Math.abs(+row.expiresAt - +row.createdAt - 300_000)).toBeLessThan(5_000);
+	await db.update(emailCodes).set({ expiresAt: sql`now() - interval '1 second'` });
+	await expect(verifyEmailCode(challengeToken, code, 'registration')).rejects.toBeInstanceOf(
+		UnauthorizedError
+	);
+});
+
+test('the right code is refused after five wrong ones', async () => {
+	const { challengeToken, code } = await issued();
+	const wrong = code === '000000' ? '000001' : '000000';
+	for (const attempt of [wrong, wrong, wrong, wrong, wrong, code])
+		await expect(verifyEmailCode(challengeToken, attempt, 'registration')).rejects.toBeInstanceOf(
+			UnauthorizedError
+		);
+});

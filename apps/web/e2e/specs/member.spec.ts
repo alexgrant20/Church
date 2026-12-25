@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '../support/test';
 import { email } from '../support/auth-account';
 import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedMemberFamily, signInWithForm } from '../support/member';
@@ -34,8 +34,12 @@ test.afterAll(async () => {
 });
 
 test('a member without roles lands on Home and can open their household', async ({ page }) => {
+	const checkIn = page.waitForResponse('**/api/me/check-in');
 	await signInWithForm(page, mail, family.emails.parent);
 	await expect(page).toHaveURL(/\/$/);
+	// This church has no service, so the reply is empty; Home has to cope with that.
+	expect(await (await checkIn).text()).toBe('');
+	await expect(page.getByText('No services published yet for this week.')).toBeVisible();
 	await page.goto('/me');
 	await expect(page.getByRole('heading', { name: 'Me', level: 1 })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'My household', level: 2 })).toBeVisible();

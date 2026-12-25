@@ -15,9 +15,11 @@ test('shared announcements are editable only by their owner and audited', async 
 		showUntil: '2027-01-02',
 		alsoBranchIds: [guestBranchId]
 	};
+	expect((await guest('POST', path, input)).status).toBe(404);
 	const response = await host('POST', path, input);
 	expect(response.status).toBe(200);
 	const { id, updatedAt } = await response.json();
+	const sibling = await (await host('POST', path, { ...input, title: 'Sibling' })).json();
 	const guestList = await guest('GET', 'branches/' + guestBranchId + '/announcements');
 	expect(await guestList.json()).toEqual({ items: [], nextCursor: null });
 	expect((await guest('PATCH', 'announcements/' + id, { updatedAt, title: 'Other' })).status).toBe(
@@ -29,13 +31,20 @@ test('shared announcements are editable only by their owner and audited', async 
 	const [audit] =
 		await db.$client`select diff from audit_logs where entity_id = ${id} and action = 'announcement.created'`;
 	expect(audit.diff.alsoBranchIds).toEqual({ after: [guestBranchId] });
-	const edit = await host('PATCH', 'announcements/' + id, { updatedAt, alsoBranchIds: [] });
+	const edit = await host('PATCH', 'announcements/' + id, {
+		updatedAt,
+		title: 'Edited',
+		alsoBranchIds: []
+	});
 	expect(edit.status).toBe(200);
 	expect((await host('PATCH', 'announcements/' + id, { updatedAt, title: 'Stale' })).status).toBe(
 		409
 	);
 	expect((await host('DELETE', 'announcements/' + id)).status).toBe(200);
-	expect(await (await host('GET', path)).json()).toEqual({ items: [], nextCursor: null });
+	expect(await (await host('GET', path)).json()).toMatchObject({
+		items: [{ id: sibling.id, title: 'Sibling', alsoBranches: [{ id: guestBranchId }] }],
+		nextCursor: null
+	});
 });
 
 test('pages by descending end date with a stable ID tie-breaker', async () => {

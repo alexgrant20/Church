@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { email, password } from '../support/auth-account';
 import { readCode, startAuthApi } from '../support/auth-mail';
 import { AUDIT_MATRIX, auditPage } from '../support/style-audit';

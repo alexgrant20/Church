@@ -87,6 +87,7 @@ test.each([
 	async (kind, entity, input, field) => {
 		const { event, send, add } = await setup();
 		const id = await add(kind, input);
+		const sibling = await add(kind, { ...input, [field]: 'Sibling' });
 		const path = 'event-parts/' + kind + '/' + id;
 		expect((await send('PATCH', path, { ...input, [field]: 'Changed' })).status).toBe(200);
 		expect((await send('DELETE', path)).status).toBe(200);
@@ -109,7 +110,7 @@ test.each([
 			'add-ons': 'addOns',
 			questions: 'questions'
 		}[kind];
-		expect(detail[key]).toEqual([]);
+		expect(detail[key]).toMatchObject([{ id: sibling, [field]: 'Sibling' }]);
 	}
 );
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { visitorNetwork } from './client-ip';
+import { clientIp, visitorNetwork } from './client-ip';
 
 test.each([
 	['203.0.113.7', '203.0.113.7'],
@@ -12,4 +12,12 @@ test.each([
 	['unknown', 'unknown']
 ])('%s is limited as %s', (ip, network) => {
 	expect(visitorNetwork(ip)).toBe(network);
+});
+
+test('behind the proxy only the address the proxy added counts, elsewhere none does', () => {
+	const request = new Request('http://localhost', {
+		headers: { 'x-forwarded-for': '198.51.100.1, 203.0.113.7' }
+	});
+	expect(clientIp(request, null, true)).toBe('203.0.113.7');
+	expect(clientIp(request, null, false)).toBe('unknown');
 });

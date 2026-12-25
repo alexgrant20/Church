@@ -1,5 +1,5 @@
 import { fillDate } from '../support/date-field';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { setPassword } from '../support/member';
 import { familyEmail, phase3Family, seedPhase3 } from '../support/phase-3';

@@ -15,8 +15,13 @@ export function visitorNetwork(ip: string) {
 	return network.map((group) => parseInt(group, 16).toString(16)).join(':') + '::/64';
 }
 
-export function clientIp(request: Request, server: Server<unknown> | null) {
-	if (config.TRUST_PROXY) {
+export function clientIp(
+	request: Request,
+	server: Server<unknown> | null,
+	trustProxy = config.TRUST_PROXY
+) {
+	if (trustProxy) {
+		// Only the last address was added by our own proxy; a caller can send the others.
 		const forwarded = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim();
 		if (forwarded) return visitorNetwork(forwarded);
 	}

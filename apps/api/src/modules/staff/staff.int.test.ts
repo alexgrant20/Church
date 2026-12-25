@@ -178,7 +178,7 @@ test('two superadmins removing their own roles concurrently leave one superadmin
 	});
 });
 
-test('an audit failure rolls back removal, account suspension and session revocation', async () => {
+test('an audit failure rolls back the removal of a role', async () => {
 	const { grant, remove, account, person } = await staffSetup();
 	const role = await (await grant()).json();
 	await db.transaction((tx) => createSession(tx, person.id));

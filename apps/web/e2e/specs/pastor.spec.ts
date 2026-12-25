@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../support/test';
 import { branchEmail, password } from '../support/auth-account';
 import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedPeople } from '../support/people-list-fixture';

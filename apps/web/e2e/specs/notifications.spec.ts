@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page, type Request } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page, type Request } from '../support/test';
 import { password } from '../support/auth-account';
 import { readCode, signIn, startAuthApi } from '../support/auth-mail';
 import { seedEvent } from '../support/events';
@@ -312,7 +312,9 @@ test('both headers and the list fit a small phone with large text', async ({
 
 test('an ended session on a public page stays there', async ({ page, context }) => {
 	await context.addCookies(member);
+	const answered = page.waitForResponse(unread);
 	await page.goto('/events');
+	await answered;
 	await expect(bell(page, /Notifications/)).toBeVisible();
 	await context.clearCookies();
 	const refused = page.waitForResponse(unread);

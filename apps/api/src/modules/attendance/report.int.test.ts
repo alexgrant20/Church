@@ -1,5 +1,5 @@
 import { beforeEach, expect, spyOn, test } from 'bun:test';
-import { eq, isNull } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { attendances, auditLogs, roleAssignments, services } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
@@ -34,6 +34,13 @@ test('Joint Service attendance is readable by host and participant staff and spl
 			at('08:10')
 		);
 		if (branch === a) await setPreCheckIn(actor, service.id, personIds, at('07:45'));
+		const other = await makeService(c.id, { preCheckIn: true });
+		await setPreCheckIn(actor, other.id, personIds, at('07:45'));
+		const row = { personId: personIds[1], checkedInByPersonId: actor.personId };
+		await db.insert(attendances).values([
+			{ ...row, serviceId: other.id, method: 'staff' },
+			{ ...row, serviceId: service.id, method: 'staff', deletedAt: new Date() }
+		]);
 	}
 	const host = await staffCookie(c.id, 'branch_admin');
 	const participant = await staffCookie(b.id, 'branch_admin');
@@ -106,7 +113,7 @@ test('host staff can add and undo attendance after the window, with audits', asy
 		[joint.id]
 	);
 	const {
-		personIds: [personId]
+		personIds: [personId, relativeId]
 	} = await member(joint.id);
 	const path = 'services/' + service.id + '/attendance';
 	expect((await request('POST', path, participant, { personIds: [personId] })).status).toBe(404);
@@ -115,8 +122,15 @@ test('host staff can add and undo attendance after the window, with audits', asy
 	expect(await result.json()).toEqual({ checkedIn: [personId], alreadyCheckedIn: [] });
 	const [row] = await db.select().from(attendances);
 	expect(row).toMatchObject({ personId, serviceId: service.id, method: 'staff', deletedAt: null });
+	const other = await makeService(host.branchId);
+	const kept = { checkedInByPersonId: personId, method: 'staff' as const };
+	await db.insert(attendances).values([
+		{ ...kept, serviceId: other.id, personId },
+		{ ...kept, serviceId: service.id, personId: relativeId }
+	]);
 	expect((await request('DELETE', path, host.cookie, { personId })).status).toBe(200);
-	expect(await db.$count(attendances, isNull(attendances.deletedAt))).toBe(0);
+	const removed = await db.select().from(attendances).where(isNotNull(attendances.deletedAt));
+	expect(removed.map(({ id }) => id)).toEqual([row.id]);
 	const audit = await db
 		.select({ action: auditLogs.action })
 		.from(auditLogs)
@@ -163,14 +177,16 @@ test('the grid loads 30 head counts in one grouped query', async () => {
 			}))
 		)
 		.returning();
-	await db.insert(attendances).values(
-		rows.map(({ id }) => ({
-			serviceId: id,
-			personId,
-			checkedInByPersonId: personId,
-			method: 'staff' as const
-		}))
-	);
+	for (const deletedAt of [new Date(), null])
+		await db.insert(attendances).values(
+			rows.map(({ id }) => ({
+				serviceId: id,
+				personId,
+				checkedInByPersonId: personId,
+				method: 'staff' as const,
+				deletedAt
+			}))
+		);
 	using queries = spyOn(db.$client, 'unsafe');
 	const response = await request(
 		'GET',

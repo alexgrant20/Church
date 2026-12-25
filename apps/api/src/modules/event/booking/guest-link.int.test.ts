@@ -295,3 +295,33 @@ test('a title of several lines still gives a subject of one line', async () => {
 	const [mail] = await mails();
 	expect(mail.subject).toBe('Pendaftaran acara terkonfirmasi: Retreat ' + 'x'.repeat(190));
 });
+
+test('a guest cannot confirm or cancel with a wrong token or the token of another booking', async () => {
+	const f = await bookingFixture();
+	const booking = await createBooking(null, f.event.id, f.guest(), callerAt('one'));
+	await createBooking(null, f.event.id, f.guest(), callerAt('two'));
+	const [own, other] = (await mails()).map(({ body }) => token(body));
+	for (const route of ['', '/confirm', '/cancel'])
+		for (const secret of [undefined, 'wrong', other])
+			expect([
+				route,
+				(await send(booking.bookingId, route, secret, route ? 'POST' : 'GET')).status
+			]).toEqual([route, 404]);
+	const view = await send(booking.bookingId, '', own);
+	expect(await view.json()).toMatchObject({ status: 'pending' });
+});
+
+test('a guest cannot confirm an unpaid paid booking or cancel a confirmed one', async () => {
+	const paid = await bookingFixture({ price: 10, account: true });
+	const unpaid = await createBooking(null, paid.event.id, paid.guest(), callerAt('one'));
+	expect((await send(unpaid.bookingId, '/confirm', unpaid.accessToken, 'POST')).status).toBe(403);
+	const free = await bookingFixture({ admin: paid.admin });
+	const { bookingId } = await createBooking(null, free.event.id, free.guest(), callerAt('two'));
+	const secret = token((await mails()).at(-1)!.body);
+	expect((await send(bookingId, '/confirm', secret, 'POST')).status).toBe(200);
+	expect((await send(bookingId, '/cancel', secret, 'POST')).status).toBe(403);
+	expect((await db.select().from(bookings)).map(({ status }) => status).sort()).toEqual([
+		'confirmed',
+		'pending'
+	]);
+});

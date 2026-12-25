@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { seedEvent } from '../support/events';
 import { phase3Family } from '../support/phase-3';

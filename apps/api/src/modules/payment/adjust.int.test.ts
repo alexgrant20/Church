@@ -34,6 +34,12 @@ test('adjustment supersedes Snap and a late overpayment can be marked refunded',
 	const f = await pendingBooking();
 	const order = await openOrder(f.id, { actor: f.actor });
 	const url = 'bookings/' + f.id;
+	const below = await request('POST', url + '/adjust', f.admin.cookie, {
+		...reduction,
+		amount: -1900001
+	});
+	expect(below.status).toBe(400);
+	expect(await below.json()).toMatchObject({ fields: { amount: 'error_invalid' } });
 	const response = await request('POST', url + '/adjust', f.admin.cookie, reduction);
 	expect(response.status).toBe(200);
 	expect(await response.json()).toMatchObject({ amountDue: 1800000 });

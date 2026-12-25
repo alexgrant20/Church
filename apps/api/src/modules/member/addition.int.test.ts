@@ -1,7 +1,14 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { accounts, emailOutbox, notifications, people, registrations } from '../../db/schema';
+import {
+	accounts,
+	auditLogs,
+	emailOutbox,
+	notifications,
+	people,
+	registrations
+} from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { ConflictError, ForbiddenError, TooManyRequestsError } from '../../errors';
 import { daysAgo, signIn } from '../person/test-fixtures';
@@ -37,6 +44,7 @@ test('an adult adds a newborn; approval puts the baby in the household', async (
 	const { actor, branchId } = await signIn();
 	const { as, householdId } = await familyWithEmail(branchId);
 	await requestAddition(as('Parent'), newborn, nextIp());
+	expect(await db.$count(auditLogs, eq(auditLogs.action, 'registration.submitted'))).toBe(1);
 	const { items } = await listRegistrations(actor, {});
 	expect(items).toMatchObject([{ kind: 'addition', registrantName: null, peopleCount: 1 }]);
 	const [row] = await db.select().from(registrations);

@@ -210,6 +210,10 @@ test('my takings group own payments by method on the branch local date', async (
 		...input,
 		payment: { amount: 10000, method: 'cash' }
 	});
+	const booked = await f.member();
+	const refused = { ...booked.input, payment: { amount: 10000, method: 'cash' } };
+	const { bookingId } = await (await counter(f.event.id, cookie, refused)).json();
+	await db.$client`update payments set status = 'failed' where booking_id = ${bookingId}`;
 	await db.$client`update payments set paid_at = '2026-12-09 18:00:00+00'`;
 	const response = await request('GET', 'me/takings?date=2026-12-10', cookie);
 	expect(response.status).toBe(200);

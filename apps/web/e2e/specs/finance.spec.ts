@@ -1,7 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { branchEmail } from '../support/auth-account';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { AUDIT_MATRIX, auditPage, overflowing } from '../support/style-audit';
+import { churchDate } from '../support/worship';
+
+// Later cases use what the first one recorded, so a retry has to run them all again.
+test.describe.configure({ mode: 'serial' });
 
 let mail: Awaited<ReturnType<typeof startAuthApi>>;
 let cookies: Awaited<ReturnType<typeof signIn>>;
@@ -59,8 +63,7 @@ test('a month from the first balance to the closed report', async ({ page, conte
 	await expect(page.getByRole('button', { name: 'Listrik dan air' })).toBeVisible();
 
 	await page.goto('/finance');
-	const last = new Date();
-	last.setUTCDate(1);
+	const last = new Date(churchDate().slice(0, 7) + '-01');
 	last.setUTCMonth(last.getUTCMonth() - 1);
 	const lastMonth = last.toLocaleDateString('en-GB', {
 		month: 'long',
@@ -172,7 +175,7 @@ test('finance reflows at 200% text size with large amounts', async ({ page, cont
 	await useBranch(page, otherBranchId, 'Second branch');
 	const started = await page.request.put(`/api/branches/${otherBranchId}/finance`, {
 		data: {
-			firstMonth: new Date().toISOString().slice(0, 7),
+			firstMonth: churchDate().slice(0, 7),
 			openingCash: 1_234_567_890,
 			openingBank: 98_765_432_100
 		}

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../support/test';
 import { fileURLToPath } from 'node:url';
 import { fillDate } from '../support/date-field';
 import { signIn, startAuthApi } from '../support/auth-mail';
@@ -15,9 +15,9 @@ test.beforeAll(async ({ request }) => {
 	branch = await branchId(request);
 });
 test.afterAll(async () => mail?.close());
-test.beforeEach(async ({ context }) => {
+test.beforeEach(async ({ context, page }) => {
 	await context.addCookies(cookies);
-	await context.addInitScript((id) => {
+	await page.addInitScript((id) => {
 		localStorage.setItem('grii-branch', id);
 		localStorage.setItem('grii-branch-name', 'GRII Jakarta');
 	}, branch);

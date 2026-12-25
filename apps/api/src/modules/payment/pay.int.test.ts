@@ -42,6 +42,9 @@ test('two tabs and a later retry share the stored Snap transaction', async () =>
 	expect(JSON.parse(String(snap.mock.calls[0][1]?.body)).expiry.duration).toBe(6);
 	const rows = await db.select().from(payments);
 	expect(rows).toHaveLength(1);
+	expect(await actions('payment.started')).toMatchObject([
+		{ entityId: rows[0].id, actorPersonId: f.actor.personId }
+	]);
 	expect(rows[0]).toMatchObject({
 		bookingId: f.id,
 		status: 'pending',

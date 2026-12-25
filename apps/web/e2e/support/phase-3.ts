@@ -64,7 +64,7 @@ function currentService() {
 	const end = time.format(now + 45 * 60_000);
 	return {
 		days: 0,
-		startTime: start > '23:40' ? '00:00' : start,
+		startTime: start > time.format(now) ? '00:00' : start,
 		endTime: end < '00:45' ? '23:59' : end
 	};
 }

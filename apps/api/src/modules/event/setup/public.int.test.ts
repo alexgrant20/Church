@@ -61,6 +61,8 @@ test('guest lists show published upcoming events only on the owning and shown-on
 	await prepare(cookie, local, 4);
 	await prepare(cookie, removed, 2);
 	await prepare(cookie, past, -3);
+	await prepare(cookie, draft, 5);
+	expect((await request('POST', 'events/' + draft + '/unpublish', cookie)).status).toBe(200);
 	expect((await request('DELETE', 'events/' + removed, cookie)).status).toBe(200);
 	expect((await get('branches/EAST/events')).items).toMatchObject([
 		{ id: shared, audience: 'members' }
@@ -156,4 +158,32 @@ test('online payments require both IDR and an account, and instructions come fro
 	]) {
 		expect(detail).not.toHaveProperty(field);
 	}
+});
+
+test('the public page shows only the live sessions and ticket types of its own event', async () => {
+	const { branchId, cookie } = await signIn();
+	const id = await event(cookie, branchId);
+	await prepare(cookie, id, 3);
+	await prepare(cookie, await event(cookie, branchId), 3);
+	const extra = [
+		['sessions', { name: 'Removed', startsAt: at(5), endsAt: at(6) }],
+		['ticket-types', { name: 'Removed', price: 1 }],
+		['add-ons', { name: 'Removed', price: 1 }],
+		['questions', { label: 'Removed', kind: 'text' }]
+	] as const;
+	for (const [kind, fields] of extra) {
+		const added = await request('POST', 'events/' + id + '/' + kind, cookie, fields);
+		const part = 'event-parts/' + kind + '/' + (await added.json()).id;
+		expect((await request('DELETE', part, cookie)).status).toBe(200);
+	}
+	expect(await get('events/' + id)).toMatchObject({
+		sessions: [{ name: 'Session' }],
+		ticketTypes: [{ name: 'General' }],
+		addOns: [],
+		questions: []
+	});
+	expect((await get('branches/JKT/events')).items).toMatchObject([
+		{ priceFrom: 120 },
+		{ priceFrom: 120 }
+	]);
 });

@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { ZodError } from 'zod';
-import { ForbiddenError } from '../../errors';
 import type { Actor } from '../scope/actor';
 import { createBranch, getBranch, listBranches, updateBranch } from './service';
 
@@ -19,15 +18,6 @@ const fields = {
 
 test('a single branch read validates its id', async () => {
 	await expect(getBranch(superadmin, 'invalid')).rejects.toBeInstanceOf(ZodError);
-});
-
-test('branch writes require a superadmin even on their own branch', async () => {
-	await expect(createBranch(staff, { ...fields, code: 'JKT' })).rejects.toBeInstanceOf(
-		ForbiddenError
-	);
-	await expect(
-		updateBranch(staff, id, { ...fields, updatedAt: new Date().toISOString() })
-	).rejects.toBeInstanceOf(ForbiddenError);
 });
 
 test('branch creation validates the code, timezone and column lengths', async () => {

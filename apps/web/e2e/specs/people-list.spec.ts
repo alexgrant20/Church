@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '../support/test';
 import { signIn, startAuthApi } from '../support/auth-mail';
 import { branchName, longName, seedPeople } from '../support/people-list-fixture';
 import { auditPage, AUDIT_MATRIX } from '../support/style-audit';

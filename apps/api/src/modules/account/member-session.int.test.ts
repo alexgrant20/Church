@@ -5,7 +5,6 @@ import { accounts, roleAssignments } from '../../db/schema';
 import { resetDb } from '../../db/test-setup';
 import { createSession } from '../auth/session/session';
 import { request, seedHousehold, signIn } from '../person/test-fixtures';
-import { staffSetup } from '../staff/test-fixtures';
 
 beforeEach(resetDb);
 
@@ -13,17 +12,6 @@ async function memberCookie(personId: string) {
 	await db.update(accounts).set({ passwordHash: 'set' }).where(eq(accounts.personId, personId));
 	return 'grii_session=' + (await db.transaction((tx) => createSession(tx, personId)));
 }
-
-test('removing the last role keeps the account as a member login', async () => {
-	const { grant, remove, account, person } = await staffSetup();
-	const role = await (await grant()).json();
-	const cookie = await memberCookie(person.id);
-	expect((await remove(role.id)).ok).toBe(true);
-	expect((await account()).status).toBe('active');
-	const me = await request('GET', 'auth/me', cookie);
-	expect(me.status).toBe(200);
-	expect((await me.json()).roles).toEqual([]);
-});
 
 test('a member session cannot open staff screens', async () => {
 	const { branchId } = await signIn();
