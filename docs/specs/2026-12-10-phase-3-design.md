@@ -261,6 +261,9 @@ jsonb)`. Keys, zod schemas and defaults live in `packages/shared`.
   across the event.
 - **Question:** label, kind (`text`, `choice`, `yes_no`), choices, required,
   `per_person` (allergies per person; "how did you hear" per booking).
+- **Removing:** an event, an Event Session or a ticket type with live bookings
+  (`pending`, `confirmed` or `waitlisted`) cannot be removed; staff cancel
+  those bookings first.
 - **Who books:**
   - A **member** (any age) picks people from their household and, on
     `public` events, may add Booking Guests by name.

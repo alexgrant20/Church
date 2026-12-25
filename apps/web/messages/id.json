@@ -759,6 +759,7 @@
 	"error_needs_ticket_type": "Tambahkan minimal satu jenis tiket.",
 	"error_after_last_session": "Pendaftaran harus ditutup paling lambat saat sesi terakhir selesai.",
 	"error_event_has_bookings": "Acara ini sudah memiliki pendaftaran.",
+	"error_part_has_bookings": "Tidak bisa dihapus karena sudah ada yang mendaftar.",
 	"error_below_held": "Batas ini di bawah jumlah tempat yang sudah terdaftar.",
 	"setup_status": "Status",
 	"staff_booker": "Pendaftar",

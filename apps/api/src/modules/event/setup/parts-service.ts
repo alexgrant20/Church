@@ -1,7 +1,7 @@
 import { offerForEvent } from '../waitlist/job';
 import { eventPartOrder } from '@grii/shared';
 import { inTransaction, type Tx } from '../../../db/client';
-import { NotFoundError, ValidationError } from '../../../errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../../errors';
 import { createdDiff, diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
 import type { Actor } from '../../scope/actor';
@@ -12,6 +12,7 @@ import {
 	insertPart,
 	listOrderedParts,
 	partEventId,
+	partHasLiveBookings,
 	savePart,
 	savePartOrder,
 	type PartKind,
@@ -103,6 +104,7 @@ export async function updatePart(actor: Actor, kind: PartKind, id: string, input
 export function removePart(actor: Actor, kind: PartKind, id: string) {
 	return inTransaction(async (tx) => {
 		const { event, part } = await writablePart(tx, actor, kind, id);
+		if (await partHasLiveBookings(tx, kind, id)) throw new ConflictError('error_part_has_bookings');
 		const fields = { deletedAt: new Date() };
 		await savePart(tx, kind, event, id, fields);
 		await validateSchedule(tx, event, kind);

@@ -151,17 +151,16 @@ export async function eventParts(id: string, conn: Conn = db) {
 	return { sessions, ticketTypes: tickets };
 }
 
+export const liveBooking = and(
+	isNull(bookings.deletedAt),
+	inArray(bookings.status, ['pending', 'confirmed', 'waitlisted'])
+);
+
 export async function eventHasLiveBookings(tx: Tx, id: string) {
 	const [row] = await tx
 		.select({ id: bookings.id })
 		.from(bookings)
-		.where(
-			and(
-				eq(bookings.eventId, id),
-				isNull(bookings.deletedAt),
-				inArray(bookings.status, ['pending', 'confirmed', 'waitlisted'])
-			)
-		)
+		.where(and(eq(bookings.eventId, id), liveBooking))
 		.limit(1);
 	return !!row;
 }

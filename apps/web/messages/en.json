@@ -895,6 +895,7 @@
 	"error_needs_ticket_type": "Add at least one ticket type.",
 	"error_after_last_session": "Booking must close by the end of the last session.",
 	"error_event_has_bookings": "This event has bookings.",
+	"error_part_has_bookings": "This cannot be removed because people have booked it.",
 	"error_below_held": "This limit is below the number of places already booked.",
 	"setup_status": "Status",
 	"staff_booker": "Booker",

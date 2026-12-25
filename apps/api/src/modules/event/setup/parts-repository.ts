@@ -2,13 +2,15 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '../../../db/client';
 import {
 	attachments,
+	bookingPeople,
+	bookings,
 	eventAddOns,
 	eventQuestions,
 	events,
 	eventSessions,
 	ticketTypes
 } from '../../../db/schema';
-import { branchScope, type EventRow, type EventScope } from './repository';
+import { branchScope, liveBooking, type EventRow, type EventScope } from './repository';
 
 const tables = {
 	sessions: eventSessions,
@@ -44,6 +46,26 @@ export async function findPart(tx: Tx, kind: PartKind, event: EventRow, id: stri
 		.from(table)
 		.where(and(eq(table.id, id), liveParts(table, event)));
 	return row;
+}
+
+/** Its tickets would lose their session at the door, or their price. */
+export async function partHasLiveBookings(tx: Tx, kind: PartKind, id: string) {
+	if (kind !== 'sessions' && kind !== 'ticket-types') return false;
+	const [row] = await tx
+		.select({ id: bookings.id })
+		.from(bookings)
+		.innerJoin(
+			bookingPeople,
+			and(eq(bookingPeople.bookingId, bookings.id), isNull(bookingPeople.deletedAt))
+		)
+		.where(
+			and(
+				eq(kind === 'sessions' ? bookings.sessionId : bookingPeople.ticketTypeId, id),
+				liveBooking
+			)
+		)
+		.limit(1);
+	return !!row;
 }
 
 export async function insertPart(tx: Tx, kind: PartKind, event: EventRow, fields: object) {

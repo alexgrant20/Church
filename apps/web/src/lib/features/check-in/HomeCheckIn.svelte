@@ -25,7 +25,8 @@
 			.then(
 				(value) => {
 					if (started !== sequence) return;
-					card = value;
+					// Without a service the API answers with an empty body, which arrives as ''.
+					card = value || null;
 					failed = false;
 				},
 				() => {
