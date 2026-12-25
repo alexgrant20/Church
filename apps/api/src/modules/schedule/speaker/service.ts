@@ -47,7 +47,7 @@ export async function searchSpeakers(actor: Actor, input: unknown) {
 	};
 }
 
-export async function assertSpeakerFree(
+async function assertSpeakerFree(
 	tx: Tx,
 	personId: string,
 	startsAt: Date,

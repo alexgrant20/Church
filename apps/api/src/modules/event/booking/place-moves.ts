@@ -4,7 +4,7 @@ import { offerFreed } from '../waitlist/offer';
 import type { Needs } from '@grii/shared';
 import type { Tx } from '../../../db/client';
 import { ConflictError } from '../../../errors';
-import { createdDiff, diffChanges } from '../../audit/diff';
+import { diffChanges } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
 import type { EventRow } from '../setup/repository';
 import {
@@ -25,7 +25,7 @@ export function fits(free: Capacity, needs: Needs) {
 	);
 }
 
-export function holdsPlaces(status: BookingRow['status']) {
+function holdsPlaces(status: BookingRow['status']) {
 	return status === 'pending' || status === 'confirmed';
 }
 
@@ -76,23 +76,13 @@ export const placeMoves = {
 		needs: Needs,
 		status: 'pending' | 'confirmed',
 		holdUntil: Date | null,
-		{
-			offered = false,
-			actorPersonId = offered ? null : booking.bookerPersonId
-		}: { offered?: boolean; actorPersonId?: string | null } = {}
+		actorPersonId: string | null
 	) {
 		if (holdsPlaces(booking.status)) throw new ConflictError();
 		await changeCounters(tx, booking, needs, 1);
 		if (booking.status !== 'waitlisted')
 			await setUniquePeople(tx, booking, event.oneBookingPerPerson);
-		return move(
-			tx,
-			event,
-			booking,
-			{ status, holdUntil },
-			offered ? 'offered' : status,
-			actorPersonId
-		);
+		return move(tx, event, booking, { status, holdUntil }, status, actorPersonId);
 	},
 	async release(
 		tx: Tx,
@@ -100,19 +90,12 @@ export const placeMoves = {
 		booking: BookingRow,
 		status: 'expired' | 'cancelled',
 		now: Date,
-		options: {
-			reason?: string;
-			actor?: string | null;
-			paid?: number;
-			needs?: Needs;
-			holdMinutes?: number;
-		} = {}
+		options: { reason?: string; actor?: string; paid?: number } = {}
 	) {
 		if (booking.status === 'cancelled' || (booking.status === 'expired' && status === 'expired'))
 			throw new ConflictError();
 		const held = holdsPlaces(booking.status);
-		if (held)
-			await changeCounters(tx, booking, options.needs ?? (await bookingNeeds(tx, booking)), -1);
+		if (held) await changeCounters(tx, booking, await bookingNeeds(tx, booking), -1);
 		await setUniquePeople(tx, booking, false);
 		const paid = options.paid ?? (await paidAmount(tx, booking.id));
 		const row = await move(
@@ -128,22 +111,8 @@ export const placeMoves = {
 			status,
 			options.actor
 		);
-		const offered =
-			held || booking.status === 'waitlisted'
-				? await offerFreed(tx, event.id, now, options.holdMinutes)
-				: 0;
-		return { row, offered };
-	},
-	async waitlist(tx: Tx, event: EventRow, booking: BookingRow) {
-		await bookingAudit(
-			tx,
-			event,
-			booking,
-			'waitlisted',
-			createdDiff({ status: 'waitlisted' }),
-			booking.bookerPersonId
-		);
-		return booking;
+		if (held || booking.status === 'waitlisted') await offerFreed(tx, event.id, now);
+		return row;
 	},
 	async confirm(tx: Tx, event: EventRow, booking: BookingRow) {
 		if (booking.status !== 'pending') throw new ConflictError();

@@ -21,15 +21,16 @@ export async function listAnnouncements(actor: Actor, branchId: string, query: u
 	if (!(await ownedBranch(actor, branchId))) throw new NotFoundError();
 	const rows = await listRows(actor, branchId, limit, cursor);
 	const page = rows.slice(0, limit);
-	const byAnnouncement = new Map<string, { id: string; name: string }[]>();
-	for (const { announcementId, ...branch } of await shares(page.map(({ id }) => id))) {
-		const group = byAnnouncement.get(announcementId) ?? [];
-		group.push(branch);
-		byAnnouncement.set(announcementId, group);
-	}
+	const byAnnouncement = Map.groupBy(
+		await shares(page.map(({ id }) => id)),
+		({ announcementId }) => announcementId
+	);
 	const last = page.at(-1);
 	return {
-		items: page.map((row) => ({ ...row, alsoBranches: byAnnouncement.get(row.id) ?? [] })),
+		items: page.map((row) => ({
+			...row,
+			alsoBranches: (byAnnouncement.get(row.id) ?? []).map(({ id, name }) => ({ id, name }))
+		})),
 		nextCursor: last && rows.length > limit ? last.showUntil + '/' + last.id : null
 	};
 }

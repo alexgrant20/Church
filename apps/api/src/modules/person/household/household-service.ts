@@ -1,5 +1,5 @@
 import { householdInput, personInput, personParams } from '@grii/shared';
-import type { Tx } from '../../../db/client';
+import { inTransaction, type Tx } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
 import { createdDiff } from '../../audit/diff';
 import { recordAudit } from '../../audit/record';
@@ -7,10 +7,9 @@ import { assertCitiesExist } from '../../location/service';
 import type { Actor } from '../../scope/actor';
 import { assertBranchInScope } from '../../scope/scope';
 import { insertHousehold, lockHousehold } from './household-repository';
-import { insertPeople, inTransaction } from '../repository';
+import { insertPeople } from '../repository';
 import { sealPersonFields, type StoredPersonFields } from '../identity';
 
-export { removeHousehold } from './removal-service';
 // Approvals lock a household before adding to it, so they serialize with removals.
 export { lockHousehold };
 

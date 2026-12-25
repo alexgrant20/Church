@@ -46,7 +46,7 @@ export async function writableEvent(actor: Actor, id: string) {
 	return row;
 }
 
-export async function listBranchEvents(actor: Actor, branchId: string, query: unknown = {}) {
+export async function listBranchEvents(actor: Actor, branchId: string, query: unknown) {
 	assertBranchReadable(actor, branchId);
 	if (!(await liveBranchIds([branchId])).length) throw new NotFoundError();
 	const { cursor, limit } = eventPageQuery.parse(query);

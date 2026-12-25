@@ -13,7 +13,7 @@ import {
 	markPeopleRemoved,
 	removalTargets
 } from './household-repository';
-import { inTransaction } from '../repository';
+import { inTransaction } from '../../../db/client';
 
 async function remove(actor: Actor, id: string, entityType: 'person' | 'household') {
 	if (!isBranchAdminOrSuper(actor)) {

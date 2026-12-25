@@ -6,8 +6,8 @@ import { lockEvent } from '../setup/repository';
 import { offerFreed } from './offer';
 import { counterEventPage, dueEvents, dueRows, waitingNeeds } from './repository';
 
-export function offerForEvent(eventId: string, now = new Date()) {
-	return withBookingSlot(() => inTransaction((tx) => offerFreed(tx, eventId, now)));
+export function offerForEvent(eventId: string) {
+	return withBookingSlot(() => inTransaction((tx) => offerFreed(tx, eventId, new Date())));
 }
 
 export async function runHoldsAndOffers(now: Date) {

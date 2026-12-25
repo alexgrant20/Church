@@ -9,7 +9,7 @@ export function branchDate(value: string | Date, timeZone: string) {
 	return new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone }).format(new Date(value));
 }
 
-export function addDays(date: string, days: number) {
+function addDays(date: string, days: number) {
 	const value = new Date(date + 'T00:00:00Z');
 	value.setUTCDate(value.getUTCDate() + days);
 	return value.toISOString().slice(0, 10);

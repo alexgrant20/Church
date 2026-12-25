@@ -32,7 +32,7 @@ export function sealIdentity(type: IdentityType, number: string) {
 	return {
 		identityCipher: encryptValue(normalized, 'identity'),
 		identityHash: hashIdentity(type, normalized),
-		identityMasked: maskIdentity(type, normalized)
+		identityMasked: maskIdentity(normalized)
 	};
 }
 

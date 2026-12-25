@@ -1,4 +1,4 @@
-export type Crop = { x: number; y: number; width: number; height: number };
+type Crop = { x: number; y: number; width: number; height: number };
 
 export function cropRect(
 	image: { width: number; height: number },

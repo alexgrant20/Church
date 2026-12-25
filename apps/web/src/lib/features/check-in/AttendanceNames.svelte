@@ -3,10 +3,11 @@
 	import ConfirmAction from '$lib/components/ConfirmAction.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
-	import { serviceDay, serviceClock } from '$lib/components/service-format';
+	import { serviceDay } from '$lib/components/service-format';
 	import { Button } from '$lib/components/ui/button';
 	import { toast } from '$lib/components/ui/sonner';
 	import { m } from '$lib/paraglide/messages.js';
+	import { formatClock } from '$lib/utils/locale';
 
 	let {
 		serviceId,
@@ -60,7 +61,7 @@
 				<time datetime={person.checkedInAt} class="text-muted text-xs tabular-nums"
 					>{m.service_date_time({
 						date: serviceDay(person.checkedInAt, timezone),
-						time: serviceClock(person.checkedInAt, timezone)
+						time: formatClock(person.checkedInAt, timezone)
 					})}</time
 				>
 				{#if writable}<Button

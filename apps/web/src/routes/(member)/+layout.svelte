@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import { ApiError } from '$lib/api/api';
+	import { ApiError, errorText } from '$lib/api/api';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import MemberShell from '$lib/components/MemberShell.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import { session } from '$lib/api/session.svelte';
-	import { fieldError } from '$lib/utils/field-error';
 	import { m } from '$lib/paraglide/messages.js';
 
 	let { children }: { children: Snippet } = $props();
@@ -17,8 +16,7 @@
 			await session.load();
 		} catch (cause) {
 			// A 401 has already sent the visitor to sign in.
-			if (!(cause instanceof ApiError && cause.status === 401))
-				error = fieldError(cause instanceof ApiError ? cause.code : 'error_unexpected');
+			if (!(cause instanceof ApiError && cause.status === 401)) error = errorText(cause);
 		}
 	}
 	onMount(() => {

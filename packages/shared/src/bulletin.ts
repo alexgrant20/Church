@@ -1,6 +1,6 @@
 import type { EventSummary } from './event';
 
-export type PublicBranch = { code: string; name: string; timezone: string };
+type PublicBranch = { code: string; name: string; timezone: string };
 
 export type PublicService = {
 	id: string;
@@ -26,7 +26,7 @@ export type PublicServiceDetail = PublicService & {
 export type SummaryTeaser = PublicService &
 	Pick<PublicServiceDetail, 'sermonTitle' | 'biblePassage'> & { excerpt: string | null };
 
-export type PublicAnnouncement = {
+type PublicAnnouncement = {
 	id: string;
 	title: string;
 	body: string;

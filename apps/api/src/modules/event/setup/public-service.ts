@@ -1,24 +1,14 @@
-import { eventPageQuery, type EventDetail } from '@grii/shared';
+import { bookingTicketPrice, eventPageQuery, type EventDetail } from '@grii/shared';
 import { NotFoundError } from '../../../errors';
 import { branchByCode } from '../../bulletin/branch-service';
 import { hasPaymentAccount } from '../../settings/payment-account-service';
 import { getSetting } from '../../settings/service';
 import { publicEventRow, publicEventRows, publicExtras, publicSchedule } from './public-repository';
-import { placesLeft, summarizeEvent, ticketPrice } from './public-view';
+import { placesLeft, summarizeEvent } from './public-view';
 import type { EventScope } from './repository';
 
 export async function listPublicBranchEvents(code: string, query: unknown) {
 	return listPublicEvents((await branchByCode(code)).id, query);
-}
-
-function groupByEvent<T extends { eventId: string }>(rows: T[]) {
-	const groups = new Map<string, T[]>();
-	for (const row of rows) {
-		const group = groups.get(row.eventId) ?? [];
-		group.push(row);
-		groups.set(row.eventId, group);
-	}
-	return groups;
 }
 
 export async function listPublicEvents(branchId: string, query: unknown, now = new Date()) {
@@ -26,8 +16,8 @@ export async function listPublicEvents(branchId: string, query: unknown, now = n
 	const rows = await publicEventRows(branchId, now, limit + 1, cursor);
 	const page = rows.slice(0, limit);
 	const { sessions, tickets } = await publicSchedule(page.map(({ id }) => id));
-	const sessionsByEvent = groupByEvent(sessions);
-	const ticketsByEvent = groupByEvent(tickets);
+	const sessionsByEvent = Map.groupBy(sessions, ({ eventId }) => eventId);
+	const ticketsByEvent = Map.groupBy(tickets, ({ eventId }) => eventId);
 	const items = page.map((event) =>
 		summarizeEvent(
 			event,
@@ -49,7 +39,7 @@ export async function getPublicEvent(id: string, now = new Date()): Promise<Even
 	return publicEventDetail(await readPublicEvent(id), now);
 }
 
-export async function readPublicEvent(id: string, scope?: EventScope) {
+export async function readPublicEvent(id: string, scope: EventScope = 'all') {
 	const event = await publicEventRow(id, scope);
 	if (!event) throw new NotFoundError();
 	const { branchId } = event;
@@ -100,7 +90,7 @@ export function publicEventDetail(
 		ticketTypes: schedule.tickets.map((ticket) => ({
 			id: ticket.id,
 			name: ticket.name,
-			price: ticketPrice(ticket, now),
+			price: bookingTicketPrice(ticket, now),
 			regularPrice: ticket.price,
 			earlyPrice: ticket.earlyPrice,
 			earlyUntil: ticket.earlyUntil?.toISOString() ?? null,

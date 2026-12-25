@@ -6,8 +6,8 @@
 	import StaffSheet from '$lib/components/StaffSheet.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import TextField from '$lib/components/TextField.svelte';
-	import { serviceClock } from '$lib/components/service-format';
 	import { toast } from '$lib/components/ui/sonner';
+	import { formatClock } from '$lib/utils/locale';
 	import type { Branch } from '../branches/branch';
 	import JointBranchesField from './JointBranchesField.svelte';
 	import SpeakerField, { type SpeakerChoice } from './SpeakerField.svelte';
@@ -68,7 +68,7 @@
 		preCheckIn = service?.preCheckIn ?? false;
 		const close = service?.preCheckInClosesAt;
 		closeDate = close ? branchDate(close, timezone) : '';
-		closeTime = close ? serviceClock(close, timezone) : '';
+		closeTime = close ? formatClock(close, timezone) : '';
 		language = service?.language ?? 'id';
 		location = service?.location ?? '';
 		worshipLeader = service?.worshipLeader ?? '';

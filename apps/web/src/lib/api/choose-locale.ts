@@ -1,8 +1,7 @@
 import type { Locale } from '$lib/paraglide/runtime.js';
-import { fieldError } from '$lib/utils/field-error';
 import { locale } from '$lib/utils/locale.svelte';
 import { toast } from '../components/ui/sonner';
-import { api, ApiError, call } from './api';
+import { api, ApiError, call, errorText } from './api';
 
 export async function chooseLocale(next: Locale) {
 	const previous = locale.account;
@@ -17,6 +16,6 @@ export async function chooseLocale(next: Locale) {
 			return locale.saveOnDevice(next);
 		}
 		locale.account = previous;
-		toast.error(fieldError(error instanceof ApiError ? error.code : 'error_unexpected'));
+		toast.error(errorText(error));
 	}
 }

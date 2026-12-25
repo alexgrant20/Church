@@ -8,7 +8,7 @@
 		type BookingQuote,
 		type EventDetail
 	} from '@grii/shared';
-	import { ApiError } from '$lib/api/api';
+	import { ApiError, errorText } from '$lib/api/api';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import BookingNavigation, { stepHeading } from './BookingNavigation.svelte';
 	import { m } from '$lib/paraglide/messages.js';
@@ -157,7 +157,7 @@
 			if (counter && error instanceof ApiError && error.fields?.amount) {
 				amountError = 'error_counter_amount';
 			} else if (error instanceof ApiError && error.fields) showIssues(error.fields, error.code);
-			else submitFailure = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			else submitFailure = errorText(error);
 		} finally {
 			busy = false;
 			if (amountError) await focusFirstInvalid(form);

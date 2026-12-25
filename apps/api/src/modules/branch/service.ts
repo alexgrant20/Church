@@ -1,21 +1,20 @@
 import { branchInput, branchListQuery, branchParams, branchUpdateInput } from '@grii/shared';
-import { isBranchAdminOrSuper } from '../scope/scope';
+import { inTransaction } from '../../db/client';
 import { ConflictError, NotFoundError, ValidationError } from '../../errors';
 import { createdDiff, diffChanges } from '../audit/diff';
 import { recordAudit } from '../audit/record';
 import type { Actor } from '../scope/actor';
-import { requireSuperadmin } from '../scope/scope';
+import { isBranchAdminOrSuper, requireSuperadmin } from '../scope/scope';
 import {
 	branchPage,
 	branchOptionPage,
 	findBranchFields,
-	inTransaction,
 	insertBranch,
 	readBranch,
 	updateBranchFields
 } from './repository';
 
-export async function listBranches(actor: Actor, query: unknown = {}) {
+export async function listBranches(actor: Actor, query: unknown) {
 	const { cursor, limit } = branchListQuery.parse(query);
 	return branchPage(actor, cursor, Math.min(limit, 100));
 }

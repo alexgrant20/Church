@@ -2,7 +2,8 @@
 	import { formatMoney, type EventSummary } from '@grii/shared';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { serviceClock, serviceDay } from '$lib/components/service-format';
+	import { serviceDay } from '$lib/components/service-format';
+	import { formatClock } from '$lib/utils/locale';
 
 	let { event, compact = false }: { event: EventSummary; compact?: boolean } = $props();
 </script>
@@ -26,7 +27,7 @@
 	<span class="text-muted text-[0.9375rem] tabular-nums"
 		>{m.event_date_time({
 			day: serviceDay(event.firstStartsAt, event.timezone),
-			time: serviceClock(event.firstStartsAt, event.timezone)
+			time: formatClock(event.firstStartsAt, event.timezone)
 		})}</span
 	>
 	<span class="text-muted text-[0.9375rem]">{event.location}</span>

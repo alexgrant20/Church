@@ -4,7 +4,8 @@
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
 	import { m } from '$lib/paraglide/messages.js';
-	import { serviceClock, serviceDay } from '$lib/components/service-format';
+	import { serviceDay } from '$lib/components/service-format';
+	import { formatClock } from '$lib/utils/locale';
 	import { listMyBookings } from './booking-api';
 
 	const groups = $derived([
@@ -41,7 +42,7 @@
 						<span class="text-muted tabular-nums"
 							>{m.event_date_time({
 								day: serviceDay(booking.sessionStartsAt, booking.timezone),
-								time: serviceClock(booking.sessionStartsAt, booking.timezone)
+								time: formatClock(booking.sessionStartsAt, booking.timezone)
 							})}</span
 						>
 						<span>{status[booking.status]()}</span>

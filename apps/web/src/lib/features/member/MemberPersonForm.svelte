@@ -3,9 +3,8 @@
 	import { ZodError } from 'zod';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { api, ApiError, call } from '$lib/api/api';
+	import { api, ApiError, call, errorText } from '$lib/api/api';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import { focusFirstInvalid, issueFields, type FieldErrors } from '$lib/utils/form';
 	import { personValue } from '$lib/utils/format';
 	import TextLink from '../../components/TextLink.svelte';
@@ -60,7 +59,7 @@
 			if (cause instanceof ZodError) errors = issueFields(cause);
 			else if (cause instanceof ApiError && cause.fields) errors = cause.fields;
 			else {
-				toast.error(fieldError(cause instanceof ApiError ? cause.code : 'error_unexpected'));
+				toast.error(errorText(cause));
 				if (cause instanceof ApiError && cause.status === 409) onreload();
 			}
 			await focusFirstInvalid(form);

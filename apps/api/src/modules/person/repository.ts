@@ -5,8 +5,6 @@ import type { Actor } from '../scope/actor';
 import { assertBranchInScope, getAccessibleBranchIds, getReadableBranchIds } from '../scope/scope';
 import type { StoredPersonFields } from './identity';
 
-export { inTransaction } from '../../db/client';
-
 const personFields = {
 	id: people.id,
 	memberId: people.memberId,

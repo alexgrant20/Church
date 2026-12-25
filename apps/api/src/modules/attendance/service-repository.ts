@@ -17,7 +17,7 @@ const fields = {
 	preCheckInClosesAt: services.preCheckInClosesAt
 };
 
-export type BranchScope = 'all' | string[];
+type BranchScope = 'all' | string[];
 
 function hostOrParticipant(scope: BranchScope) {
 	return scope === 'all'

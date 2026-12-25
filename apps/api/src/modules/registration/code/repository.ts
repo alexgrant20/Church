@@ -5,14 +5,13 @@ import { emailCodes, ipThrottles } from '../../../db/schema';
 export type CodePurpose = (typeof emailCodes.$inferSelect)['purpose'];
 type NewCode = typeof emailCodes.$inferInsert;
 
-export async function countIpHits(
+function countIpHits(
 	conn: Tx | typeof db,
 	hits: { ipHash: string; count: number }[],
 	action: typeof ipThrottles.$inferSelect.action,
-	windowSeconds = 3600
+	windowSeconds: number
 ) {
-	// Each action keeps its own window length.
-	const rows = await conn
+	return conn
 		.insert(ipThrottles)
 		.values(
 			hits
@@ -27,14 +26,13 @@ export async function countIpHits(
 			}
 		})
 		.returning({ count: ipThrottles.count, ipHash: ipThrottles.ipHash });
-	return rows;
 }
 
 export async function countIpHit(
 	tx: Tx,
 	ipHash: string,
 	action: typeof ipThrottles.$inferSelect.action,
-	windowSeconds = 3600
+	windowSeconds: number
 ) {
 	const [row] = await countIpHits(tx, [{ ipHash, count: 1 }], action, windowSeconds);
 	return row.count;

@@ -6,6 +6,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { session } from './session.svelte';
 import { toast } from '../components/ui/sonner';
+import { fieldError } from '$lib/utils/field-error';
 import { m } from '$lib/paraglide/messages.js';
 import { getLocale } from '$lib/paraglide/runtime.js';
 
@@ -47,7 +48,7 @@ const errorBody = z.object({
 		.optional()
 });
 
-export type SpeakerClash = NonNullable<z.infer<typeof errorBody>['clash']>;
+type SpeakerClash = NonNullable<z.infer<typeof errorBody>['clash']>;
 
 export class ApiError extends Error {
 	constructor(
@@ -61,6 +62,10 @@ export class ApiError extends Error {
 	) {
 		super(code);
 	}
+}
+
+export function errorText(error: unknown) {
+	return fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
 }
 
 type Result<T> =

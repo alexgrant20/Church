@@ -32,9 +32,7 @@
 				{personValue('birthDate', value.birthDate)}
 			</small>
 			{#if value.identityType && value.identityNumber}
-				<small class="font-mono tabular-nums"
-					>{maskIdentity(value.identityType, value.identityNumber)}</small
-				>
+				<small class="font-mono tabular-nums">{maskIdentity(value.identityNumber)}</small>
 			{/if}
 		</li>
 	{/each}

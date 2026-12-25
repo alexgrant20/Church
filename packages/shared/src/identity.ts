@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 const jakartaDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' });
 
-export function jakartaToday(now = new Date()) {
-	return jakartaDate.format(now);
+export function jakartaToday() {
+	return jakartaDate.format(new Date());
 }
 
 export function normalizeIdentity(value: string) {
@@ -53,6 +53,6 @@ export function refineIdentity(
 	}
 }
 
-export function maskIdentity(_type: 'nik' | 'passport', number: string) {
+export function maskIdentity(number: string) {
 	return '•'.repeat(Math.max(0, number.length - 4)) + number.slice(-4);
 }

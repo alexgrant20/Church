@@ -41,7 +41,6 @@ export function serviceHours(startsAt: string | Date, endsAt: string | Date, tim
 	});
 }
 
-/** Start and end; an event session can end on a later day than it starts. */
 export function sessionTime(startsAt: string | Date, endsAt: string | Date, timeZone: string) {
 	const day = serviceDay(startsAt, timeZone);
 	const lastDay = serviceDay(endsAt, timeZone);
@@ -51,10 +50,6 @@ export function sessionTime(startsAt: string | Date, endsAt: string | Date, time
 		start: m.event_date_time({ day, time: formatClock(startsAt, timeZone) }),
 		end: m.event_date_time({ day: lastDay, time: formatClock(endsAt, timeZone) })
 	});
-}
-
-export function serviceClock(value: string | Date, timeZone: string) {
-	return formatClock(value, timeZone);
 }
 
 export function staffServiceHours(

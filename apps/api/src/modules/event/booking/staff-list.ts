@@ -52,7 +52,7 @@ function bookingRow(row: Row, stats: Stats): Omit<StaffBookingRow, 'adjustedTota
 	};
 }
 
-export function bookingView(row: Row, stats: Stats, now = new Date()): BookingView {
+export function bookingView(row: Row, stats: Stats): BookingView {
 	const { eventId, eventTitle, sessionId, sessionName, location, timezone, holdUntil } = row;
 	return {
 		...bookingRow(row, stats),
@@ -64,7 +64,7 @@ export function bookingView(row: Row, stats: Stats, now = new Date()): BookingVi
 		location,
 		timezone,
 		holdUntil: holdUntil?.toISOString() ?? null,
-		serverNow: now.toISOString()
+		serverNow: new Date().toISOString()
 	};
 }
 

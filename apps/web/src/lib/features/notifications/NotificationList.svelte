@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { ApiError } from '$lib/api/api';
+	import { errorText } from '$lib/api/api';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import InfiniteList from '$lib/components/InfiniteList.svelte';
 	import TextLink from '$lib/components/TextLink.svelte';
@@ -9,7 +9,6 @@
 	import { toast } from '$lib/components/ui/sonner';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import { formatHistoryDate } from '$lib/utils/format';
 	import { listNotifications, notifications, type NotificationItem } from './notifications.svelte';
 
@@ -46,7 +45,7 @@
 			await notifications.readSeen(seen);
 			revision++;
 		} catch (error) {
-			toast.error(fieldError(error instanceof ApiError ? error.code : 'error_unexpected'));
+			toast.error(errorText(error));
 		} finally {
 			marking = false;
 		}

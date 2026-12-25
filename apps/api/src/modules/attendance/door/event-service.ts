@@ -14,20 +14,21 @@ export function eventDoorScope(actor: Actor) {
 	return scope;
 }
 
-async function openDoorSession(scope: ReturnType<typeof eventDoorScope>, id: string, now: Date) {
+async function openDoorSession(scope: ReturnType<typeof eventDoorScope>, id: string) {
 	const session = await findDoorSession(id, scope);
 	if (!session) throw new NotFoundError();
-	await assertOpen(session, now);
+	await assertOpen(session);
 	return session;
 }
 
-export function doorEventSession(actor: Actor, id: string, now = new Date()) {
-	return openDoorSession(eventDoorScope(actor), id, now);
+export function doorEventSession(actor: Actor, id: string) {
+	return openDoorSession(eventDoorScope(actor), id);
 }
 
-export async function doorEventSessions(actor: Actor, query: unknown, now = new Date()) {
+export async function doorEventSessions(actor: Actor, query: unknown) {
 	const { cursor, limit } = eventPageQuery.parse(query);
 	const scope = eventDoorScope(actor);
+	const now = new Date();
 	const ids = await sessionCandidateBranches(scope, now, latestOpeningCandidate(now));
 	if (!ids.length) return { items: [], nextCursor: null };
 	const byBranch = await getSettingsByBranch('checkIn.opensMinutes', ids);
@@ -41,10 +42,10 @@ export async function doorEventSessions(actor: Actor, query: unknown, now = new 
 	};
 }
 
-export async function doorTicket(actor: Actor, code: string, query: unknown, now = new Date()) {
+export async function doorTicket(actor: Actor, code: string, query: unknown) {
 	const { sessionId } = z.object({ sessionId: eventUuid }).parse(query);
 	const scope = eventDoorScope(actor);
-	await openDoorSession(scope, sessionId, now);
+	await openDoorSession(scope, sessionId);
 	if (!/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/.test(code)) throw new NotFoundError();
 	const ticket = await findTicket(code, scope);
 	if (!ticket) throw new NotFoundError();
@@ -58,15 +59,10 @@ const peopleQuery = eventPageQuery.extend({
 	q: eventText(200)
 });
 
-export async function doorEventPeople(
-	actor: Actor,
-	sessionId: string,
-	query: unknown,
-	now = new Date()
-) {
+export async function doorEventPeople(actor: Actor, sessionId: string, query: unknown) {
 	const { q, cursor, limit } = peopleQuery.parse(query);
 	const scope = eventDoorScope(actor);
-	await openDoorSession(scope, sessionId, now);
+	await openDoorSession(scope, sessionId);
 	const rows = await searchTicketPeople(sessionId, scope, q, limit + 1, cursor);
 	const items = rows.slice(0, limit);
 	return { items, nextCursor: rows.length > limit ? items.at(-1)!.bookingPersonId : null };

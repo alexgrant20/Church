@@ -25,7 +25,7 @@ export const loadSettings = (branchId: string | null) =>
 export const loadPaymentAccounts = () => call(api['payment-accounts'].get());
 export type PaymentAccount = Awaited<ReturnType<typeof loadPaymentAccounts>>[number];
 
-export function numericSetting(key: SettingKey) {
+function numericSetting(key: SettingKey) {
 	return key === 'checkIn.opensMinutes' || key === 'events.holdMinutes';
 }
 

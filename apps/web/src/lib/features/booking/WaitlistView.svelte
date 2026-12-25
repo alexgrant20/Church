@@ -4,9 +4,9 @@
 	import { ApiError } from '$lib/api/api';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import SkeletonRows from '$lib/components/SkeletonRows.svelte';
-	import { serviceClock } from '$lib/components/service-format';
 	import { m } from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
+	import { formatClock } from '$lib/utils/locale';
 	import { getWaitlist } from './booking-api';
 
 	let {
@@ -58,7 +58,7 @@
 		<p>
 			{waiting.estimate
 				? m.booking_waitlist_estimate({
-						time: serviceClock(waiting.estimate, waiting.timezone)
+						time: formatClock(waiting.estimate, waiting.timezone)
 					})
 				: m.booking_waitlist_no_estimate()}
 		</p>

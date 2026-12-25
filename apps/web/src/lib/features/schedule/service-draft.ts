@@ -2,10 +2,11 @@ import { serviceInput, servicePatch } from '@grii/shared';
 import type { z } from 'zod';
 import { parseDateTime } from '@internationalized/date';
 import { api, ApiError, call } from '$lib/api/api';
-import { serviceClock, serviceDay, staffServiceHours } from '$lib/components/service-format';
+import { serviceDay, staffServiceHours } from '$lib/components/service-format';
 import { m } from '$lib/paraglide/messages.js';
 import { fieldError } from '$lib/utils/field-error';
 import { issueFields, type FieldErrors } from '$lib/utils/form';
+import { formatClock } from '$lib/utils/locale';
 import { branchDate } from './schedule';
 import type { GridService } from './schedule-api';
 
@@ -13,8 +14,8 @@ export function serviceTimes(service: GridService | null, timezone: string) {
 	return service
 		? {
 				date: branchDate(service.startsAt, timezone),
-				startTime: serviceClock(service.startsAt, timezone),
-				endTime: serviceClock(service.endsAt, timezone)
+				startTime: formatClock(service.startsAt, timezone),
+				endTime: formatClock(service.endsAt, timezone)
 			}
 		: { date: branchDate(new Date(), timezone), startTime: '08:00', endTime: '10:00' };
 }

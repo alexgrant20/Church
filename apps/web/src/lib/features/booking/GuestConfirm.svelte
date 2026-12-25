@@ -1,10 +1,9 @@
 <script lang="ts">
 	import type { BookingDetail } from '@grii/shared';
-	import { ApiError } from '$lib/api/api';
+	import { errorText } from '$lib/api/api';
 	import BlockError from '$lib/components/BlockError.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { m } from '$lib/paraglide/messages.js';
-	import { fieldError } from '$lib/utils/field-error';
 	import { confirmBooking } from './booking-api';
 	import HoldCountdown from './HoldCountdown.svelte';
 
@@ -29,7 +28,7 @@
 		try {
 			onConfirmed(await confirmBooking(booking.id, token));
 		} catch (error) {
-			failure = fieldError(error instanceof ApiError ? error.code : 'error_unexpected');
+			failure = errorText(error);
 			await refresh();
 		} finally {
 			busy = false;

@@ -53,13 +53,8 @@ async function recordCounter(
 	return row;
 }
 
-export async function counterBooking(
-	actor: Actor,
-	eventId: string,
-	body: unknown,
-	locale: Locale,
-	now = new Date()
-) {
+export async function counterBooking(actor: Actor, eventId: string, body: unknown, locale: Locale) {
+	const now = new Date();
 	const input = counterBookingInput.parse(body);
 	eventUuid.parse(eventId);
 	const { price, branchId } = await prepareCounterBooking(actor, eventId, input, now);
